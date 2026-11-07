@@ -55,7 +55,9 @@ class DanceInnStudio(BaseStudio):
         try:
             # Use Selenium to fetch the page (JavaScript-rendered)
             # Timeout of 30 seconds for page load
-            url, html = fetch_url_with_selenium(self.config.start_url, timeout=30)
+            url, html = fetch_url_with_selenium(
+                self.config.start_url, timeout=30, wait_for_regex=re.escape(self.config.regex_match_link)
+            )
             
             if not html:
                 print(f"No HTML content fetched for {self.config.studio_id}")

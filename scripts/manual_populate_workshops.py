@@ -81,6 +81,9 @@ def manual_populate_workshops(studio_id: str, workshop_details: List[ManualWorks
         print(
             f"\nDeleted {delete_result.deleted_count} existing workshops for {studio_id}"
         )
+    if not workshop_updates:  # insert_many([]) raises TypeError
+        print(f"No manual workshops to insert for {studio_id}")
+        return
     insert_result = mongo_client["discovery"][
         "workshops_v2"
     ].insert_many(workshop_updates)

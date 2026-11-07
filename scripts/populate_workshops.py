@@ -307,8 +307,11 @@ class EventProcessor:
                 return None, reason
 
             # Prepare event data for bulk update
-            if studio.config.studio_id in ["dance_n_addiction", "manifestbytmn"]:
-                # Handle potential index errors if URL structure is unexpected
+            if studio.config.studio_id == "dance_n_addiction":
+                # Yoactiv links end in /event/<slug>/<id>/0, so the slug is third from the end.
+                # (Manifest moved off Yoactiv to manifest.twinmenot.com/workshops/<id>-<slug>, so it
+                # uses the last segment like the other studios; [-3] gave every Manifest workshop
+                # the same uuid "manifestbytmn/manifest.twinmenot.com".)
                 uuid = f"{studio.config.studio_id}/{link.split('/')[-3]}"
             else:
                 uuid = f"{studio.config.studio_id}/{link.split('/')[-1]}"
@@ -1068,7 +1071,8 @@ def main():
             max_depth=1,
         ),
         DanceInnStudio(
-            "https://danceinn.studio/workshops/upcoming-workshops/",
+            # Dance Inn split its workshops page by city (the old /workshops/upcoming-workshops/ is a 404)
+            "https://danceinn.studio/workshops/bangalore/",
             "dance.inn.bangalore",
             "https://rzp.io/rzp/",
         ),

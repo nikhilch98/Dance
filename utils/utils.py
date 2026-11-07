@@ -3,6 +3,7 @@
 This module provides utility functions for database operations, date/time
 formatting, URL handling, and screenshot capture functionality.
 """
+import re
 import uuid
 from datetime import datetime
 from io import BytesIO
@@ -652,12 +653,18 @@ class URLManager:
             return url, None
 
     @staticmethod
-    def fetch_url_with_selenium(url: str, timeout: int = 10) -> Tuple[str, Optional[str]]:
+    def fetch_url_with_selenium(
+        url: str, timeout: int = 10, wait_for_regex: Optional[str] = None, wait_for_timeout: int = 30
+    ) -> Tuple[str, Optional[str]]:
         """Fetch content from a JavaScript-rendered URL using Selenium.
 
         Args:
             url: URL to fetch
             timeout: Page load timeout in seconds
+            wait_for_regex: If given, keep polling the rendered HTML until this regex matches
+                (e.g. workshop links that a single-page app renders after an API call), up to
+                wait_for_timeout seconds. Without it, the page is read 2 seconds after load.
+            wait_for_timeout: Maximum seconds to wait for wait_for_regex
 
         Returns:
             Tuple of (URL, HTML content) where content may be None if fetch fails
@@ -699,6 +706,14 @@ class URLManager:
 
             # Get the rendered HTML content
             html_content = driver.page_source
+
+            if wait_for_regex:
+                deadline = time.time() + wait_for_timeout
+                while not re.search(wait_for_regex, html_content) and time.time() < deadline:
+                    time.sleep(1)
+                    html_content = driver.page_source
+                if not re.search(wait_for_regex, html_content):
+                    print(f"Selenium: {url} rendered no match for {wait_for_regex!r} within {wait_for_timeout}s")
 
             return url, html_content
 

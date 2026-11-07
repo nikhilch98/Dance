@@ -54,17 +54,21 @@ class ManifestStudio(BaseStudio):
         try:
             # Use Selenium to fetch the initial page (JavaScript-rendered)
             # Timeout of 30 seconds for page load
-            url, html = fetch_url_with_selenium(self.config.start_url, timeout=30)
+            # The workshop list is rendered client-side after an API call; wait for its links.
+            url, html = fetch_url_with_selenium(
+                self.config.start_url, timeout=30, wait_for_regex=r'href="/workshops/'
+            )
             
             if not html:
                 print(f"Failed to fetch {self.config.start_url} with Selenium")
                 return []
 
-            links = re.findall(r'href="(/workshops/[^"]+)"', html)
+            links = sorted(set(re.findall(r'href="(/workshops/[^"]+)"', html)))
             # Join with domain if needed (assuming relative URLs)
             base_url = re.match(r'(https?://[^/]+)', url)
             if base_url:
                 links = [base_url.group(1) + link for link in links]
+            print(f"Found {len(links)} workshop links for {self.config.studio_id}")
             return links
         except Exception as e:
             print(f"Error in scrape_links: {e}")
