@@ -16,3 +16,7 @@ venv/
 
 # Allow PNGs in static/assets
 !/static/assets/*/*.png
+# Workshop refresh artifacts
+screenshots/
+dry_run_*.json
+logs/

@@ -20,10 +20,11 @@ if [ -f "$PROJECT_ROOT/.env" ]; then
     export $(grep -v '^#' "$PROJECT_ROOT/.env" | xargs)
 fi
 
-# Check for required environment variables
-if [ -z "$OPENAI_API_KEY" ]; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] WARNING: OPENAI_API_KEY environment variable is not set" | tee -a "$LOG_FILE"
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] This may cause some scripts to fail" | tee -a "$LOG_FILE"
+# Workshop extraction runs through Claude Code (signed in with the Claude account on this machine)
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v claude >/dev/null 2>&1; then
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERROR: Claude Code CLI (claude) not found - install it and sign in" | tee -a "$LOG_FILE"
+    exit 1
 fi
 
 # Function to log messages with timestamp
@@ -70,7 +71,7 @@ log_message "Using Python interpreter: $PYTHON_CMD"
 
 # Run workshop population scripts sequentially
 # Run each command directly so output is visible in the console (and still logged)
-$PYTHON_CMD scripts/populate_workshops.py --env prod --studio manifest --ai openai 2>&1 | tee -a "$LOG_FILE"
+$PYTHON_CMD scripts/populate_workshops.py --env prod --studio manifest --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Manifest by TMN studio workshop population failed"
     ((ERROR_COUNT++))
@@ -78,7 +79,7 @@ else
     log_message "SUCCESS: Manifest by TMN studio workshop population completed"
 fi
 
-$PYTHON_CMD scripts/populate_workshops.py --env prod --studio vins --ai openai 2>&1 | tee -a "$LOG_FILE"
+$PYTHON_CMD scripts/populate_workshops.py --env prod --studio vins --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Vins studio workshop population failed"
     ((ERROR_COUNT++))
@@ -86,7 +87,7 @@ else
     log_message "SUCCESS: Vins studio workshop population completed"
 fi
 
-$PYTHON_CMD scripts/populate_workshops.py --env prod --studio dna --ai openai 2>&1 | tee -a "$LOG_FILE"
+$PYTHON_CMD scripts/populate_workshops.py --env prod --studio dna --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: DNA studio workshop population failed"
     ((ERROR_COUNT++))
@@ -94,7 +95,7 @@ else
     log_message "SUCCESS: DNA studio workshop population completed"
 fi
 
-$PYTHON_CMD scripts/populate_workshops.py --env prod --studio danceinn --ai openai 2>&1 | tee -a "$LOG_FILE"
+$PYTHON_CMD scripts/populate_workshops.py --env prod --studio danceinn --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Dance Inn studio workshop population failed"
     ((ERROR_COUNT++))

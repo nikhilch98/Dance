@@ -17,6 +17,9 @@ from typing import List, Optional, Dict, Any
 import json
 import pymongo
 import pytz
+import shutil
+import subprocess
+import tempfile
 from openai import OpenAI
 from pydantic import BaseModel
 from tqdm import tqdm
@@ -32,14 +35,39 @@ from studios.manifest import ManifestStudio
 
 
 # AI Model Configuration
+# Claude Code backend: a headless `claude -p` run signed in with the Claude account on this
+# machine (no API key). Model alias ("sonnet", "opus", "haiku") or a full model id.
+CLAUDE_MODEL = os.environ.get("NACHNA_CLAUDE_MODEL", "sonnet")
+CLAUDE_TIMEOUT_SECONDS = 600
+# Claude reads images through its Read tool, which downscales very tall images, so full-page
+# screenshots are split into overlapping tiles to keep the text legible.
+SCREENSHOT_TILE_HEIGHT = 1800
+SCREENSHOT_TILE_OVERLAP = 150
+SCREENSHOT_MAX_TILES = 10
+
 AI_MODEL_VERSIONS = {
     "openai": "gpt-5-mini",
-    "gemini": "gemini-2.5-flash"
+    "gemini": "gemini-2.5-flash",
+    "claude": CLAUDE_MODEL,
 }
 AI_REQUEST_DELAY = {
     "openai": 2,  # seconds between requests for OpenAI
     "gemini": 0.5  # seconds between requests for Gemini
 }
+
+
+def current_date_ist() -> str:
+    """Today's date in India (the studios' timezone), e.g. "November 07, 2026"."""
+    return datetime.now(pytz.timezone("Asia/Kolkata")).strftime("%B %d, %Y")
+
+
+def find_claude_cli() -> Optional[str]:
+    """The `claude` executable: $NACHNA_CLAUDE_CLI, then PATH, then the usual install
+    locations (cron/systemd PATHs often lack ~/.local/bin)."""
+    candidates = [os.environ.get("NACHNA_CLAUDE_CLI"), shutil.which("claude"),
+                  os.path.expanduser("~/.local/bin/claude"), "/usr/local/bin/claude", "/opt/homebrew/bin/claude"]
+    return next((c for c in candidates if c and os.path.isfile(c) and os.access(c, os.X_OK)), None)
+
 
 # Studio-specific extraction hints for AI prompt
 STUDIO_EXTRACTION_HINTS = {
@@ -57,6 +85,7 @@ WHAT TO EXTRACT:
 • Each session card WITH A UNIQUE SONG = ONE event_details object
 • Card contains: Song name (title), Date, Time, Duration, Price
 • "Phase 1 (Active)" = session is available
+• "Booking Unavailable" / "There are currently no active sessions" → is_valid=false (no bookable sessions)
 
 ⚠️ COMBO/BUNDLE HANDLING - CRITICAL:
 • "Both Sessions", "Combo", "Full Day" options are PRICING BUNDLES
@@ -133,6 +162,8 @@ WHERE TO LOOK:
 • If combo pricing exists, include it in each individual workshop's pricing_info
 
 LINE ITEM FORMAT: "{Song} by {Artist} on {Date} at {Time}" - ₹{Price}
+
+"This payment page was deactivated or does not exist" → is_valid=false (page shows error/not found)
 
 PARSING EXAMPLES:
 • "Mere rang Mai by Anvi Shetty on 23 Jan at 5pm"
@@ -259,7 +290,8 @@ class EventProcessor:
         )
 
         try:
-            # Capture screenshot
+            # Capture screenshot (the screenshots/ folder isn't in the repo)
+            os.makedirs(os.path.dirname(screenshot_path), exist_ok=True)
             if not ScreenshotManager.capture_screenshot(link, screenshot_path):
                 return None, "screenshot capture failed"
 
@@ -322,6 +354,9 @@ class EventProcessor:
             raise ValueError(f"Unknown ai_model: {self.cfg.ai_model}. Valid options: {list(AI_MODEL_VERSIONS.keys())}")
 
         model_version = AI_MODEL_VERSIONS[self.cfg.ai_model]
+        if self.cfg.ai_model == "claude":
+            # Raises on failure, so the @retry above runs it again.
+            return self._analyze_with_claude(screenshot_path, artists_data=artists_data, model=model_version, studio_id=studio_id)
         return self._analyze_with_ai(screenshot_path, artists_data=artists_data, model_version=model_version, studio_id=studio_id)
 
     def _generate_prompt(self, artists, current_date, studio_id=None):
@@ -343,8 +378,17 @@ TASK
 ══════════════════════════════════════════════════════════════════════════════
 
 1. Determine if this is a valid Bangalore-based dance event (workshop/intensive/regulars)
-2. If INVALID or PAST event → is_valid=false, event_details=[], invalid_reason="<brief reason>"
-3. If VALID → is_valid=true, invalid_reason=null, Extract ALL workshops as SEPARATE event_details objects
+2. Work out the full date of every session (see DATE EXTRACTION & YEAR INFERENCE). A session is UPCOMING
+   if its date is today ({current_date}) or later, and PAST if its date is before today.
+3. Keep ONLY upcoming sessions; drop past sessions.
+4. If the page is invalid, or NO upcoming session remains → is_valid=false, event_details=[],
+   invalid_reason="<brief reason>"
+5. Otherwise → is_valid=true, invalid_reason=null, extract ALL upcoming workshops as SEPARATE event_details objects
+
+The page is INVALID when it shows no bookable event, for example:
+• "Booking Unavailable", "There are currently no active sessions", "Registrations closed"
+• "This payment page was deactivated or does not exist", 404 or other error pages
+• Only field labels (Date, Time, Price) with no values
 
 ══════════════════════════════════════════════════════════════════════════════
 TIME EXTRACTION & NORMALIZATION
@@ -419,8 +463,16 @@ ORDINAL NUMBERS:
 
 YEAR INFERENCE (Current date: {current_date}):
 • If year is explicitly stated → use that year
-• If date is TODAY or FUTURE in current year → use current year
-• If date is PAST in current year → use NEXT year
+• If year is NOT stated → use the year that puts the date CLOSEST to the current date
+  (studios post workshops a few weeks or months ahead, and pages for old events stay online)
+  Examples when the current date is November 07, 2026:
+    "30 Oct" → 30 Oct 2026 (8 days ago)  → PAST session (NOT 30 Oct 2027)
+    "15 Nov" → 15 Nov 2026               → upcoming
+    "10 Jan" → 10 Jan 2027 (2 months ahead, closer than Jan 2026) → upcoming
+  Examples when the current date is January 27, 2026:
+    "25 Jan" → 25 Jan 2026 → PAST session
+    "28 Dec" → 28 Dec 2025 → PAST session (NOT 28 Dec 2026)
+• NEVER move a date that has already passed into next year to make it upcoming
 
 ══════════════════════════════════════════════════════════════════════════════
 ARTIST NAME EXTRACTION
@@ -449,10 +501,16 @@ MULTIPLE ARTISTS - Normalize ALL separators to " x ":
 └────────────────────────────────────┴────────────────────────────┘
 
 ARTIST ID MATCHING:
-• Compare 'by' field against artists database (case-insensitive)
-• Match against BOTH artist_name AND artist_aliases (if provided)
+• Compare each artist in the 'by' field against the artists database (case-insensitive)
+• Match against artist_name, artist_aliases (if provided) AND the artist_id itself
+  (ids are usually Instagram handles, e.g. "jeevitha_dna", "danceastic_om")
 • Example: If artist has name "aadil khan" and aliases ["aadil", "ak"], match any of these
-• For multiple artists, check each name separately
+• Pages often show only a first name, a nickname or a misspelling. Match when it is clearly the same person:
+  - the exact full name, an alias or the handle
+  - a first name or surname that only ONE database artist has ("jordan" → the only Jordan)
+  - small spelling differences or typos ("om tarphe" ↔ "Om Tharpe", "juniad" ↔ "Junaid")
+• Do NOT match when two or more database artists fit equally well and nothing on the page tells them apart
+• For multiple artists ("a x b"), match each name separately and add every matched id
 • Add matched artist_id(s) to artist_id_list
 • If no match found → empty array []
 
@@ -561,7 +619,7 @@ MISSING INFORMATION - Graceful Handling
 ══════════════════════════════════════════════════════════════════════════════
 
 • end_time not available → null (acceptable)
-• year not stated → infer from current date
+• year not stated → infer it as in YEAR INFERENCE (never roll a past date into next year)
 • song not clear → null (acceptable)
 • pricing not found → null (acceptable)
 • artist not in database → artist_id_list: [] (empty array)
@@ -576,7 +634,7 @@ Return ONLY this JSON structure:
 {{
     "is_valid": <boolean>,
     "invalid_reason": <string | null>,
-    "event_type": <"workshop" | "intensive" | "regulars" | null>,
+    "event_type": <"workshop" | "intensive" | "regulars">  (always set; use "workshop" when is_valid=false),
     "event_details": [
         {{
             "time_details": [
@@ -599,7 +657,8 @@ Return ONLY this JSON structure:
 INVALID_REASON FIELD:
 • If is_valid=true → invalid_reason should be null
 • If is_valid=false → invalid_reason MUST contain a brief reason, such as:
-  - "past event - {date} has already passed"
+  - "past event - {{date}} has already passed"
+  - "no active sessions / booking unavailable"
   - "not in Bangalore"
   - "not a dance workshop/event"
   - "page shows error/not found"
@@ -610,7 +669,9 @@ INVALID_REASON FIELD:
 SELF-VALIDATION CHECKLIST (verify before returning)
 ══════════════════════════════════════════════════════════════════════════════
 
-□ is_valid is true ONLY for Bangalore dance events with future dates
+□ is_valid is true ONLY for Bangalore dance events with at least one session today or later
+□ Past sessions are dropped, and no past date was moved into next year
+□ Every year is either stated on the page or the year CLOSEST to the current date
 □ event_type is exactly one of: "workshop", "intensive", "regulars"
 □ EACH distinct song has its OWN event_details object
 □ COMBO/BUNDLE options are NOT separate event_details (they're pricing only)
@@ -662,7 +723,7 @@ IMPORTANT
                 messages=[
                     {
                         "role": "system",
-                        "content": self._generate_prompt(artists_data, date.today().strftime("%B %d, %Y"), studio_id),
+                        "content": self._generate_prompt(artists_data, current_date_ist(), studio_id),
                     },
                     {
                         "role": "user",
@@ -717,6 +778,72 @@ IMPORTANT
             logging.error(f"AI analysis error: {str(e)}")
             return None
 
+    def _analyze_with_claude(
+        self, screenshot_path: str, artists_data: list, model: str, studio_id: str = None
+    ) -> Optional[EventSummary]:
+        """Analyze the screenshot with a headless Claude Code run (`claude -p`) signed in with
+        the Claude account on this machine, instead of an API key.
+
+        Locked down like liquid-tracker's director: only the Read tool (to look at the
+        screenshot), none of the user's settings, hooks, plugins or MCP servers, no saved
+        session, and the answer must match EventSummary's JSON schema. Raises on failure so
+        analyze_with_ai's @retry runs it again.
+        """
+        from PIL import Image
+
+        cli = find_claude_cli()
+        if not cli:
+            raise RuntimeError("Claude Code CLI not found (install it, or set NACHNA_CLAUDE_CLI)")
+        work = tempfile.mkdtemp(prefix="nachna-claude-")
+        try:
+            image = Image.open(screenshot_path)
+            width, height = image.size
+            files, top = [], 0
+            while len(files) < SCREENSHOT_MAX_TILES:
+                name = f"page_{len(files) + 1}.png"
+                image.crop((0, top, width, min(height, top + SCREENSHOT_TILE_HEIGHT))).save(os.path.join(work, name))
+                files.append(name)
+                if top + SCREENSHOT_TILE_HEIGHT >= height:
+                    break
+                top += SCREENSHOT_TILE_HEIGHT - SCREENSHOT_TILE_OVERLAP
+            listing = "\n".join(f"- {name} (part {i} of {len(files)})" for i, name in enumerate(files, 1))
+            prompt = (
+                "Description of the workshop: a full-page screenshot of the workshop page is in the current directory"
+                + (", split top to bottom into parts that overlap slightly" if len(files) > 1 else "")
+                + ". Look at every part with the Read tool, then return the event summary.\n\n" + listing
+            )
+            cmd = [
+                cli, "-p", prompt,
+                "--output-format", "json",
+                "--json-schema", json.dumps(EventSummary.model_json_schema(), separators=(",", ":")),
+                "--model", model,
+                "--system-prompt", self._generate_prompt(artists_data, current_date_ist(), studio_id),
+                "--tools", "Read",
+                "--allowedTools", "Read",
+                "--permission-mode", "dontAsk",
+                "--setting-sources", "",
+                "--strict-mcp-config",
+                "--disable-slash-commands",
+                "--no-session-persistence",
+            ]
+            # Not a nested session of whatever Claude Code may have started this script.
+            env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
+            proc = subprocess.run(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, timeout=CLAUDE_TIMEOUT_SECONDS)
+            try:
+                result = json.loads(proc.stdout)
+            except ValueError:
+                detail = (proc.stderr or proc.stdout or "").strip().splitlines()[-1:] or ["no output"]
+                raise RuntimeError(f"Claude Code failed (exit {proc.returncode}): {detail[0][:300]}")
+            if result.get("is_error") or result.get("subtype") != "success":
+                raise RuntimeError(f"Claude Code: {str(result.get('result') or result.get('subtype'))[:300]}")
+            data = result.get("structured_output")
+            if data is None:
+                data = json.loads(result.get("result") or "")
+            return EventSummary.model_validate(data)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
 
 class StudioProcessor:
     """Studio data processing system."""
@@ -728,13 +855,15 @@ class StudioProcessor:
         mongo_client: Any,
         version: int,
         position: int,
-        cfg: config.Config
+        cfg: config.Config,
+        dry_run: bool = False,
     ):
         """Initialize studio processor."""
         self.event_processor = EventProcessor(client, artists, mongo_client, cfg)
         self.version = version
         self.position = position
         self.mongo_client = mongo_client
+        self.dry_run = dry_run
 
     def process_studio(self, studio: Any, artists_data: list) -> None:
         """Process all workshops for a studio with bulk update."""
@@ -823,7 +952,13 @@ class StudioProcessor:
                     pbar.update(1)
 
             # Perform bulk update for the entire studio
-            if workshop_updates:
+            if workshop_updates and self.dry_run:
+                dry_run_path = f"dry_run_{studio.config.studio_id}.json"
+                with open(dry_run_path, "w") as f:
+                    json.dump(workshop_updates, f, indent=1, default=str)
+                print(f"\n[dry-run] {len(workshop_updates)} workshops for {studio.config.studio_id} "
+                      f"written to {dry_run_path}; database not changed")
+            elif workshop_updates:
                 # Remove existing workshops for this studio before inserting new ones
                 delete_result = self.mongo_client["discovery"][
                     "workshops_v2"
@@ -880,8 +1015,15 @@ def parse_arguments():
     parser.add_argument(
         "--ai_model",
         required=True,
-        choices=["openai", "gemini"],
-        help="Choose which AI model to use: openai or gemini",
+        choices=["openai", "gemini", "claude"],
+        help="Choose which AI model to use: openai, gemini or claude (Claude Code CLI signed in on "
+             "this machine; model from NACHNA_CLAUDE_MODEL, default sonnet)",
+    )
+
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Extract and print workshops, write them to dry_run_<studio>.json, but do not change the database",
     )
 
     return parser.parse_args()
@@ -904,6 +1046,10 @@ def main():
         client = OpenAI(api_key=cfg.openai_api_key)
     elif cfg.ai_model == "gemini":
         client = OpenAI(api_key=cfg.gemini_api_key, base_url=cfg.gemini_base_url)
+    elif cfg.ai_model == "claude":
+        if not find_claude_cli():
+            raise SystemExit("Claude Code CLI not found: install it and sign in, or set NACHNA_CLAUDE_CLI")
+        client = None  # analysis runs through the `claude` CLI
     else:
         raise ValueError(f"Invalid ai_model: {args.ai_model}")
     mongo_client = DatabaseManager.get_mongo_client(env)
@@ -972,7 +1118,8 @@ def main():
                 mongo_client=mongo_client,
                 version=version,
                 position=position,
-                cfg=cfg
+                cfg=cfg,
+                dry_run=args.dry_run,
             )
             futures.append(
                 executor.submit(processor.process_studio, studio, artists_data)
