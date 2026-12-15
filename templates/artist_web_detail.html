@@ -2,9 +2,9 @@
 {% set active_nav = 'home' %}
 
 {% block title %}{{ artist_name }} — Dance Workshops | nachna{% endblock %}
-{% block description %}Browse upcoming Bengaluru dance workshops by {{ artist_name }}. Check dates, songs, studio locations, and tier prices on nachna.{% endblock %}
+{% block description %}Browse upcoming dance workshops by {{ artist_name }}. Check dates, songs, studio locations, and tier prices on nachna.{% endblock %}
 {% block og_title %}{{ artist_name }} — Dance Workshops | nachna{% endblock %}
-{% block og_description %}Upcoming dance workshops by {{ artist_name }} across Bengaluru studios.{% endblock %}
+{% block og_description %}Upcoming dance workshops by {{ artist_name }} across partner studios on nachna.{% endblock %}
 {% block og_path %}/web/artist/{{ artist_id }}{% endblock %}
 
 {% block header_center %}
@@ -25,7 +25,7 @@
 
 {% block content %}
 <div class="wrap" style="padding-top:24px;padding-bottom:48px;">
-  <a href="/" class="back-crumb">&larr; All Bengaluru Workshops</a>
+  <a href="/" class="back-crumb">&larr; All {{ active_city_name | default('Bengaluru') }} Workshops</a>
 
   <!-- Artist Profile Hero -->
   <section class="profile-hero">
@@ -35,7 +35,7 @@
         <div id="artistHeroFb" class="artist-hero-fallback" style="display:none;">{{ artist_name[:2]|upper }}</div>
       </div>
       <div style="min-width:0;">
-        <div class="city-eyebrow">Choreographer &middot; Bengaluru</div>
+        <div class="city-eyebrow">Choreographer &middot; {{ active_city_name | default('Bengaluru') }}</div>
         <h1 class="profile-hero-title">{{ artist_name }}</h1>
         <div class="profile-hero-meta">
           <span id="artistStats" class="tabular">Loading upcoming classes...</span>
@@ -149,7 +149,7 @@
       root.innerHTML = `
         <div class="info-card" style="text-align:center;padding:44px 24px;">
           <h2 style="margin-bottom:8px;">No upcoming workshops right now</h2>
-          <p style="margin-bottom:18px;">Follow ${esc(ARTIST_NAME)} in the nachna iOS app to get notified as soon as their next Bengaluru class is announced.</p>
+          <p style="margin-bottom:18px;">Follow ${esc(ARTIST_NAME)} in the nachna iOS app to get notified as soon as their next class is announced.</p>
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <a href="/" class="btn-black">Browse All Workshops</a>
             {% if artist.instagram_link %}
@@ -242,7 +242,7 @@
             <img src="/api/image/studio/${esc(s.id)}" alt="${esc(s.name)}" />
             <div style="min-width:0;flex:1;">
               <span class="s-name">${esc(s.name)}</span>
-              <span class="s-sub">${esc(STUDIO_AREAS[s.id] || "Bengaluru")}</span>
+              <span class="s-sub">${esc(s.area || STUDIO_AREAS[s.id] || "Bengaluru")}</span>
             </div>
             <span style="font-size:12px;color:var(--ink-3);">&rarr;</span>
           </a>

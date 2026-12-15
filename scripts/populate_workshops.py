@@ -27,6 +27,7 @@ import logging
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
+from app.config.locations import DEFAULT_CITY, get_city_name
 from utils.utils import DatabaseManager, ScreenshotManager, retry, generate_uuid
 from studios.dna import DnaStudio
 from studios.dance_inn import DanceInnStudio
@@ -322,7 +323,12 @@ class EventProcessor:
                 return None, f"{PIPELINE_ERROR_PREFIX} screenshot capture failed"
 
             # Analyze screenshot with selected AI model and studio-specific hints
-            response = self.analyze_with_ai(screenshot_path, artists_data, studio_id=studio.config.studio_id)
+            response = self.analyze_with_ai(
+                screenshot_path,
+                artists_data,
+                studio_id=studio.config.studio_id,
+                city=getattr(studio.config, "city", DEFAULT_CITY),
+            )
 
             # Check response validity using the correct attribute
             if not response:
@@ -369,7 +375,7 @@ class EventProcessor:
                     logging.warning(f"Error cleaning up screenshot {screenshot_path}: {str(e)}")
 
     @retry(max_attempts=3, backoff_factor=2, exceptions=(Exception,))
-    def analyze_with_ai(self, screenshot_path: str, artists_data: list = [], studio_id: str = None) -> Optional[EventSummary]:
+    def analyze_with_ai(self, screenshot_path: str, artists_data: list = [], studio_id: str = None, city: str = DEFAULT_CITY) -> Optional[EventSummary]:
         """Analyze workshop screenshot using the selected AI model.
 
         Includes automatic retry with exponential backoff for transient failures.
@@ -378,6 +384,7 @@ class EventProcessor:
             screenshot_path: Path to the screenshot file
             artists_data: List of artist data for context
             studio_id: Studio identifier for studio-specific extraction hints
+            city: Canonical city slug for the studio
         """
         if self.cfg.ai_model not in AI_MODEL_VERSIONS:
             raise ValueError(f"Unknown ai_model: {self.cfg.ai_model}. Valid options: {list(AI_MODEL_VERSIONS.keys())}")
@@ -385,12 +392,14 @@ class EventProcessor:
         model_version = AI_MODEL_VERSIONS[self.cfg.ai_model]
         if self.cfg.ai_model == "claude":
             # Raises on failure, so the @retry above runs it again.
-            return self._analyze_with_claude(screenshot_path, artists_data=artists_data, model=model_version, studio_id=studio_id)
-        return self._analyze_with_ai(screenshot_path, artists_data=artists_data, model_version=model_version, studio_id=studio_id)
+            return self._analyze_with_claude(screenshot_path, artists_data=artists_data, model=model_version, studio_id=studio_id, city=city)
+        return self._analyze_with_ai(screenshot_path, artists_data=artists_data, model_version=model_version, studio_id=studio_id, city=city)
 
-    def _generate_prompt(self, artists, current_date, studio_id=None):
+    def _generate_prompt(self, artists, current_date, studio_id=None, city: str = DEFAULT_CITY):
         """Generates the comprehensive prompt for the AI model with studio-specific hints."""
-        prompt = f"""You are an expert data extraction system for dance workshop events in Bangalore, India.
+        city_name = get_city_name(city)
+        city_label = "Bengaluru (Bangalore)" if city == "bengaluru" else city_name
+        prompt = f"""You are an expert data extraction system for dance workshop events in {city_label}, India.
 Analyze the screenshot and extract structured event information with precise formatting.
 
 ══════════════════════════════════════════════════════════════════════════════
@@ -406,7 +415,7 @@ Current Date: {current_date}
 TASK
 ══════════════════════════════════════════════════════════════════════════════
 
-1. Determine if this is a valid Bangalore-based dance event (workshop/intensive/regulars)
+1. Determine if this is a valid {city_label}-based dance event (workshop/intensive/regulars)
 2. Work out the full date of every session (see DATE EXTRACTION & YEAR INFERENCE). A session is UPCOMING
    if its date is today ({current_date}) or later, and PAST if its date is before today.
 3. Keep ONLY upcoming sessions; drop past sessions.
@@ -688,7 +697,7 @@ INVALID_REASON FIELD:
 • If is_valid=false → invalid_reason MUST contain a brief reason, such as:
   - "past event - {{date}} has already passed"
   - "no active sessions / booking unavailable"
-  - "not in Bangalore"
+  - "not in {city_label}"
   - "not a dance workshop/event"
   - "page shows error/not found"
   - "insufficient information to extract event details"
@@ -698,7 +707,7 @@ INVALID_REASON FIELD:
 SELF-VALIDATION CHECKLIST (verify before returning)
 ══════════════════════════════════════════════════════════════════════════════
 
-□ is_valid is true ONLY for Bangalore dance events with at least one session today or later
+□ is_valid is true ONLY for {city_label} dance events with at least one session today or later
 □ Past sessions are dropped, and no past date was moved into next year
 □ Every year is either stated on the page or the year CLOSEST to the current date
 □ event_type is exactly one of: "workshop", "intensive", "regulars"
@@ -728,7 +737,7 @@ IMPORTANT
         return prompt
 
     def _analyze_with_ai(
-        self, screenshot_path: str, artists_data: list, model_version: str, studio_id: str = None
+        self, screenshot_path: str, artists_data: list, model_version: str, studio_id: str = None, city: str = DEFAULT_CITY
     ) -> Optional[EventSummary]:
         """Analyze workshop screenshot using GPT.
 
@@ -752,7 +761,7 @@ IMPORTANT
                 messages=[
                     {
                         "role": "system",
-                        "content": self._generate_prompt(artists_data, current_date_ist(), studio_id),
+                        "content": self._generate_prompt(artists_data, current_date_ist(), studio_id, city=city),
                     },
                     {
                         "role": "user",
@@ -808,7 +817,7 @@ IMPORTANT
             return None
 
     def _analyze_with_claude(
-        self, screenshot_path: str, artists_data: list, model: str, studio_id: str = None
+        self, screenshot_path: str, artists_data: list, model: str, studio_id: str = None, city: str = DEFAULT_CITY
     ) -> Optional[EventSummary]:
         """Analyze the screenshot with a headless Claude Code run (`claude -p`) signed in with
         the Claude account on this machine, instead of an API key.
@@ -846,7 +855,7 @@ IMPORTANT
                 "--output-format", "json",
                 "--json-schema", json.dumps(EventSummary.model_json_schema(), separators=(",", ":")),
                 "--model", model,
-                "--system-prompt", self._generate_prompt(artists_data, current_date_ist(), studio_id),
+                "--system-prompt", self._generate_prompt(artists_data, current_date_ist(), studio_id, city=city),
                 "--tools", "Read",
                 # Only the screenshot tiles in the work dir; reads elsewhere are denied
                 # (the page content is third-party and could try to steer the model).
@@ -917,7 +926,9 @@ class StudioProcessor:
                 workshop_updates, ignored_links, old_links, missing_artists = (
                     studio.fetch_structured_workshops(artists_data, version=self.version)
                 )
+                studio_city = getattr(studio.config, "city", DEFAULT_CITY)
                 for doc in workshop_updates:
+                    doc.setdefault("city", studio_city)
                     if doc.get("song") and doc.get("artist_id_list") and not doc.get("choreo_insta_link"):
                         choreo_key = (doc["song"].lower(), tuple(sorted(doc["artist_id_list"])))
                         if choreo_key in all_choreo_links:
@@ -958,6 +969,7 @@ class StudioProcessor:
                                 "payment_link": link, # Can be url payment link or whatsapp number as string
                                 "payment_link_type" : "url", # Can be url or whatsapp
                                 "studio_id": studio.config.studio_id,
+                                "city": getattr(studio.config, "city", DEFAULT_CITY),
                                 "uuid": event_data["uuid"], # Use event_data
                                 "event_type": event_data["event_type"], # Add event_type
                                 "time_details": event_detail["time_details"], # Use event_detail

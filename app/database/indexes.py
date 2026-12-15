@@ -207,7 +207,19 @@ DISCOVERY_INDEX_DEFINITIONS: Dict[str, List[Dict[str, Any]]] = {
         }
     ],
 
-    # Studios collection
+    # Studios collection (active collection used by discovery queries)
+    "studios": [
+        {
+            "keys": [("studio_id", ASCENDING)],
+            "name": "studio_id_idx"
+        },
+        {
+            "keys": [("city", ASCENDING)],
+            "name": "city_idx"
+        }
+    ],
+
+    # Studios v2 collection
     "studios_v2": [
         {
             "keys": [("studio_id", ASCENDING)],
@@ -248,6 +260,14 @@ DISCOVERY_INDEX_DEFINITIONS: Dict[str, List[Dict[str, Any]]] = {
         {
             "keys": [("studio_id", ASCENDING), ("date", ASCENDING)],
             "name": "studio_date_idx"
+        },
+        {
+            "keys": [("city", ASCENDING)],
+            "name": "city_idx"
+        },
+        {
+            "keys": [("city", ASCENDING), ("is_archived", ASCENDING)],
+            "name": "city_archived_idx"
         }
     ]
 }

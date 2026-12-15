@@ -12,6 +12,13 @@ import gzip
 import io
 from datetime import datetime, timedelta
 
+import time as _time
+from app.config.locations import (
+    DEFAULT_CITY,
+    detect_location_from_request,
+    get_active_city_slugs,
+    normalize_city_slug,
+)
 from app.config.logging_config import get_logger
 from app.database.workshops import DatabaseOperations
 from app.database.images import ImageDatabase, prefer_stored_image_url, stored_image_ids
@@ -21,6 +28,8 @@ from app.models.workshops import (
     Studio,
     WorkshopSession,
     CategorizedWorkshopResponse,
+    CitiesResponse,
+    LocationDetectResponse,
 )
 from app.middleware.version import validate_version
 from utils.utils import cache_response
@@ -30,12 +39,69 @@ logger = get_logger(__name__)
 router = APIRouter()
 
 
+@router.get("/cities", response_model=CitiesResponse)
+@cache_response(expire=600)
+async def get_cities():
+    """Return active and upcoming cities with live studio and workshop counts."""
+    try:
+        return DatabaseOperations.get_cities_summary()
+    except Exception as e:
+        logger.exception(f"Error fetching cities: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch cities")
+
+
+_ACTIVE_CITIES_CACHE = {"slugs": None, "ts": 0.0}
+_ACTIVE_CITIES_TTL_SECONDS = 300.0
+
+
+def _cached_active_city_slugs() -> set:
+    now = _time.monotonic()
+    if _ACTIVE_CITIES_CACHE["slugs"] is not None and (now - _ACTIVE_CITIES_CACHE["ts"]) < _ACTIVE_CITIES_TTL_SECONDS:
+        return _ACTIVE_CITIES_CACHE["slugs"]
+    try:
+        summary = DatabaseOperations.get_cities_summary()
+        slugs = {c["slug"] for c in summary.get("cities", [])}
+        if not slugs:
+            slugs = get_active_city_slugs()
+    except Exception:
+        slugs = get_active_city_slugs()
+    _ACTIVE_CITIES_CACHE["slugs"] = slugs
+    _ACTIVE_CITIES_CACHE["ts"] = now
+    return slugs
+
+
+@router.get("/location/detect", response_model=LocationDetectResponse)
+async def detect_location(
+    request: Request,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+):
+    """Silently detect the visitor's city from Cloudflare GeoIP headers or optional GPS coords.
+
+    Intentionally uncached because every caller has a distinct IP / coordinate pair.
+    """
+    try:
+        return detect_location_from_request(
+            request,
+            lat=lat,
+            lng=lng,
+            active_city_slugs=_cached_active_city_slugs(),
+        )
+    except Exception as e:
+        logger.exception(f"Error detecting location: {e}")
+        return detect_location_from_request(request, lat=lat, lng=lng)
+
+
 @router.get("/workshops", response_model=CategorizedWorkshopResponse)
 @cache_response(expire=3600)
-async def get_workshops():
-    """Fetch all workshops, categorized by current week (daily) and future."""
+async def get_workshops(city: Optional[str] = None):
+    """Fetch all workshops, categorized by current week (daily) and future.
+
+    Optional `city` query param filters by city slug (e.g. `bengaluru`).
+    """
     try:
-        workshops_data = DatabaseOperations.get_all_workshops_categorized()
+        normalized_city = normalize_city_slug(city) if city else None
+        workshops_data = DatabaseOperations.get_all_workshops_categorized(city=normalized_city)
         if not workshops_data.this_week and not workshops_data.post_this_week:
             return CategorizedWorkshopResponse(this_week=[], post_this_week=[])
         return workshops_data
@@ -49,18 +115,19 @@ async def get_workshops():
 
 @router.get("/studios", response_model=List[Studio])
 @cache_response(expire=3600)
-async def get_studios():
-    """Get all studios with active workshops."""
+async def get_studios(city: Optional[str] = None):
+    """Get all studios, optionally filtered by city slug."""
     try:
-        return _studios_with_stored_images()
+        normalized_city = normalize_city_slug(city) if city else None
+        return _studios_with_stored_images(city=normalized_city)
     except Exception as e:
         # Raise (not return []) so a DB blip isn't cached as "no studios" for an hour
         logger.exception(f"Error fetching studios: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch studios")
 
 
-def _studios_with_stored_images() -> list:
-    studios = DatabaseOperations.get_studios()
+def _studios_with_stored_images(city: Optional[str] = None) -> list:
+    studios = DatabaseOperations.get_studios(city=city)
     stored = stored_image_ids("studio")
     for studio in studios:
         studio["image_url"] = prefer_stored_image_url("studio", studio["id"], studio.get("image_url"), stored)
@@ -86,10 +153,11 @@ async def get_studio_by_id(studio_id: str):
 
 @router.get("/artists", response_model=List[Artist])
 @cache_response(expire=3600)
-async def get_artists(has_workshops: Optional[bool] = None):
-    """Get all artists with active workshops."""
+async def get_artists(has_workshops: Optional[bool] = None, city: Optional[str] = None):
+    """Get all artists with active workshops, optionally filtered by city."""
     try:
-        artists = DatabaseOperations.get_artists(has_workshops=has_workshops)
+        normalized_city = normalize_city_slug(city) if city else None
+        artists = DatabaseOperations.get_artists(has_workshops=has_workshops, city=normalized_city)
         stored = stored_image_ids("artist")
         for artist in artists:
             artist["image_url"] = prefer_stored_image_url("artist", artist["id"], artist.get("image_url"), stored)

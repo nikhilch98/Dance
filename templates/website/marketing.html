@@ -1,8 +1,8 @@
 {% extends "website/base.html" %}
 {% set active_nav = 'home' %}
 
-{% block title %}nachna — Bengaluru Dance Workshops{% endblock %}
-{% block description %}Browse live dance workshops across Bengaluru's top studios — Manifest, Vins, Dance Inn, DNA, The Royals, and RTribe. Compare dates, songs, choreographers, and tier prices in one place.{% endblock %}
+{% block title %}nachna — {{ active_city_name | default('Bengaluru') }} Dance Workshops{% endblock %}
+{% block description %}Browse live dance workshops across {{ active_city_name | default('Bengaluru') }}'s top studios. Compare dates, songs, choreographers, and tier prices in one place.{% endblock %}
 {% block og_path %}/{% endblock %}
 
 {% block header_center %}
@@ -27,11 +27,14 @@
   <div>
     <div class="feed-head">
       <div>
-        <div class="city-eyebrow">Bengaluru Live Schedule</div>
+        <div class="city-eyebrow" id="cityEyebrow">{{ active_city_name | default('Bengaluru') }} Live Schedule</div>
         <h1>Dance Workshops This Week</h1>
-        <p id="subLine">Loading live classes across Bengaluru studios...</p>
+        <p id="subLine">Loading live classes across {{ active_city_name | default('Bengaluru') }} studios...</p>
       </div>
     </div>
+
+    <!-- Subtle dismissible notice when auto-detected outside active cities -->
+    <div class="loc-notice" id="locNotice" style="display:none;"></div>
 
     <!-- Weekend Visual Spotlight (3 Real Artist Photo Cards) -->
     <div class="spotlight-wrap" id="spotlightWrap" style="display:none;">
@@ -74,7 +77,7 @@
   <aside class="sidebar" id="studios">
     <div class="side-box">
       <div class="side-title">
-        <strong>Studios in Bengaluru</strong>
+        <strong id="sidebarStudiosTitle">Studios in {{ active_city_name | default('Bengaluru') }}</strong>
         <span id="stCount"></span>
       </div>
       <div class="studio-list" id="studioList">
@@ -96,7 +99,7 @@
       <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#fda4af;margin-bottom:5px;">iOS App</div>
       <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:16px;font-weight:800;margin-bottom:6px;line-height:1.25;">Never miss an Early Bird drop.</div>
       <p style="font-size:13px;margin-bottom:14px;line-height:1.5;">
-        Follow your favourite Bengaluru choreographers for instant push alerts and offline QR passes.
+        Follow your favourite choreographers for instant push alerts and offline QR passes.
       </p>
       <a class="btn-coral" style="width:100%;" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">
         Download on App Store
@@ -205,7 +208,7 @@
     };
   }
 
-  function normalizeWorkshop(w, bucket, dayLabel) {
+  function normalizeWorkshop(w, bucket, dayLabel, studioMap, fallbackCityName) {
     const dateParts = parseDateParts(w.date, dayLabel);
     const artistId = Array.isArray(w.artist_id_list) && w.artist_id_list[0] ? w.artist_id_list[0] : "";
     const artistImg =
@@ -217,6 +220,7 @@
         ? w.artist_instagram_links[0]
         : "";
     const studioImg = w.studio_id ? `/api/image/studio/${w.studio_id}` : "";
+    const studioObj = studioMap && studioMap[w.studio_id] ? studioMap[w.studio_id] : null;
     const tiers = parsePriceTiers(w);
 
     return {
@@ -227,9 +231,9 @@
       artistId,
       artistInsta,
       studioId: w.studio_id || "",
-      studioName: w.studio_name || titleCase(w.studio_id || ""),
+      studioName: w.studio_name || (studioObj && studioObj.name) || titleCase(w.studio_id || ""),
       studioColor: STUDIO_COLORS[w.studio_id] || "#e11d48",
-      area: STUDIO_AREAS[w.studio_id] || "Bengaluru",
+      area: (studioObj && studioObj.area) || STUDIO_AREAS[w.studio_id] || fallbackCityName || "Bengaluru",
       date: dateParts,
       time: (w.time || "TBA").trim(),
       price: parsePrice(w),
@@ -477,30 +481,73 @@
     `).join("");
   }
 
-  async function init() {
+  let listenersBound = false;
+
+  function updateCityHeadings(cityName) {
+    const eyebrow = document.getElementById("cityEyebrow");
+    if (eyebrow) eyebrow.textContent = `${cityName} Live Schedule`;
+    const sideTitle = document.getElementById("sidebarStudiosTitle");
+    if (sideTitle) sideTitle.textContent = `Studios in ${cityName}`;
+    document.title = `nachna — ${cityName} Dance Workshops`;
+  }
+
+  function renderVisitorNotice() {
+    const noticeEl = document.getElementById("locNotice");
+    if (!noticeEl || !window.NachnaLocation) return;
     try {
+      if (sessionStorage.getItem("nachna_loc_notice_dismissed") === "1") return;
+    } catch (_) {}
+    const det = window.NachnaLocation.getDetected();
+    if (det && det.source === "cloudflare" && !det.is_supported && det.detected_city_name) {
+      noticeEl.innerHTML = `
+        <span>Visiting from <strong>${esc(det.detected_city_name)}</strong>? Nachna is live in <strong>${esc(det.city_name || "Bengaluru")}</strong> right now and expanding to more cities soon.</span>
+        <button type="button" class="loc-notice-close" aria-label="Dismiss notice">&times;</button>
+      `;
+      noticeEl.style.display = "flex";
+      noticeEl.querySelector(".loc-notice-close")?.addEventListener("click", () => {
+        noticeEl.style.display = "none";
+        try { sessionStorage.setItem("nachna_loc_notice_dismissed", "1"); } catch (_) {}
+      });
+    }
+  }
+
+  async function loadCityData(citySlug, cityName) {
+    updateCityHeadings(cityName);
+    activeDate = "all";
+    activeStudio = "all";
+    activeArtist = "";
+    earlyBirdOnly = false;
+    showAllArtists = false;
+    const subEl = document.getElementById("subLine");
+    if (subEl) subEl.textContent = `Loading live classes across ${cityName} studios...`;
+
+    try {
+      const cq = encodeURIComponent(citySlug);
       const [wRes, sRes, aRes] = await Promise.all([
-        fetch("/api/workshops?version=v2"),
-        fetch("/api/studios"),
-        fetch("/api/artists?has_workshops=true"),
+        fetch(`/api/workshops?version=v2&city=${cq}`),
+        fetch(`/api/studios?city=${cq}`),
+        fetch(`/api/artists?has_workshops=true&city=${cq}`),
       ]);
       const wJson = wRes.ok ? await wRes.json() : { this_week: [], post_this_week: [] };
       const sJson = sRes.ok ? await sRes.json() : [];
       const aJson = aRes.ok ? await aRes.json() : [];
 
+      const studioMap = {};
+      (Array.isArray(sJson) ? sJson : []).forEach(s => { studioMap[s.id] = s; });
+
       const workshops = [];
       (wJson.this_week || []).forEach(grp => {
         if (Array.isArray(grp.workshops)) {
-          grp.workshops.forEach(item => workshops.push(normalizeWorkshop(item, "this_week", grp.day)));
+          grp.workshops.forEach(item => workshops.push(normalizeWorkshop(item, "this_week", grp.day, studioMap, cityName)));
         } else {
-          workshops.push(normalizeWorkshop(grp, "this_week", grp.day));
+          workshops.push(normalizeWorkshop(grp, "this_week", grp.day, studioMap, cityName));
         }
       });
       (wJson.post_this_week || []).forEach(item => {
         if (Array.isArray(item.workshops)) {
-          item.workshops.forEach(sub => workshops.push(normalizeWorkshop(sub, "upcoming", item.day)));
+          item.workshops.forEach(sub => workshops.push(normalizeWorkshop(sub, "upcoming", item.day, studioMap, cityName)));
         } else {
-          workshops.push(normalizeWorkshop(item, "upcoming", ""));
+          workshops.push(normalizeWorkshop(item, "upcoming", "", studioMap, cityName));
         }
       });
       workshops.sort((a, b) => (a.timestamp || 9e12) - (b.timestamp || 9e12));
@@ -517,7 +564,7 @@
       const studios = (Array.isArray(sJson) ? sJson : []).map(s => ({
         id: s.id,
         name: s.name,
-        area: STUDIO_AREAS[s.id] || "Bengaluru",
+        area: s.area || STUDIO_AREAS[s.id] || cityName,
         imageUrl: `/api/image/studio/${s.id}`,
         webUrl: `/web/${s.id}`,
         count: counts[s.id] || 0,
@@ -533,6 +580,7 @@
       DATA = { workshops, dates: Array.from(dateMap.values()), studios, artists };
 
       // Populate 3-card Weekend Visual Spotlight (diverse artists/studios with real photos)
+      const spotWrap = document.getElementById("spotlightWrap");
       const withPhotos = workshops.filter(w => w.artistImg);
       const picks = [];
       const seenArtists = new Set();
@@ -544,7 +592,6 @@
         if (picks.length === 3) break;
       }
       if (picks.length) {
-        const spotWrap = document.getElementById("spotlightWrap");
         document.getElementById("spotlightGrid").innerHTML = picks.map(w => `
           <button type="button" class="spot-card" onclick="openModal('${esc(w.uuid)}')">
             <img class="spot-bg" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" />
@@ -560,10 +607,13 @@
         `).join("");
         spotWrap.dataset.ready = "1";
         spotWrap.style.display = "block";
+      } else if (spotWrap) {
+        spotWrap.dataset.ready = "0";
+        spotWrap.style.display = "none";
       }
 
       document.getElementById("subLine").textContent =
-        `${workshops.length} upcoming classes across ${studios.length} Bengaluru studios · Updated every 6h`;
+        `${workshops.length} upcoming classes across ${studios.length} ${cityName} studios · Updated every 6h`;
       document.getElementById("stCount").textContent = `${studios.length} total`;
 
       // Date chips + Early Bird toggle
@@ -629,16 +679,19 @@
 
       renderArtistsSidebar();
 
-      const onSearch = e => {
-        query = e.target.value;
-        const dEl = document.getElementById("deskSearch");
-        const mEl = document.getElementById("mobSearch");
-        if (dEl && dEl !== e.target) dEl.value = query;
-        if (mEl && mEl !== e.target) mEl.value = query;
-        renderTimeline();
-      };
-      document.getElementById("deskSearch")?.addEventListener("input", onSearch);
-      document.getElementById("mobSearch")?.addEventListener("input", onSearch);
+      if (!listenersBound) {
+        listenersBound = true;
+        const onSearch = e => {
+          query = e.target.value;
+          const dEl = document.getElementById("deskSearch");
+          const mEl = document.getElementById("mobSearch");
+          if (dEl && dEl !== e.target) dEl.value = query;
+          if (mEl && mEl !== e.target) mEl.value = query;
+          renderTimeline();
+        };
+        document.getElementById("deskSearch")?.addEventListener("input", onSearch);
+        document.getElementById("mobSearch")?.addEventListener("input", onSearch);
+      }
 
       renderTimeline();
     } catch (err) {
@@ -648,6 +701,18 @@
         </div>
       `;
     }
+  }
+
+  function init() {
+    renderVisitorNotice();
+    const initialCity = window.NachnaLocation ? window.NachnaLocation.getCity() : "bengaluru";
+    const initialName = window.NachnaLocation ? window.NachnaLocation.getCityName() : "Bengaluru";
+    loadCityData(initialCity, initialName);
+
+    window.addEventListener("nachna:citychange", (e) => {
+      const detail = e.detail || {};
+      loadCityData(detail.city || "bengaluru", detail.cityName || "Bengaluru");
+    });
   }
 
   init();

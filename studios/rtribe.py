@@ -326,6 +326,7 @@ class RtribeStudio(BaseStudio):
                     "payment_link": link,
                     "payment_link_type": "url",
                     "studio_id": self.config.studio_id,
+                    "city": self.config.city,
                     "uuid": f"{self.config.studio_id}/{wid}",
                     "event_type": "workshop",
                     "time_details": [

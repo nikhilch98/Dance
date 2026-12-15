@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}nachna — Bengaluru Dance Workshops{% endblock %}</title>
-  <meta name="description" content="{% block description %}Discover live dance workshops across Bengaluru's top studios, follow choreographers, and book spots in seconds on nachna.{% endblock %}" />
-  <meta property="og:title" content="{% block og_title %}nachna — Bengaluru Dance Workshops{% endblock %}" />
-  <meta property="og:description" content="{% block og_description %}Live dance workshop schedules across Bengaluru studios — Manifest, Vins, Dance Inn, DNA, The Royals, and RTribe.{% endblock %}" />
+  <title>{% block title %}nachna — {{ active_city_name | default('Bengaluru') }} Dance Workshops{% endblock %}</title>
+  <meta name="description" content="{% block description %}Discover live dance workshops across {{ active_city_name | default('Bengaluru') }}'s top studios, follow choreographers, and book spots in seconds on nachna.{% endblock %}" />
+  <meta property="og:title" content="{% block og_title %}nachna — {{ active_city_name | default('Bengaluru') }} Dance Workshops{% endblock %}" />
+  <meta property="og:description" content="{% block og_description %}Live dance workshop schedules across top studios — compare dates, songs, choreographers, and tier prices on nachna.{% endblock %}" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nachna.com{% block og_path %}/{% endblock %}" />
   <meta property="og:image" content="https://nachna.com/static/assets/logo.png" />
@@ -22,7 +22,52 @@
 <body>
   <header class="site-header">
     <div class="wrap nav-inner">
-      <a class="brand" href="/">nachna<span class="brand-dot" aria-hidden="true"></span></a>
+      <div class="brand-group">
+        <a class="brand" href="/">nachna<span class="brand-dot" aria-hidden="true"></span></a>
+
+        <div class="loc-picker" id="locPicker">
+          <button type="button" class="loc-btn" id="locBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Select city">
+            <svg class="loc-pin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span class="loc-label" id="locBtnLabel">{{ active_city_name | default('Bengaluru') }}</span>
+            <svg class="loc-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div class="loc-menu" id="locMenu" role="listbox" aria-label="Choose city">
+            <div class="loc-menu-head">
+              <span class="loc-menu-title">Location</span>
+              <button type="button" class="loc-detect-btn" id="locDetectBtn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+                <span>Detect location</span>
+              </button>
+            </div>
+            <div class="loc-status" id="locStatus" style="display:none;"></div>
+
+            <div class="loc-section-label">Live Cities</div>
+            <div id="locActiveList">
+              {% for c in cities_active | default([{'slug': 'bengaluru', 'name': 'Bengaluru', 'state': 'Karnataka'}]) %}
+              <button type="button" class="loc-option {% if c.slug == (active_city_slug | default('bengaluru')) %}active{% endif %}" role="option" aria-selected="{{ 'true' if c.slug == (active_city_slug | default('bengaluru')) else 'false' }}" data-city="{{ c.slug }}" data-city-name="{{ c.name }}">
+                <span class="loc-opt-main">
+                  <span class="loc-opt-name">{{ c.name }}</span>
+                  {% if c.state %}<span class="loc-opt-sub">{{ c.state }}</span>{% endif %}
+                </span>
+                <span class="loc-opt-check" aria-hidden="true">&#10003;</span>
+              </button>
+              {% endfor %}
+            </div>
+
+            <div class="loc-divider"></div>
+            <div class="loc-section-label">Coming Soon</div>
+            <div class="loc-soon-list" id="locSoonList">
+              {% for c in cities_coming_soon | default([]) %}
+              <div class="loc-soon-item" title="Expanding to {{ c.name }} soon">
+                <span>{{ c.name }}</span>
+                <span class="loc-soon-tag">Soon</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {% block header_center %}{% endblock %}
 
@@ -42,7 +87,7 @@
 
     <div id="siteMobileDrawer" class="mobile-drawer" role="navigation" aria-label="Mobile menu">
       <a href="/">Live Workshops <span style="color:var(--ink-3)">&rarr;</span></a>
-      <a href="/#studios">Bengaluru Studios <span style="color:var(--ink-3)">&rarr;</span></a>
+      <a href="/#studios">Dance Studios <span style="color:var(--ink-3)">&rarr;</span></a>
       <a href="/bundles">Workshop Bundles <span style="color:var(--ink-3)">&rarr;</span></a>
       <a href="/support">Support &amp; FAQ <span style="color:var(--ink-3)">&rarr;</span></a>
       <a href="/privacy-policy">Privacy Policy <span style="color:var(--ink-3)">&rarr;</span></a>
@@ -56,7 +101,7 @@
 
   <footer class="site-footer">
     <div class="wrap foot-inner">
-      <span>&copy; 2026 nachna &middot; Bengaluru</span>
+      <span>&copy; 2026 nachna &middot; <span id="footerCityName">{{ active_city_name | default('Bengaluru') }}</span></span>
       <div class="foot-links">
         <a href="/">Workshops</a>
         <a href="/bundles">Bundles</a>
@@ -74,6 +119,257 @@
       const isOpen = drawer.classList.toggle('open');
       if (btn) btn.setAttribute('aria-expanded', String(isOpen));
     }
+
+    window.NachnaLocation = (() => {
+      const STORAGE_KEY = 'nachna_city';
+      const SERVER_DETECTED = {{ (detected_location or {'city': 'bengaluru', 'city_name': 'Bengaluru', 'is_supported': true, 'source': 'default'}) | tojson }};
+      const SERVER_ACTIVE = {{ (cities_active or [{'slug': 'bengaluru', 'name': 'Bengaluru', 'state': 'Karnataka', 'active': true}]) | tojson }};
+      const SERVER_SOON = {{ (cities_coming_soon or []) | tojson }};
+
+      let activeCities = Array.isArray(SERVER_ACTIVE) && SERVER_ACTIVE.length
+        ? SERVER_ACTIVE
+        : [{ slug: 'bengaluru', name: 'Bengaluru', state: 'Karnataka', active: true }];
+      let comingSoonCities = Array.isArray(SERVER_SOON) ? SERVER_SOON : [];
+      let detectedInfo = SERVER_DETECTED;
+
+      function findActive(slug) {
+        if (!slug) return null;
+        const low = String(slug).trim().toLowerCase();
+        return activeCities.find(c => c.slug === low) || null;
+      }
+
+      function resolveInitialCity() {
+        const params = new URLSearchParams(window.location.search);
+        const fromQuery = findActive(params.get('city'));
+        if (fromQuery) return fromQuery;
+        try {
+          const fromStorage = findActive(localStorage.getItem(STORAGE_KEY));
+          if (fromStorage) return fromStorage;
+        } catch (_) {}
+        const fromDetected = findActive(detectedInfo && detectedInfo.city);
+        if (fromDetected) return fromDetected;
+        return activeCities[0];
+      }
+
+      let currentCityObj = resolveInitialCity();
+
+      function escHtml(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function syncUi() {
+        const lbl = document.getElementById('locBtnLabel');
+        if (lbl) lbl.textContent = currentCityObj.name;
+        const foot = document.getElementById('footerCityName');
+        if (foot) foot.textContent = currentCityObj.name;
+        document.querySelectorAll('#locActiveList .loc-option').forEach(btn => {
+          const isSel = btn.dataset.city === currentCityObj.slug;
+          btn.classList.toggle('active', isSel);
+          btn.setAttribute('aria-selected', String(isSel));
+        });
+      }
+
+      function renderLists() {
+        const activeEl = document.getElementById('locActiveList');
+        if (activeEl) {
+          activeEl.innerHTML = activeCities.map(c => {
+            const isSel = c.slug === currentCityObj.slug;
+            const meta = c.studio_count
+              ? `${c.studio_count} studio${c.studio_count === 1 ? '' : 's'}${c.workshop_count ? ` · ${c.workshop_count} live` : ''}`
+              : (c.state || '');
+            return `
+              <button type="button" class="loc-option ${isSel ? 'active' : ''}" role="option" aria-selected="${isSel}" data-city="${escHtml(c.slug)}" data-city-name="${escHtml(c.name)}">
+                <span class="loc-opt-main">
+                  <span class="loc-opt-name">${escHtml(c.name)}</span>
+                  ${meta ? `<span class="loc-opt-sub">${escHtml(meta)}</span>` : ''}
+                </span>
+                <span class="loc-opt-check" aria-hidden="true">&#10003;</span>
+              </button>
+            `;
+          }).join('');
+          activeEl.querySelectorAll('.loc-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+              selectCity(btn.dataset.city, { navigateIfSubpage: true });
+              closeMenu();
+            });
+          });
+        }
+
+        const soonEl = document.getElementById('locSoonList');
+        if (soonEl) {
+          soonEl.innerHTML = comingSoonCities.map(c => `
+            <div class="loc-soon-item" title="Expanding to ${escHtml(c.name)} soon">
+              <span>${escHtml(c.name)}</span>
+              <span class="loc-soon-tag">Soon</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      function showStatus(msg, tone) {
+        const el = document.getElementById('locStatus');
+        if (!el) return;
+        if (!msg) {
+          el.style.display = 'none';
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.className = `loc-status${tone ? ' ' + tone : ''}`;
+        el.style.display = 'block';
+      }
+
+      function closeMenu() {
+        const picker = document.getElementById('locPicker');
+        const btn = document.getElementById('locBtn');
+        if (picker) picker.classList.remove('open');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+
+      function toggleMenu() {
+        const picker = document.getElementById('locPicker');
+        const btn = document.getElementById('locBtn');
+        if (!picker) return;
+        const isOpen = picker.classList.toggle('open');
+        if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) refreshCitiesFromApi();
+      }
+
+      let citiesLoaded = false;
+      async function refreshCitiesFromApi() {
+        if (citiesLoaded) return;
+        citiesLoaded = true;
+        try {
+          const res = await fetch('/api/cities');
+          if (!res.ok) return;
+          const data = await res.json();
+          if (Array.isArray(data.cities) && data.cities.length) {
+            activeCities = data.cities;
+            comingSoonCities = Array.isArray(data.coming_soon) ? data.coming_soon : [];
+            const updated = findActive(currentCityObj.slug) || activeCities[0];
+            currentCityObj = updated;
+            renderLists();
+            syncUi();
+          }
+        } catch (_) {}
+      }
+
+      function selectCity(slug, opts = {}) {
+        const match = findActive(slug);
+        if (!match) return false;
+        const changed = match.slug !== currentCityObj.slug;
+        currentCityObj = match;
+        try { localStorage.setItem(STORAGE_KEY, match.slug); } catch (_) {}
+        syncUi();
+
+        const isHome = window.location.pathname === '/' || window.location.pathname === '/marketing';
+        if (opts.navigateIfSubpage && !isHome) {
+          window.location.href = `/?city=${encodeURIComponent(match.slug)}`;
+          return true;
+        }
+        if (isHome && window.history && window.history.replaceState) {
+          const url = new URL(window.location.href);
+          if (match.slug === 'bengaluru') url.searchParams.delete('city');
+          else url.searchParams.set('city', match.slug);
+          window.history.replaceState({}, '', url.toString());
+        }
+        if (changed) {
+          window.dispatchEvent(new CustomEvent('nachna:citychange', { detail: { city: match.slug, cityName: match.name } }));
+        }
+        return true;
+      }
+
+      async function queryDetectEndpoint(lat, lng) {
+        const qs = (lat != null && lng != null)
+          ? `?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`
+          : '';
+        const res = await fetch(`/api/location/detect${qs}`);
+        if (!res.ok) throw new Error('detect failed');
+        return res.json();
+      }
+
+      async function detectNow() {
+        const btn = document.getElementById('locDetectBtn');
+        if (btn) btn.disabled = true;
+        showStatus('Detecting your city...', '');
+
+        const applyResult = (data) => {
+          detectedInfo = data;
+          if (data.is_supported && findActive(data.city)) {
+            selectCity(data.city);
+            showStatus(`Location set to ${data.city_name}.`, 'ok');
+          } else if (data.detected_city_name) {
+            showStatus(`Detected ${data.detected_city_name} — currently live in ${data.city_name}, expanding soon.`, 'info');
+          } else {
+            showStatus(`Showing ${data.city_name} — expanding to more cities soon.`, 'info');
+          }
+          if (btn) btn.disabled = false;
+        };
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+              try {
+                const data = await queryDetectEndpoint(pos.coords.latitude, pos.coords.longitude);
+                applyResult(data);
+              } catch (_) {
+                showStatus(`Showing ${currentCityObj.name}.`, 'info');
+                if (btn) btn.disabled = false;
+              }
+            },
+            async () => {
+              try {
+                const data = await queryDetectEndpoint();
+                applyResult(data);
+              } catch (_) {
+                showStatus(`Location permission denied — showing ${currentCityObj.name}.`, 'info');
+                if (btn) btn.disabled = false;
+              }
+            },
+            { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
+          );
+        } else {
+          try {
+            const data = await queryDetectEndpoint();
+            applyResult(data);
+          } catch (_) {
+            showStatus(`Showing ${currentCityObj.name}.`, 'info');
+            if (btn) btn.disabled = false;
+          }
+        }
+      }
+
+      document.getElementById('locBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMenu();
+      });
+      document.getElementById('locDetectBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        detectNow();
+      });
+      document.addEventListener('click', (e) => {
+        const picker = document.getElementById('locPicker');
+        if (picker && !picker.contains(e.target)) closeMenu();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+      });
+
+      renderLists();
+      syncUi();
+
+      return {
+        getCity: () => currentCityObj.slug,
+        getCityName: () => currentCityObj.name,
+        getDetected: () => detectedInfo,
+        setCity: (slug) => selectCity(slug),
+        detectNow,
+      };
+    })();
   </script>
   {% block scripts %}{% endblock %}
 </body>

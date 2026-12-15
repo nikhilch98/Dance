@@ -6,11 +6,41 @@ import re
 from fastapi import APIRouter, Request, HTTPException, Depends
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from app.config.locations import (
+    DEFAULT_CITY,
+    detect_location_from_request,
+    get_city_info,
+    list_configured_cities,
+    normalize_city_slug,
+)
 from app.database.workshops import DatabaseOperations
 from app.services.auth import verify_admin_user, verify_token
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
+
+
+def _web_base_context(request: Request, city_override: Optional[str] = None) -> dict:
+    """Build shared location context for all public website templates."""
+    detected = detect_location_from_request(request)
+    cities_all = list_configured_cities()
+    active_slugs = {c["slug"] for c in cities_all if c.get("active")}
+
+    requested_city = normalize_city_slug(city_override or request.query_params.get("city"))
+    if requested_city and requested_city in active_slugs:
+        active_city_slug = requested_city
+    else:
+        active_city_slug = detected.get("city") or DEFAULT_CITY
+
+    active_city = get_city_info(active_city_slug)
+    return {
+        "request": request,
+        "detected_location": detected,
+        "cities_active": [c for c in cities_all if c.get("active")],
+        "cities_coming_soon": [c for c in cities_all if not c.get("active")],
+        "active_city_slug": active_city["slug"],
+        "active_city_name": active_city["name"],
+    }
 
 # Bundle template data (in production, this would come from database)
 BUNDLE_TEMPLATES = {
@@ -57,31 +87,31 @@ IOS_BUNDLE_ID = "com.nachna.nachna"
 @router.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     """Serve the home page."""
-    return templates.TemplateResponse(request, "website/marketing.html", {"request": request})
+    return templates.TemplateResponse(request, "website/marketing.html", _web_base_context(request))
 
 
 @router.get("/marketing", response_class=HTMLResponse)
 async def marketing(request: Request):
     """Serve the marketing page."""
-    return templates.TemplateResponse(request, "website/marketing.html", {"request": request})
+    return templates.TemplateResponse(request, "website/marketing.html", _web_base_context(request))
 
 
 @router.get("/privacy-policy", response_class=HTMLResponse)
 async def privacy_policy(request: Request):
     """Serve the privacy policy page."""
-    return templates.TemplateResponse(request, "website/privacy_policy.html", {"request": request})
+    return templates.TemplateResponse(request, "website/privacy_policy.html", _web_base_context(request))
 
 
 @router.get("/terms-of-service", response_class=HTMLResponse)
 async def terms_of_service(request: Request):
     """Serve the terms of service page."""
-    return templates.TemplateResponse(request, "website/terms_of_service.html", {"request": request})
+    return templates.TemplateResponse(request, "website/terms_of_service.html", _web_base_context(request))
 
 
 @router.get("/support", response_class=HTMLResponse)
 async def support(request: Request):
     """Serve the support page."""
-    return templates.TemplateResponse(request, "website/support.html", {"request": request})
+    return templates.TemplateResponse(request, "website/support.html", _web_base_context(request))
 
 
 @router.get("/studio", include_in_schema=False)
@@ -160,7 +190,7 @@ async def artist_web_detail(request: Request, artist_id: str):
         current_url = str(request.url)
         
         return templates.TemplateResponse(request, "artist_web_detail.html", {
-            "request": request,
+            **_web_base_context(request),
             "artist_name": artist_name,
             "artist_id": artist_id,
             "artist": artist,
@@ -407,11 +437,14 @@ async def studio_web_booking(request: Request, studio_id: str, artist_id: Option
         # Get current URL for social sharing
         current_url = str(request.url)
         
+        studio_city_info = get_city_info(studio.get("city"))
         return templates.TemplateResponse(request, "studio_web_booking.html", {
-            "request": request,
+            **_web_base_context(request, city_override=studio_city_info["slug"]),
             "studio_name": studio_name,
             "studio_id": studio_id,
             "studio": studio,
+            "studio_city_name": studio_city_info["name"],
+            "studio_area": studio.get("area") or studio_city_info["name"],
             "current_url": current_url,
             "artist_id": artist_id  # Pass artist_id to template for filtering
         })
@@ -429,7 +462,7 @@ async def bundles_page(request: Request):
     try:
         bundles_list = list(BUNDLE_TEMPLATES.values())
         return templates.TemplateResponse(request, "bundles.html", {
-            "request": request,
+            **_web_base_context(request),
             "bundles": bundles_list
         })
     except Exception as e:
@@ -446,7 +479,7 @@ async def bundle_detail_page(request: Request, template_id: str):
 
         bundle = BUNDLE_TEMPLATES[template_id]
         return templates.TemplateResponse(request, "bundle_detail.html", {
-            "request": request,
+            **_web_base_context(request),
             "bundle": bundle
         })
     except HTTPException:

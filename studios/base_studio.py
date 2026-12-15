@@ -42,6 +42,7 @@ class StudioConfig:
     regex_match_link: str
     max_depth: int = 3
     max_workers: int = 5
+    city: str = "bengaluru"
 
     def validate(self) -> None:
         """Validates the configuration parameters.

@@ -2,7 +2,7 @@
 {% set active_nav = 'home' %}
 
 {% block title %}{{ studio_name }} — Dance Workshops | nachna{% endblock %}
-{% block description %}Browse upcoming dance workshops at {{ studio_name }} in Bengaluru. Compare dates, songs, choreographers, and pricing tiers on nachna.{% endblock %}
+{% block description %}Browse upcoming dance workshops at {{ studio_name }} in {{ studio_city_name | default('Bengaluru') }}. Compare dates, songs, choreographers, and pricing tiers on nachna.{% endblock %}
 {% block og_title %}{{ studio_name }} — Dance Workshops | nachna{% endblock %}
 {% block og_description %}Live dance workshop schedule at {{ studio_name }}. Book classes directly on nachna.{% endblock %}
 {% block og_path %}/web/{{ studio_id }}{% endblock %}
@@ -25,7 +25,7 @@
 
 {% block content %}
 <div class="wrap" style="padding-top:24px;padding-bottom:48px;">
-  <a href="/" class="back-crumb">&larr; All Bengaluru Workshops</a>
+  <a href="/" class="back-crumb">&larr; All {{ studio_city_name | default('Bengaluru') }} Workshops</a>
 
   <!-- Studio Profile Hero -->
   <section class="profile-hero" id="studioHero">
@@ -34,7 +34,7 @@
         <img src="/api/image/studio/{{ studio_id }}" alt="{{ studio_name }}" onerror="this.src='/static/assets/logo.png';" />
       </div>
       <div style="min-width:0;">
-        <div class="city-eyebrow" id="studioAreaLabel">Bengaluru Partner Studio</div>
+        <div class="city-eyebrow" id="studioAreaLabel">{{ studio_area | default(studio_city_name | default('Bengaluru')) }}, {{ studio_city_name | default('Bengaluru') }}</div>
         <h1 class="profile-hero-title">{{ studio_name }}</h1>
         <div class="profile-hero-meta">
           <span id="studioStats" class="tabular">Loading live schedule...</span>
@@ -108,6 +108,8 @@
 (() => {
   const STUDIO_ID = {{ studio_id|tojson }};
   const STUDIO_NAME = {{ studio_name|tojson }};
+  const STUDIO_CITY_NAME = {{ (studio_city_name or 'Bengaluru')|tojson }};
+  const STUDIO_AREA = {{ (studio_area or '')|tojson }};
   const INITIAL_ARTIST_ID = {{ (artist_id or '')|tojson }};
   const { esc, flattenCategorized, buildDates, renderTimelineCard, renderModalContent, STUDIO_AREAS, STUDIO_COLORS } = NachnaWeb;
 
@@ -119,9 +121,9 @@
   let query = "";
 
   const accent = STUDIO_COLORS[STUDIO_ID] || "#e11d48";
-  const area = STUDIO_AREAS[STUDIO_ID] || "Bengaluru";
+  const area = STUDIO_AREA || STUDIO_AREAS[STUDIO_ID] || STUDIO_CITY_NAME;
   document.getElementById("studioHero").style.setProperty("--hero-accent", accent);
-  document.getElementById("studioAreaLabel").textContent = `${area}, Bengaluru`;
+  document.getElementById("studioAreaLabel").textContent = area === STUDIO_CITY_NAME ? STUDIO_CITY_NAME : `${area}, ${STUDIO_CITY_NAME}`;
 
   window.openStudioWorkshopModal = function(uuid) {
     const w = WORKSHOPS.find(x => x.uuid === uuid);
@@ -188,8 +190,8 @@
       root.innerHTML = `
         <div class="info-card" style="text-align:center;padding:44px 24px;">
           <h2 style="margin-bottom:8px;">No upcoming workshops posted yet</h2>
-          <p style="margin-bottom:18px;">${esc(STUDIO_NAME)} schedules sync automatically every 6 hours. Check back soon or explore other Bengaluru studios.</p>
-          <a href="/" class="btn-black">Browse All Bengaluru Workshops</a>
+          <p style="margin-bottom:18px;">${esc(STUDIO_NAME)} schedules sync automatically every 6 hours. Check back soon or explore other ${esc(STUDIO_CITY_NAME)} studios.</p>
+          <a href="/" class="btn-black">Browse All ${esc(STUDIO_CITY_NAME)} Workshops</a>
         </div>
       `;
       return;

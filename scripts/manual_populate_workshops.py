@@ -34,6 +34,7 @@ class ManualWorkshopEntry(BaseModel):
     registration_link_type: Optional[str]
     workshop_uuid: str
     is_archived: bool = False
+    city: str = "bengaluru"
 
 def manual_populate_workshops(studio_id: str, workshop_details: List[ManualWorkshopEntry], remove_existing_workshops: bool):
     if studio_id not in VALID_MANUAL_STUDIOS:
@@ -53,6 +54,7 @@ def manual_populate_workshops(studio_id: str, workshop_details: List[ManualWorks
             "payment_link": workshop.registration_link,
             "payment_link_type": workshop.registration_link_type,
             "studio_id": studio_id,
+            "city": workshop.city,
             "uuid": workshop.workshop_uuid,
             "event_type": workshop.event_type.value.lower(),
             "time_details": [
