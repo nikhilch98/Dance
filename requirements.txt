@@ -26,4 +26,6 @@ httpx[http2]
 razorpay
 qrcode[pil]
 yt-dlp
+playwright
+PyYAML
 # instaloader  # kept as fallback, yt-dlp is preferred (no login required)

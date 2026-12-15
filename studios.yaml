@@ -1,0 +1,122 @@
+# Declarative studio registry for Nachna workshop pipeline v2.
+# Add a new studio by appending an entry here — no new Python subclass required.
+
+studios:
+  - id: manifestbytmn
+    slug: manifest
+    name: Manifest
+    city: bengaluru
+    city_label: Bengaluru (Bangalore)
+    area: Indiranagar
+    start_url: https://manifest.twinmenot.com/
+    fetch_mode: browser
+    wait_for_regex: 'href="/workshops/'
+    link_regex: 'href="(/workshops/[^"]+)"'
+    link_prefix: https://manifest.twinmenot.com
+    uuid_segment: -1
+    hints: |
+      Manifest by TMN workshop page.
+      - Session cards list each song with date, start time, duration (add duration to start_time for end_time), and price.
+      - Artist name appears in header "by {Artist Name}".
+      - "Both Sessions", "Combo", "Full Day" are combo pricing bundles — do NOT emit them as separate sessions; put their price in combo_price_inr on each individual song session.
+      - If page says "Booking Unavailable" or "There are currently no active sessions", set is_valid=false.
+
+  - id: vins.dance.co
+    slug: vins
+    name: Vins
+    city: bengaluru
+    city_label: Bengaluru (Bangalore)
+    area: Koramangala
+    start_url: https://www.vinsdanceco.com/workshops
+    fetch_mode: browser
+    wait_for_regex: 'vinsdanceco\.com/events/'
+    link_regex: '(https://www\.vinsdanceco\.com/events/[^"\''\s<>]+)'
+    uuid_segment: -1
+    hints: |
+      Vins Dance Co (Wix Events) workshop page.
+      - Page title is usually "{Artist} {Month}" (e.g. "DMK Dec" -> artist "dmk", "Cherry Dec" -> artist "cherry").
+      - Tickets section lists each song name and base price (ignore "+₹XX ticket service fee").
+      - Description text lists the date and start time for each song — correlate ticket names with description dates/times.
+      - "Both", "Combo", "All Sessions", "Full Day" tickets are combo bundles — do NOT emit them as separate sessions; put their price in combo_price_inr on individual song sessions.
+      - If a ticket is named "Surprise Class" or similar actual class slot, keep it as a session.
+
+  - id: dance_n_addiction
+    slug: dna
+    name: DNA
+    city: bengaluru
+    city_label: Bengaluru (Bangalore)
+    area: Koramangala
+    start_url: "https://www.yoactiv.com/eventplugin.aspx?Apikey=ZL0C5CwgOJzo38yELwSW/g==&utm_source=ig&utm_medium=social&utm_content=link_in_bio"
+    fetch_mode: http
+    link_regex: 'href=["'']((?:https?://www\.yoactiv\.com)?/[Ee]vent/[^"'']+)["'']'
+    link_prefix: https://www.yoactiv.com
+    uuid_segment: -3
+    hints: |
+      DNA (Yoactiv) workshop page.
+      - PRIMARY SOURCE: "Session details" table has exact song/session name, date, and time range.
+      - IGNORE the header metadata "Time: 12:00 AM - 12:00 AM" (always wrong on Yoactiv).
+      - Artist name comes from event title "{Artist} _ {Date} Workshop" (before " _ ").
+      - "About Event" lists pricing tiers (e.g., First 15 / Regular / OTS / Both Class). Apply the tiers + combo_price_inr to every individual song session.
+      - Do NOT create a separate session for "Both Class" / "Combo" rows.
+
+  - id: dance.inn.bangalore
+    slug: danceinn
+    name: Dance Inn
+    city: bengaluru
+    city_label: Bengaluru (Bangalore)
+    area: HSR Layout
+    start_url: https://danceinn.studio/workshops/bangalore/
+    fetch_mode: browser
+    wait_for_regex: 'https://rzp\.io/rzp/'
+    link_regex: '(https://rzp\.io/rzp/[^"\''\s<>]+)'
+    uuid_segment: -1
+    hints: |
+      Dance Inn (Razorpay Payment Page).
+      - PRIMARY SOURCE: Payment line items ("Payment Details"). Each line item with a unique song name is a SEPARATE session — NEVER merge multiple songs.
+      - Line item format is typically "{Song} by {Artist} on {Date} at {Time}" or "{Song} ({Date}, {Time})" with price.
+      - Title is usually "{Artist} at Dance-Inn".
+      - EXCLUDE "Service Fee" / "Platform Fee" lines completely.
+      - "Both Days", "Full Package", "Combo", "Both Classes" are combo bundles — do NOT create separate sessions; record combo_price_inr on each individual song session.
+      - If page says "This payment page was deactivated or does not exist", set is_valid=false.
+
+  - id: taranggstudio
+    slug: tarang
+    name: Tarang Studio
+    city: mumbai
+    city_label: Mumbai
+    area: Bandra / Khar
+    start_url: https://www.taranggstudio.com/event-pages-sitemap.xml
+    fetch_mode: sitemap_xml
+    link_regex: '^https://www\.taranggstudio\.com/event-details/'
+    sitemap_recent_days: 120
+    sitemap_max_links: 15
+    sitemap_min_fallback_links: 3
+    uuid_segment: -1
+    hints: |
+      Tarang Studio (Wix Events — Mumbai).
+      - Event title, description, and "Tickets" section are the primary sources for song, artist, date, time, and price.
+      - Location is Bandra / Khar, Mumbai.
+      - Only extract dance workshops/choreography sessions (set is_valid=false for non-dance retreats/wellness events or past/closed events).
+      - Each unique song/session = ONE session; combos/bundles go into combo_price_inr.
+
+  - id: yellowstripedance
+    slug: ysdc
+    name: YellowStripe (YSDC)
+    city: delhi-ncr
+    city_label: Delhi NCR
+    area: Saket, New Delhi
+    start_url: https://www.yellowstripedance.com/event-pages-sitemap.xml
+    fetch_mode: sitemap_xml
+    link_regex: '^https://www\.yellowstripedance\.com/event-details/'
+    sitemap_recent_days: 30
+    sitemap_max_links: 25
+    sitemap_min_fallback_links: 3
+    uuid_segment: -1
+    hints: |
+      YellowStripe Dance Co. / YSDC Danceverse (Wix Events — Delhi NCR).
+      - "Tickets" section is the primary source for song names, sessions, and prices.
+      - Event title & description provide artist name, date(s), and session times.
+      - Location is Saket, New Delhi (Delhi NCR).
+      - Each ticket with a unique song name = ONE session; correlate ticket name with description for date and time.
+      - "Both", "Combo", "All Sessions", "Full Day" tickets are combo bundles — do NOT create separate sessions; put combo price in combo_price_inr.
+      - If registration is closed / "Tickets are no longer available" / past event, set is_valid=false.

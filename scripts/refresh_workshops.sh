@@ -98,40 +98,18 @@ fi
 
 log_message "Using Python interpreter: $PYTHON_CMD"
 
-# Run workshop population scripts sequentially
-# Run each command directly so output is visible in the console (and still logged)
-$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio manifest --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+# Run AI-extracted studios via Pipeline v2 (shared Playwright browser, concurrent multi-tab fetch,
+# text-first Claude extraction with vision fallback, content-hash cache).
+# Covers: manifest, vins, dna, danceinn (Bengaluru), tarang (Mumbai), ysdc (Delhi NCR).
+$TIMEOUT_CMD $PYTHON_CMD scripts/refresh_workshops_v2.py --env prod --studio all --workers 4 --fetch-concurrency 4 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-    log_message "ERROR: Manifest by TMN studio workshop population failed"
+    log_message "ERROR: Pipeline v2 AI-extracted studio refresh had errors"
     ((ERROR_COUNT++))
 else
-    log_message "SUCCESS: Manifest by TMN studio workshop population completed"
+    log_message "SUCCESS: Pipeline v2 AI-extracted studio refresh completed"
 fi
 
-$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio vins --ai_model claude 2>&1 | tee -a "$LOG_FILE"
-if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-    log_message "ERROR: Vins studio workshop population failed"
-    ((ERROR_COUNT++))
-else
-    log_message "SUCCESS: Vins studio workshop population completed"
-fi
-
-$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio dna --ai_model claude 2>&1 | tee -a "$LOG_FILE"
-if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-    log_message "ERROR: DNA studio workshop population failed"
-    ((ERROR_COUNT++))
-else
-    log_message "SUCCESS: DNA studio workshop population completed"
-fi
-
-$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio danceinn --ai_model claude 2>&1 | tee -a "$LOG_FILE"
-if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-    log_message "ERROR: Dance Inn studio workshop population failed"
-    ((ERROR_COUNT++))
-else
-    log_message "SUCCESS: Dance Inn studio workshop population completed"
-fi
-
+# Direct API / lightweight scrapers (Bengaluru)
 $TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio rtribe --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: RTribe studio workshop population failed"
@@ -148,7 +126,7 @@ else
     log_message "SUCCESS: Good Move studio workshop population completed"
 fi
 
-# Mumbai studios
+# Direct API scrapers (Mumbai)
 $TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio tangerine --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Tangerine Arts Studio workshop population failed"
@@ -157,23 +135,7 @@ else
     log_message "SUCCESS: Tangerine Arts Studio workshop population completed"
 fi
 
-$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio tarang --ai_model claude 2>&1 | tee -a "$LOG_FILE"
-if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-    log_message "ERROR: Tarang Studio workshop population failed"
-    ((ERROR_COUNT++))
-else
-    log_message "SUCCESS: Tarang Studio workshop population completed"
-fi
-
-# Delhi NCR studios
-$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio ysdc --ai_model claude 2>&1 | tee -a "$LOG_FILE"
-if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-    log_message "ERROR: YellowStripe (YSDC) workshop population failed"
-    ((ERROR_COUNT++))
-else
-    log_message "SUCCESS: YellowStripe (YSDC) workshop population completed"
-fi
-
+# Direct API / Linktree scrapers (Delhi NCR)
 $TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio malang --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Malang Dance Company workshop population failed"
