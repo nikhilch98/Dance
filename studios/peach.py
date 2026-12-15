@@ -25,8 +25,24 @@ HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-    )
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Upgrade-Insecure-Requests": "1",
 }
+
+
+def _fetch_linktree_html(url: str) -> str:
+    """Fetch Linktree HTML via requests with browser headers, falling back to Selenium on 403/406."""
+    resp = requests.get(url, headers=HEADERS, timeout=20)
+    if resp.status_code in (403, 406):
+        from utils.utils import fetch_url_with_selenium
+        _, html = fetch_url_with_selenium(url, timeout=30)
+        if not html:
+            resp.raise_for_status()
+        return html
+    resp.raise_for_status()
+    return resp.text
 
 MONTH_MAP = {
     "jan": 1, "january": 1,
@@ -152,9 +168,8 @@ class PeachStudio(BaseStudio):
     ) -> Tuple[List[Dict[str, Any]], Dict[str, str], Dict[str, str], Set[Tuple[str, Optional[str]]]]:
         """Fetch active workshops directly from Peach Dance Studio's Linktree."""
         try:
-            resp = requests.get(self.LINKTREE_URL, headers=HEADERS, timeout=20)
-            resp.raise_for_status()
-            m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', resp.text, re.S)
+            html = _fetch_linktree_html(self.LINKTREE_URL)
+            m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
             if not m:
                 raise ValueError("Linktree __NEXT_DATA__ not found")
             nd = json.loads(m.group(1))

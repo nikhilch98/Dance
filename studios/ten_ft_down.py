@@ -24,8 +24,24 @@ HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-    )
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Upgrade-Insecure-Requests": "1",
 }
+
+
+def _fetch_linktree_html(session: requests.Session, url: str) -> str:
+    """Fetch Linktree HTML via requests with browser headers, falling back to Selenium on 403/406."""
+    resp = session.get(url, timeout=20)
+    if resp.status_code in (403, 406):
+        from utils.utils import fetch_url_with_selenium
+        _, html = fetch_url_with_selenium(url, timeout=30)
+        if not html:
+            resp.raise_for_status()
+        return html
+    resp.raise_for_status()
+    return resp.text
 
 
 def _extract_next_data(html: str) -> Optional[Dict[str, Any]]:
@@ -188,9 +204,8 @@ class TenFtDownStudio(BaseStudio):
         session.headers.update(HEADERS)
 
         try:
-            lt_resp = session.get(self.LINKTREE_URL, timeout=20)
-            lt_resp.raise_for_status()
-            lt_nd = _extract_next_data(lt_resp.text)
+            lt_html = _fetch_linktree_html(session, self.LINKTREE_URL)
+            lt_nd = _extract_next_data(lt_html)
             if not lt_nd:
                 raise ValueError("Linktree __NEXT_DATA__ not found")
             lt_links = lt_nd.get("props", {}).get("pageProps", {}).get("links", [])
