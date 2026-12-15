@@ -1,1065 +1,656 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>nachna - Discover Dance Workshops & Connect with Artists</title>
-    <meta name="description" content="nachna is the ultimate dance workshop discovery platform. Find amazing dance workshops, connect with talented artists, and explore top studios. Join the dance community today!">
-    <meta name="keywords" content="dance workshops, dance classes, dance artists, dance studios, dance community, workshop booking, dance events">
-    <meta property="og:title" content="nachna - Discover Dance Workshops & Connect with Artists">
-    <meta property="og:description" content="The ultimate platform for discovering dance workshops, connecting with artists, and exploring studios. Join the vibrant dance community!">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://nachna.com">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            line-height: 1.6;
-            background: linear-gradient(135deg, #0A0A0F 0%, #1A1A2E 25%, #16213E 50%, #0F3460 100%);
-            min-height: 100vh;
-            color: #ffffff;
-        }
-        
-        /* Navigation Bar */
-        .navbar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 1000;
-            background: rgba(10, 10, 15, 0.9);
-            backdrop-filter: blur(15px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 15px 0;
-        }
-        
-        .nav-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .nav-logo {
-            font-size: 1.8rem;
-            font-weight: 700;
-            background: linear-gradient(45deg, #00D4FF, #9C27B0);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            text-decoration: none;
-        }
-        
-        .nav-buttons {
-            display: flex;
-            gap: 20px;
-            align-items: center;
-        }
-        
-        .nav-button {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: white;
-            padding: 10px 20px;
-            border-radius: 12px;
-            text-decoration: none;
-            font-weight: 500;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            backdrop-filter: blur(10px);
-        }
-        
-        .nav-button:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.2);
-        }
-        
-        .nav-button.studios:hover {
-            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.3);
-        }
-        
-        .nav-button.artists:hover {
-            box-shadow: 0 8px 25px rgba(255, 0, 110, 0.3);
-        }
-        
-        /* Popup Styles */
-        .popup-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(5px);
-            z-index: 2000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        
-        .popup-overlay.active {
-            display: flex;
-        }
-        
-        .popup-content {
-            background: rgba(26, 26, 46, 0.95);
-            backdrop-filter: blur(20px);
-            border-radius: 24px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            max-width: 90vw;
-            max-height: 80vh;
-            width: 800px;
-            overflow: hidden;
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
-        }
-        
-        .popup-header {
-            padding: 24px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .popup-title {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: white;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        
-        .popup-title .icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-        }
-        
-        .popup-title.studios .icon {
-            background: linear-gradient(45deg, #00D4FF, #9D4EDD);
-        }
-        
-        .popup-title.artists .icon {
-            background: linear-gradient(45deg, #FF006E, #8338EC);
-        }
-        
-        .popup-close {
-            background: rgba(255, 255, 255, 0.1);
-            border: none;
-            color: white;
-            width: 40px;
-            height: 40px;
-            border-radius: 12px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            transition: all 0.3s ease;
-        }
-        
-        .popup-close:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: scale(1.1);
-        }
-        
-        .popup-body {
-            padding: 24px;
-            max-height: 60vh;
-            overflow-y: auto;
-        }
-        
-        .loading {
-            text-align: center;
-            padding: 40px;
-            color: rgba(255, 255, 255, 0.7);
-        }
-        
-        .loading-spinner {
-            width: 40px;
-            height: 40px;
-            border: 3px solid rgba(255, 255, 255, 0.1);
-            border-top: 3px solid #00D4FF;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        .error-message {
-            text-align: center;
-            padding: 40px;
-            color: #ff6b6b;
-            background: rgba(255, 107, 107, 0.1);
-            border-radius: 12px;
-            border: 1px solid rgba(255, 107, 107, 0.3);
-        }
-        
-        .grid {
-            display: grid;
-            gap: 20px;
-        }
-        
-        .studios-grid {
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        }
-        
-        .artists-grid {
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        }
-        
-        .card {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 16px;
-            padding: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-        
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
-        }
-        
-        .studio-card:hover {
-            box-shadow: 0 15px 30px rgba(0, 212, 255, 0.2);
-        }
-        
-        .artist-card:hover {
-            box-shadow: 0 15px 30px rgba(255, 0, 110, 0.2);
-        }
-        
-        .card-image {
-            width: 100%;
-            height: 120px;
-            border-radius: 12px;
-            background: linear-gradient(45deg, rgba(0, 212, 255, 0.3), rgba(156, 39, 176, 0.3));
-            margin-bottom: 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 48px;
-            color: rgba(255, 255, 255, 0.7);
-            overflow: hidden;
-        }
-        
-        .card-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: 12px;
-        }
-        
-        .card-title {
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: white;
-            margin-bottom: 8px;
-            text-align: center;
-        }
-        
-        .card-subtitle {
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.7);
-            text-align: center;
-            margin-bottom: 12px;
-        }
-        
-        .workshop-count {
-            background: rgba(0, 212, 255, 0.2);
-            color: #00D4FF;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            text-align: center;
-            border: 1px solid rgba(0, 212, 255, 0.3);
-        }
-        
-        .artist-count {
-            background: rgba(255, 0, 110, 0.2);
-            color: #FF006E;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            text-align: center;
-            border: 1px solid rgba(255, 0, 110, 0.3);
-        }
-        
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: rgba(255, 255, 255, 0.6);
-        }
-        
-        .empty-state .icon {
-            font-size: 64px;
-            margin-bottom: 20px;
-            opacity: 0.5;
-        }
-        
-        .empty-state h3 {
-            font-size: 1.5rem;
-            margin-bottom: 10px;
-            color: rgba(255, 255, 255, 0.8);
-        }
-        
-        .empty-state p {
-            font-size: 1rem;
-            line-height: 1.6;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        
-        /* Hero Section */
-        .hero {
-            text-align: center;
-            padding: 80px 0;
-            background: linear-gradient(45deg, rgba(0, 212, 255, 0.15), rgba(156, 39, 176, 0.15));
-            border-radius: 30px;
-            margin-bottom: 60px;
-            backdrop-filter: blur(15px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .hero::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="rgba(255,255,255,0.1)"/><circle cx="80" cy="40" r="1.5" fill="rgba(0,212,255,0.2)"/><circle cx="40" cy="80" r="1" fill="rgba(156,39,176,0.2)"/></svg>');
-            pointer-events: none;
-        }
-        
-        .hero-content {
-            position: relative;
-            z-index: 1;
-        }
-        
-        .hero h1 {
-            font-size: 4rem;
-            font-weight: 700;
-            background: linear-gradient(45deg, #00D4FF, #9C27B0);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            margin-bottom: 30px;
-            letter-spacing: 2px;
-        }
-        
-        .hero .tagline {
-            font-size: 1.5rem;
-            color: rgba(255, 255, 255, 0.9);
-            margin-bottom: 20px;
-            font-weight: 300;
-        }
-        
-        .hero .subtitle {
-            font-size: 1.2rem;
-            color: rgba(255, 255, 255, 0.7);
-            margin-bottom: 40px;
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        
-        .app-store-button {
-            display: inline-block;
-            background: linear-gradient(45deg, #00D4FF, #9C27B0);
-            color: white;
-            padding: 15px 40px;
-            border-radius: 25px;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 1.1rem;
-            margin: 10px;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
-        }
-        
-        .app-store-button:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 15px 40px rgba(0, 212, 255, 0.4);
-        }
-        
-        /* Features Section */
-        .features {
-            margin: 80px 0;
-        }
-        
-        .section-title {
-            text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 50px;
-            color: #ffffff;
-            font-weight: 600;
-        }
-        
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 40px;
-        }
-        
-        .feature-card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 25px;
-            padding: 40px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.3s ease;
-            text-align: center;
-        }
-        
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 25px 50px rgba(0, 212, 255, 0.2);
-        }
-        
-        .feature-icon {
-            font-size: 3rem;
-            margin-bottom: 20px;
-            display: block;
-        }
-        
-        .feature-card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 15px;
-            color: #00D4FF;
-            font-weight: 600;
-        }
-        
-        .feature-card p {
-            color: rgba(255, 255, 255, 0.8);
-            line-height: 1.6;
-        }
-        
-        /* Screenshots Section */
-        .screenshots {
-            margin: 80px 0;
-            text-align: center;
-        }
-        
-        .screenshots-container {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-top: 50px;
-            flex-wrap: wrap;
-        }
-        
-        .screenshot {
-            width: 250px;
-            height: 500px;
-            background: linear-gradient(45deg, rgba(0, 212, 255, 0.1), rgba(156, 39, 176, 0.1));
-            border-radius: 25px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(10px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.3s ease;
-        }
-        
-        .screenshot:hover {
-            transform: scale(1.05);
-        }
-        
-        .screenshot-placeholder {
-            color: rgba(255, 255, 255, 0.6);
-            font-size: 1rem;
-            text-align: center;
-        }
-        
-        /* Benefits Section */
-        .benefits {
-            margin: 80px 0;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 30px;
-            padding: 60px 40px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        .benefits-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 30px;
-        }
-        
-        .benefit-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 15px;
-        }
-        
-        .benefit-icon {
-            font-size: 1.5rem;
-            color: #00D4FF;
-            margin-top: 5px;
-        }
-        
-        .benefit-text h4 {
-            color: #ffffff;
-            margin-bottom: 8px;
-            font-size: 1.1rem;
-        }
-        
-        .benefit-text p {
-            color: rgba(255, 255, 255, 0.7);
-            font-size: 0.95rem;
-        }
-        
-        /* Call to Action */
-        .cta {
-            text-align: center;
-            margin: 80px 0;
-            padding: 60px 40px;
-            background: linear-gradient(45deg, rgba(0, 212, 255, 0.2), rgba(156, 39, 176, 0.2));
-            border-radius: 30px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(15px);
-        }
-        
-        .cta h2 {
-            font-size: 2.5rem;
-            margin-bottom: 20px;
-            color: #ffffff;
-        }
-        
-        .cta p {
-            font-size: 1.2rem;
-            color: rgba(255, 255, 255, 0.8);
-            margin-bottom: 30px;
-            max-width: 500px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        
-        /* Footer */
-        .footer {
-            text-align: center;
-            padding: 40px 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            margin-top: 60px;
-        }
-        
-        .footer-links {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-        
-        .footer-links a {
-            color: rgba(255, 255, 255, 0.7);
-            text-decoration: none;
-            transition: color 0.3s ease;
-        }
-        
-        .footer-links a:hover {
-            color: #00D4FF;
-        }
-        
-        .footer p {
-            color: rgba(255, 255, 255, 0.5);
-            font-size: 0.9rem;
-        }
-        
-        /* Responsive Design */
-        @media (max-width: 768px) {
-            .hero h1 {
-                font-size: 2.5rem;
-            }
-            
-            .hero .tagline {
-                font-size: 1.2rem;
-            }
-            
-            .container {
-                padding: 15px;
-            }
-            
-            .features-grid {
-                grid-template-columns: 1fr;
-                gap: 30px;
-            }
-            
-            .screenshots-container {
-                flex-direction: column;
-                align-items: center;
-            }
-            
-            .benefits-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .footer-links {
-                flex-direction: column;
-                gap: 15px;
-            }
+{% extends "website/base.html" %}
+{% set active_nav = 'home' %}
 
-            /* Navigation Mobile */
-            .nav-container {
-                padding: 0 15px;
-            }
-            
-            .nav-buttons {
-                gap: 10px;
-            }
-            
-            .nav-button {
-                padding: 8px 16px;
-                font-size: 0.9rem;
-            }
+{% block title %}nachna — Bengaluru Dance Workshops{% endblock %}
+{% block description %}Browse live dance workshops across Bengaluru's top studios — Manifest, Vins, Dance Inn, DNA, The Royals, and RTribe. Compare dates, songs, choreographers, and tier prices in one place.{% endblock %}
+{% block og_path %}/{% endblock %}
 
-            /* Popup Mobile */
-            .popup-content {
-                width: 95vw;
-                max-height: 85vh;
-                margin: 10px;
-            }
-            
-            .popup-header {
-                padding: 20px;
-            }
-            
-            .popup-title {
-                font-size: 1.5rem;
-            }
-            
-            .popup-body {
-                padding: 20px;
-                max-height: 65vh;
-            }
-            
-            .studios-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .artists-grid {
-                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            }
-            
-            .card {
-                padding: 15px;
-            }
-            
-            .card-image {
-                height: 100px;
-            }
-            
-            .card-title {
-                font-size: 1.1rem;
-            }
-        }
+{% block header_center %}
+<div class="nav-search desktop-search" role="search">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-3);flex-shrink:0" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+  <input id="deskSearch" type="search" placeholder="Search song, artist, or studio..." autocomplete="off" aria-label="Search workshops" />
+</div>
+{% endblock %}
 
-        @media (max-width: 480px) {
-            .nav-buttons {
-                flex-direction: column;
-                gap: 8px;
-            }
-            
-            .nav-button {
-                padding: 6px 12px;
-                font-size: 0.8rem;
-            }
-            
-            .artists-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .popup-content {
-                width: 98vw;
-                max-height: 90vh;
-            }
-        }
-    </style>
-</head>
-<body>
-    <!-- Navigation Bar -->
-    <nav class="navbar">
-        <div class="nav-container">
-            <a href="/" class="nav-logo">nachna</a>
-            <div class="nav-buttons">
-                <button class="nav-button studios" onclick="openStudiosPopup()">🏪 Studios</button>
-                <button class="nav-button artists" onclick="openArtistsPopup()">👥 Artists</button>
-            </div>
-        </div>
-    </nav>
+{% block header_mobile_extra %}
+<div class="mobile-search-wrap">
+  <div class="nav-search" style="max-width:100%;" role="search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-3);flex-shrink:0" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="mobSearch" type="search" placeholder="Search song, artist, or studio..." autocomplete="off" aria-label="Search workshops" />
+  </div>
+</div>
+{% endblock %}
 
-    <!-- Studios Popup -->
-    <div id="studiosPopup" class="popup-overlay">
-        <div class="popup-content">
-            <div class="popup-header">
-                <div class="popup-title studios">
-                    <div class="icon">🏪</div>
-                    Studios
-                </div>
-                <button class="popup-close" onclick="closePopup('studiosPopup')">×</button>
-            </div>
-            <div class="popup-body">
-                <div id="studiosLoading" class="loading">
-                    <div class="loading-spinner"></div>
-                    <p>Loading studios...</p>
-                </div>
-                <div id="studiosError" class="error-message" style="display: none;">
-                    <p>Failed to load studios. Please try again.</p>
-                </div>
-                <div id="studiosContent" style="display: none;">
-                    <div id="studiosGrid" class="grid studios-grid"></div>
-                </div>
-            </div>
-        </div>
+{% block content %}
+<div class="wrap discover-grid">
+  <!-- Main Chronological Workshop Timeline -->
+  <div>
+    <div class="feed-head">
+      <div>
+        <div class="city-eyebrow">Bengaluru Live Schedule</div>
+        <h1>Dance Workshops This Week</h1>
+        <p id="subLine">Loading live classes across Bengaluru studios...</p>
+      </div>
     </div>
 
-    <!-- Artists Popup -->
-    <div id="artistsPopup" class="popup-overlay">
-        <div class="popup-content">
-            <div class="popup-header">
-                <div class="popup-title artists">
-                    <div class="icon">👥</div>
-                    Artists
-                </div>
-                <button class="popup-close" onclick="closePopup('artistsPopup')">×</button>
-            </div>
-            <div class="popup-body">
-                <div id="artistsLoading" class="loading">
-                    <div class="loading-spinner"></div>
-                    <p>Loading artists...</p>
-                </div>
-                <div id="artistsError" class="error-message" style="display: none;">
-                    <p>Failed to load artists. Please try again.</p>
-                </div>
-                <div id="artistsContent" style="display: none;">
-                    <div id="artistsGrid" class="grid artists-grid"></div>
-                </div>
-            </div>
+    <!-- Weekend Visual Spotlight (3 Real Artist Photo Cards) -->
+    <div class="spotlight-wrap" id="spotlightWrap" style="display:none;">
+      <div class="spotlight-head">
+        <h2>Spotlight This Weekend</h2>
+        <span>Featured sessions</span>
+      </div>
+      <div class="spotlight-grid" id="spotlightGrid"></div>
+    </div>
+
+    <!-- Dynamic Date + Early Bird Filter Strip -->
+    <div class="day-strip" id="dayStrip" role="tablist" aria-label="Filter by date"></div>
+
+    <!-- Mobile-only Quick Studio Filter Strip -->
+    <div class="mobile-studio-strip" id="mobileStudioStrip" aria-label="Filter by studio"></div>
+
+    <!-- Active Filter Pill Bar -->
+    <div class="active-filter-bar" id="filterBanner">
+      <span id="filterLabel"></span>
+      <button type="button" class="clear-link" onclick="resetFilters()">Clear filters</button>
+    </div>
+
+    <!-- Timeline Feed -->
+    <div id="timelineRoot">
+      <!-- Loading Skeletons -->
+      <div class="day-group">
+        <div class="day-heading">
+          <div class="skeleton" style="width:150px;height:18px;"></div>
         </div>
+        <div class="tl-list">
+          <div class="tl-card" style="cursor:default;"><div class="tl-left"><div class="skeleton" style="width:90px;height:12px;margin-bottom:8px;"></div><div class="skeleton" style="width:210px;height:18px;margin-bottom:6px;"></div><div class="skeleton" style="width:140px;height:14px;"></div></div><div class="skeleton" style="width:86px;height:86px;border-radius:12px;"></div></div>
+          <div class="tl-card" style="cursor:default;"><div class="tl-left"><div class="skeleton" style="width:100px;height:12px;margin-bottom:8px;"></div><div class="skeleton" style="width:180px;height:18px;margin-bottom:6px;"></div><div class="skeleton" style="width:160px;height:14px;"></div></div><div class="skeleton" style="width:86px;height:86px;border-radius:12px;"></div></div>
+          <div class="tl-card" style="cursor:default;"><div class="tl-left"><div class="skeleton" style="width:80px;height:12px;margin-bottom:8px;"></div><div class="skeleton" style="width:230px;height:18px;margin-bottom:6px;"></div><div class="skeleton" style="width:130px;height:14px;"></div></div><div class="skeleton" style="width:86px;height:86px;border-radius:12px;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Right Sidebar -->
+  <aside class="sidebar" id="studios">
+    <div class="side-box">
+      <div class="side-title">
+        <strong>Studios in Bengaluru</strong>
+        <span id="stCount"></span>
+      </div>
+      <div class="studio-list" id="studioList">
+        <div class="skeleton" style="height:44px;margin-bottom:6px;"></div>
+        <div class="skeleton" style="height:44px;margin-bottom:6px;"></div>
+        <div class="skeleton" style="height:44px;"></div>
+      </div>
     </div>
 
-    <div class="container" style="margin-top: 80px;">
-        <!-- Hero Section -->
-        <section class="hero">
-            <div class="hero-content">
-                <h1>nachna</h1>
-                <p class="tagline">Discover Dance Workshops & Connect with Artists</p>
-                <p class="subtitle">The ultimate platform for the dance community. Find amazing workshops, connect with talented artists, and explore top studios all in one place.</p>
-                <a href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" class="app-store-button">📱 Download on App Store</a>
-            </div>
-        </section>
-
-        <!-- Features Section -->
-        <section class="features">
-            <h2 class="section-title">Why Choose nachna?</h2>
-            <div class="features-grid">
-                <div class="feature-card">
-                    <span class="feature-icon">🔍</span>
-                    <h3>Discover Workshops</h3>
-                    <p>Browse hundreds of dance workshops across different styles, skill levels, and locations. Find the perfect class that matches your passion and schedule.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <span class="feature-icon">👨‍🎤</span>
-                    <h3>Connect with Artists</h3>
-                    <p>Explore profiles of talented dance artists, view their upcoming workshops, and follow their journey through integrated social media links.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <span class="feature-icon">🏢</span>
-                    <h3>Explore Studios</h3>
-                    <p>Discover dance studios in your area, check their schedules, and learn about their facilities and specialties.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <span class="feature-icon">📅</span>
-                    <h3>Easy Booking</h3>
-                    <p>Seamlessly book workshops with integrated payment systems. View pricing, schedules, and availability all in one place.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <span class="feature-icon">👤</span>
-                    <h3>Personal Profile</h3>
-                    <p>Create your dance profile, upload photos, and manage your personal information securely with advanced privacy controls.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <span class="feature-icon">🌟</span>
-                    <h3>Community Driven</h3>
-                    <p>Join a vibrant community of dancers, artists, and studios. Share experiences and grow together in your dance journey.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Screenshots Section -->
-        <section class="screenshots">
-            <h2 class="section-title">Experience nachna</h2>
-            <div class="screenshots-container">
-                <div class="screenshot">
-                    <div class="screenshot-placeholder">
-                        <p><strong>Workshop Discovery</strong><br>Browse and filter workshops by artist, studio, or date</p>
-                    </div>
-                </div>
-                <div class="screenshot">
-                    <div class="screenshot-placeholder">
-                        <p><strong>Artist Profiles</strong><br>Explore artist portfolios and upcoming workshops</p>
-                    </div>
-                </div>
-                <div class="screenshot">
-                    <div class="screenshot-placeholder">
-                        <p><strong>Personal Profile</strong><br>Manage your profile and preferences</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Benefits Section -->
-        <section class="benefits">
-            <h2 class="section-title">Benefits for Everyone</h2>
-            <div class="benefits-grid">
-                <div class="benefit-item">
-                    <span class="benefit-icon">✅</span>
-                    <div class="benefit-text">
-                        <h4>For Dancers</h4>
-                        <p>Find workshops that match your skill level and interests. Connect with like-minded dancers and grow your skills.</p>
-                    </div>
-                </div>
-                
-                <div class="benefit-item">
-                    <span class="benefit-icon">🎭</span>
-                    <div class="benefit-text">
-                        <h4>For Artists</h4>
-                        <p>Showcase your workshops to a wider audience. Build your following and connect with passionate dancers.</p>
-                    </div>
-                </div>
-                
-                <div class="benefit-item">
-                    <span class="benefit-icon">🏪</span>
-                    <div class="benefit-text">
-                        <h4>For Studios</h4>
-                        <p>Promote your facility and workshops. Reach new customers and fill your classes with enthusiastic participants.</p>
-                    </div>
-                </div>
-                
-                <div class="benefit-item">
-                    <span class="benefit-icon">🔒</span>
-                    <div class="benefit-text">
-                        <h4>Privacy First</h4>
-                        <p>Your data is protected with industry-standard encryption. You control what information to share.</p>
-                    </div>
-                </div>
-                
-                <div class="benefit-item">
-                    <span class="benefit-icon">📱</span>
-                    <div class="benefit-text">
-                        <h4>Mobile Optimized</h4>
-                        <p>Beautifully designed for iOS with intuitive navigation and stunning visual effects.</p>
-                    </div>
-                </div>
-                
-                <div class="benefit-item">
-                    <span class="benefit-icon">🆓</span>
-                    <div class="benefit-text">
-                        <h4>Free to Use</h4>
-                        <p>Download and use nachna completely free. Pay only for the workshops you choose to attend.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Call to Action -->
-        <section class="cta">
-            <h2>Ready to Start Dancing?</h2>
-            <p>Join thousands of dancers who have already discovered their passion through nachna. Download now and start your dance journey today!</p>
-            <a href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" class="app-store-button">📱 Get nachna on App Store</a>
-        </section>
-
-        <!-- Footer -->
-        <footer class="footer">
-            <div class="footer-links">
-                <a href="/privacy-policy">Privacy Policy</a>
-                <a href="/terms-of-service">Terms of Service</a>
-                <a href="/support">Support</a>
-                <a href="mailto:contact@nachna.com">Contact</a>
-            </div>
-            <p>&copy; 2024 nachna. All rights reserved. Made with ❤️ for the dance community.</p>
-        </footer>
+    <div class="side-box" id="artists">
+      <div class="side-title">
+        <strong>Choreographers</strong>
+        <button type="button" id="toggleArtistsBtn" style="display:none;" onclick="toggleAllArtists()">Show all</button>
+      </div>
+      <div class="artist-mini-grid" id="artistGrid"></div>
     </div>
 
-    <script>
-        // Popup functionality
-        function openStudiosPopup() {
-            const popup = document.getElementById('studiosPopup');
-            popup.classList.add('active');
-            loadStudios();
-        }
+    <div class="side-box app-promo">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#fda4af;margin-bottom:5px;">iOS App</div>
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:16px;font-weight:800;margin-bottom:6px;line-height:1.25;">Never miss an Early Bird drop.</div>
+      <p style="font-size:13px;margin-bottom:14px;line-height:1.5;">
+        Follow your favourite Bengaluru choreographers for instant push alerts and offline QR passes.
+      </p>
+      <a class="btn-coral" style="width:100%;" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">
+        Download on App Store
+      </a>
+    </div>
+  </aside>
+</div>
 
-        function openArtistsPopup() {
-            const popup = document.getElementById('artistsPopup');
-            popup.classList.add('active');
-            loadArtists();
-        }
+<!-- Workshop Detail Modal -->
+<div id="workshopModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card" id="modalInner"></div>
+</div>
+{% endblock %}
 
-        function closePopup(popupId) {
-            const popup = document.getElementById(popupId);
-            popup.classList.remove('active');
-        }
+{% block scripts %}
+<script>
+(() => {
+  const STUDIO_AREAS = {
+    manifestbytmn: "Indiranagar",
+    "vins.dance.co": "Koramangala",
+    "dance.inn.bangalore": "HSR Layout",
+    dance_n_addiction: "Koramangala",
+    theroyaldancespace: "Jayanagar",
+    beinrtribe: "Whitefield",
+    goodmove_studios: "Indiranagar",
+  };
 
-        // Close popup when clicking outside
-        document.addEventListener('click', function(event) {
-            if (event.target.classList.contains('popup-overlay')) {
-                event.target.classList.remove('active');
+  const STUDIO_COLORS = {
+    manifestbytmn: "#e11d48",
+    "dance.inn.bangalore": "#ea580c",
+    "vins.dance.co": "#4f46e5",
+    dance_n_addiction: "#7c3aed",
+    theroyaldancespace: "#d97706",
+    beinrtribe: "#059669",
+    goodmove_studios: "#0284c7",
+  };
+
+  let DATA = { workshops: [], dates: [], studios: [], artists: [] };
+  let activeDate = "all";
+  let activeStudio = "all";
+  let activeArtist = "";
+  let earlyBirdOnly = false;
+  let showAllArtists = false;
+  let query = "";
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function titleCase(str) {
+    if (!str) return "";
+    return String(str).trim().split(/\s+/).map(w => {
+      if (/^[A-Z0-9&()[\]]+$/.test(w) && w.length <= 4) return w;
+      if (w.toLowerCase() === "x") return "×";
+      if (w.toLowerCase() === "dmk") return "DMK";
+      return w.replace(/^([(\["']*)([a-z])/, (_, pre, ch) => pre + ch.toUpperCase());
+    }).join(" ");
+  }
+
+  function parsePriceNum(w) {
+    if (w.current_price && Number(w.current_price) > 0) return Math.round(Number(w.current_price));
+    const raw = w.pricing_info || "";
+    const m = raw.match(/₹\s*([0-9,]+)/);
+    if (m) return parseInt(m[1].replace(/,/g, ""), 10);
+    const n = raw.match(/\b([0-9]{3,4})\b/);
+    return n ? parseInt(n[1], 10) : null;
+  }
+
+  function parsePrice(w) {
+    const n = parsePriceNum(w);
+    return n ? `₹${n.toLocaleString("en-IN")}` : "See tiers";
+  }
+
+  function parsePriceTiers(w) {
+    if (!w.pricing_info) return [parsePrice(w)];
+    return String(w.pricing_info).split(/\n+/).map(s => s.trim()).filter(Boolean);
+  }
+
+  function parseDateParts(dateStr, fallbackDay) {
+    const raw = (dateStr || "").trim();
+    const m = raw.match(/^(\d+)(?:st|nd|rd|th)?\s+([A-Za-z]+)(?:\s*\(([^)]+)\))?/i);
+    if (m) {
+      const num = m[1];
+      const mon = m[2].slice(0, 3);
+      const dayShort = (m[3] || fallbackDay || "").slice(0, 3);
+      const dayMap = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
+      const capDay = dayShort ? dayShort.charAt(0).toUpperCase() + dayShort.slice(1).toLowerCase() : "";
+      const capMon = mon.charAt(0).toUpperCase() + mon.slice(1).toLowerCase();
+      return {
+        key: `${num} ${capMon}`,
+        shortLabel: capDay ? `${capDay} ${num} ${capMon}` : `${num} ${capMon}`,
+        longLabel: dayMap[capDay] ? `${dayMap[capDay]}, ${num} ${capMon}` : `${num} ${capMon}`,
+        full: raw,
+      };
+    }
+    return {
+      key: raw || fallbackDay || "Upcoming",
+      shortLabel: raw || fallbackDay || "Upcoming",
+      longLabel: raw || fallbackDay || "Upcoming",
+      full: raw || fallbackDay || "Upcoming",
+    };
+  }
+
+  function normalizeWorkshop(w, bucket, dayLabel) {
+    const dateParts = parseDateParts(w.date, dayLabel);
+    const artistId = Array.isArray(w.artist_id_list) && w.artist_id_list[0] ? w.artist_id_list[0] : "";
+    const artistImg =
+      Array.isArray(w.artist_image_urls) && w.artist_image_urls[0]
+        ? w.artist_image_urls[0]
+        : artistId ? `/api/image/artist/${artistId}` : "";
+    const artistInsta =
+      Array.isArray(w.artist_instagram_links) && w.artist_instagram_links[0]
+        ? w.artist_instagram_links[0]
+        : "";
+    const studioImg = w.studio_id ? `/api/image/studio/${w.studio_id}` : "";
+    const tiers = parsePriceTiers(w);
+
+    return {
+      uuid: w.uuid || `${w.studio_id}-${w.song}-${w.date}-${w.time}`,
+      bucket,
+      song: titleCase(w.song || "Choreography Session"),
+      artist: titleCase(w.by || "Guest Choreographer"),
+      artistId,
+      artistInsta,
+      studioId: w.studio_id || "",
+      studioName: w.studio_name || titleCase(w.studio_id || ""),
+      studioColor: STUDIO_COLORS[w.studio_id] || "#e11d48",
+      area: STUDIO_AREAS[w.studio_id] || "Bengaluru",
+      date: dateParts,
+      time: (w.time || "TBA").trim(),
+      price: parsePrice(w),
+      tiers,
+      hasEarlyBird: /early\s*bird/i.test(w.pricing_info || ""),
+      paymentLink: w.payment_link || `/web/${w.studio_id}`,
+      studioUrl: `/web/${w.studio_id}`,
+      artistUrl: artistId ? `/web/artist/${artistId}` : "",
+      artistImg,
+      studioImg,
+      choreoLink: w.choreo_insta_link || "",
+      timestamp: w.timestamp_epoch || 0,
+    };
+  }
+
+  window.resetFilters = function() {
+    activeDate = "all";
+    activeStudio = "all";
+    activeArtist = "";
+    earlyBirdOnly = false;
+    query = "";
+    const dEl = document.getElementById("deskSearch");
+    const mEl = document.getElementById("mobSearch");
+    if (dEl) dEl.value = "";
+    if (mEl) mEl.value = "";
+    syncStates();
+    renderTimeline();
+  };
+
+  window.toggleAllArtists = function() {
+    showAllArtists = !showAllArtists;
+    renderArtistsSidebar();
+  };
+
+  window.closeModal = function() {
+    document.getElementById("workshopModal").classList.remove("open");
+    document.body.style.overflow = "";
+  };
+
+  window.copyShareLink = function(url, btn) {
+    const full = url.startsWith("http") ? url : `${window.location.origin}${url}`;
+    navigator.clipboard?.writeText(full).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    });
+  };
+
+  window.openModal = function(uuid) {
+    const w = DATA.workshops.find(x => x.uuid === uuid);
+    if (!w) return;
+    document.getElementById("modalInner").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div style="display:flex;gap:14px;align-items:center;min-width:0;">
+          <div class="tl-thumb" style="width:68px;height:68px;">
+            ${w.artistImg
+              ? `<img class="portrait" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" onerror="this.className='logo-fb';this.style.width='40px';this.style.height='40px';this.src='${esc(w.studioImg)}';" />`
+              : `<img class="logo-fb" style="width:42px;height:42px;" src="${esc(w.studioImg)}" alt="${esc(w.studioName)}" />`
             }
+          </div>
+          <div style="min-width:0;">
+            <div style="font-size:12px;font-weight:600;color:var(--ink-3);" class="tabular">${esc(w.date.longLabel)} &middot; ${esc(w.time)}</div>
+            <h3 id="modalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.25;margin-top:2px;">${esc(w.song)}</h3>
+            <div style="font-size:13.5px;color:var(--ink-2);margin-top:2px;">
+              ${w.artistUrl ? `<a href="${esc(w.artistUrl)}" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">${esc(w.artist)}</a>` : esc(w.artist)}
+            </div>
+          </div>
+        </div>
+        <button type="button" class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
+      </div>
+
+      <div style="margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--subtle);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;">
+        <span class="tl-studio">
+          <img src="${esc(w.studioImg)}" alt="" />
+          <span><strong>${esc(w.studioName)}</strong> &middot; ${esc(w.area)}</span>
+        </span>
+        <a href="${esc(w.studioUrl)}" style="color:var(--ink);text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap;">Studio page &rarr;</a>
+      </div>
+
+      <div class="tier-box">
+        <div class="tier-head">
+          <span>Pricing</span>
+          <span>Direct registration</span>
+        </div>
+        ${w.tiers.map(t => `<div class="tier-row tabular">${esc(t)}</div>`).join("")}
+      </div>
+
+      ${(w.choreoLink || w.artistInsta) ? `
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          ${w.choreoLink ? `<a class="btn-outline" style="height:36px;font-size:12.5px;" href="${esc(w.choreoLink)}" target="_blank" rel="noopener">Watch Choreo Reel &nearr;</a>` : ""}
+          ${w.artistInsta ? `<a class="btn-outline" style="height:36px;font-size:12.5px;" href="${esc(w.artistInsta)}" target="_blank" rel="noopener">Artist Instagram &nearr;</a>` : ""}
+        </div>
+      ` : ""}
+
+      <div style="display:flex;gap:8px;margin-top:18px;">
+        <a class="btn-black" style="flex:1;height:44px;font-size:14px;" href="${esc(w.paymentLink)}" target="_blank" rel="noopener">
+          Register Now &middot; ${esc(w.price)}
+        </a>
+        <button type="button" class="btn-outline" style="height:44px;" onclick="copyShareLink('${esc(w.studioUrl)}', this)">Share</button>
+      </div>
+    `;
+    document.getElementById("workshopModal").classList.add("open");
+    document.body.style.overflow = "hidden";
+  };
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeModal();
+  });
+
+  function syncStates() {
+    document.querySelectorAll(".d-chip[data-d]").forEach(b => b.classList.toggle("active", b.dataset.d === activeDate));
+    const ebBtn = document.getElementById("ebChip");
+    if (ebBtn) ebBtn.classList.toggle("active", earlyBirdOnly);
+    document.querySelectorAll(".s-row").forEach(b => b.classList.toggle("active", b.dataset.s === activeStudio));
+    document.querySelectorAll(".ms-chip").forEach(b => b.classList.toggle("active", b.dataset.s === activeStudio));
+    document.querySelectorAll(".a-mini").forEach(b => b.classList.toggle("active", b.dataset.a === activeArtist));
+  }
+
+  function renderArtistsSidebar() {
+    const list = showAllArtists ? DATA.artists : DATA.artists.slice(0, 12);
+    const btn = document.getElementById("toggleArtistsBtn");
+    if (DATA.artists.length > 12) {
+      btn.style.display = "inline";
+      btn.textContent = showAllArtists ? "Show fewer" : `Show all (${DATA.artists.length})`;
+    }
+    document.getElementById("artistGrid").innerHTML = list.map(a => {
+      const cleanName = a.name.split("(")[0].trim();
+      const shortLabel = cleanName.length <= 12 ? cleanName : cleanName.split(" ")[0];
+      return `
+        <button type="button" class="a-mini ${activeArtist === a.name ? "active" : ""}" data-a="${esc(a.name)}" title="${esc(a.name)}">
+          <img src="${esc(a.imageUrl)}" alt="${esc(a.name)}" loading="lazy" />
+          <span>${esc(shortLabel)}</span>
+        </button>
+      `;
+    }).join("");
+
+    document.querySelectorAll(".a-mini").forEach(el => {
+      el.addEventListener("click", () => {
+        activeArtist = activeArtist === el.dataset.a ? "" : el.dataset.a;
+        syncStates();
+        renderTimeline();
+      });
+    });
+  }
+
+  function renderTimeline() {
+    const term = query.trim().toLowerCase();
+    const filtered = DATA.workshops.filter(w => {
+      if (activeDate !== "all" && w.date.key !== activeDate) return false;
+      if (activeStudio !== "all" && w.studioId !== activeStudio) return false;
+      if (activeArtist && !w.artist.toLowerCase().includes(activeArtist.toLowerCase())) return false;
+      if (earlyBirdOnly && !w.hasEarlyBird) return false;
+      if (term && !(w.song.toLowerCase().includes(term) || w.artist.toLowerCase().includes(term) || w.studioName.toLowerCase().includes(term) || w.area.toLowerCase().includes(term))) return false;
+      return true;
+    });
+
+    const banner = document.getElementById("filterBanner");
+    const labels = [];
+    let profileLinkHtml = "";
+    if (activeStudio !== "all") {
+      const st = DATA.studios.find(s => s.id === activeStudio);
+      if (st) {
+        labels.push(st.name);
+        profileLinkHtml = ` <a href="/web/${esc(st.id)}" style="color:var(--ink);font-weight:600;margin-left:8px;text-decoration:underline;text-underline-offset:3px;">Open ${esc(st.name)} page &rarr;</a>`;
+      }
+    }
+    if (activeArtist) {
+      labels.push(activeArtist);
+      const art = DATA.artists.find(a => a.name === activeArtist);
+      if (art) {
+        profileLinkHtml = ` <a href="/web/artist/${esc(art.id)}" style="color:var(--ink);font-weight:600;margin-left:8px;text-decoration:underline;text-underline-offset:3px;">Open artist page &rarr;</a>`;
+      }
+    }
+    if (earlyBirdOnly) labels.push("Early Bird");
+    if (query.trim()) labels.push(`"${query.trim()}"`);
+
+    if (labels.length) {
+      document.getElementById("filterLabel").innerHTML = `Showing ${filtered.length} for ${esc(labels.join(" · "))}${profileLinkHtml}`;
+      banner.classList.add("show");
+    } else {
+      banner.classList.remove("show");
+    }
+
+    const spotWrap = document.getElementById("spotlightWrap");
+    if (spotWrap && spotWrap.dataset.ready === "1") {
+      spotWrap.style.display = (activeDate === "all" && !labels.length) ? "block" : "none";
+    }
+
+    const groups = new Map();
+    filtered.forEach(w => {
+      if (!groups.has(w.date.longLabel)) groups.set(w.date.longLabel, []);
+      groups.get(w.date.longLabel).push(w);
+    });
+
+    const root = document.getElementById("timelineRoot");
+    if (!filtered.length) {
+      root.innerHTML = `
+        <div style="padding:44px 20px;text-align:center;border:1px solid var(--border);border-radius:14px;color:var(--ink-2);">
+          <div style="font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px;">No workshops match these filters</div>
+          <p style="font-size:13.5px;margin-bottom:14px;">Try another date or clear your current filters.</p>
+          <button type="button" class="btn-outline" onclick="resetFilters()">Show all workshops</button>
+        </div>
+      `;
+      return;
+    }
+
+    root.innerHTML = Array.from(groups.entries()).map(([label, items]) => `
+      <section class="day-group">
+        <div class="day-heading">
+          <h2>${esc(label)}</h2>
+          <span class="tabular">${items.length} class${items.length === 1 ? "" : "es"}</span>
+        </div>
+        <div class="tl-list">
+          ${items.map(w => `
+            <article class="tl-card" style="--st-color:${esc(w.studioColor)};" tabindex="0" role="button" onclick="openModal('${esc(w.uuid)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('${esc(w.uuid)}');}">
+              <div class="tl-left">
+                <div class="tl-time-row">
+                  <span class="tl-time tabular">${esc(w.time)}</span>
+                  ${w.hasEarlyBird ? `<span class="badge-eb">Early Bird</span>` : ""}
+                  ${w.choreoLink ? `<span class="badge-reel">▶ Choreo Reel</span>` : ""}
+                </div>
+                <div class="tl-song">${esc(w.song)}</div>
+                <div class="tl-artist">${esc(w.artist)}</div>
+                <div class="tl-bottom">
+                  <span class="tl-studio">
+                    <img src="${esc(w.studioImg)}" alt="" onerror="this.style.display='none'" />
+                    <span>${esc(w.studioName)} &middot; ${esc(w.area)}</span>
+                  </span>
+                  <span class="tl-sep">|</span>
+                  <span class="tl-price tabular">${esc(w.price)}</span>
+                  ${w.tiers.length > 1 ? `<span style="font-size:11.5px;color:var(--ink-3);">${w.tiers.length} tiers</span>` : ""}
+                  <span class="tl-book-pill">Details &rarr;</span>
+                </div>
+              </div>
+              <div class="tl-thumb">
+                ${w.artistImg
+                  ? `<img class="portrait" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" loading="lazy" onerror="this.className='logo-fb';this.src='${esc(w.studioImg)}';" />`
+                  : `<img class="logo-fb" src="${esc(w.studioImg)}" alt="${esc(w.studioName)}" loading="lazy" />`
+                }
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      </section>
+    `).join("");
+  }
+
+  async function init() {
+    try {
+      const [wRes, sRes, aRes] = await Promise.all([
+        fetch("/api/workshops?version=v2"),
+        fetch("/api/studios"),
+        fetch("/api/artists?has_workshops=true"),
+      ]);
+      const wJson = wRes.ok ? await wRes.json() : { this_week: [], post_this_week: [] };
+      const sJson = sRes.ok ? await sRes.json() : [];
+      const aJson = aRes.ok ? await aRes.json() : [];
+
+      const workshops = [];
+      (wJson.this_week || []).forEach(grp => {
+        if (Array.isArray(grp.workshops)) {
+          grp.workshops.forEach(item => workshops.push(normalizeWorkshop(item, "this_week", grp.day)));
+        } else {
+          workshops.push(normalizeWorkshop(grp, "this_week", grp.day));
+        }
+      });
+      (wJson.post_this_week || []).forEach(item => {
+        if (Array.isArray(item.workshops)) {
+          item.workshops.forEach(sub => workshops.push(normalizeWorkshop(sub, "upcoming", item.day)));
+        } else {
+          workshops.push(normalizeWorkshop(item, "upcoming", ""));
+        }
+      });
+      workshops.sort((a, b) => (a.timestamp || 9e12) - (b.timestamp || 9e12));
+
+      const dateMap = new Map();
+      workshops.forEach(w => {
+        if (!dateMap.has(w.date.key)) dateMap.set(w.date.key, { ...w.date, count: 0 });
+        dateMap.get(w.date.key).count += 1;
+      });
+
+      const counts = {};
+      workshops.forEach(w => { counts[w.studioId] = (counts[w.studioId] || 0) + 1; });
+
+      const studios = (Array.isArray(sJson) ? sJson : []).map(s => ({
+        id: s.id,
+        name: s.name,
+        area: STUDIO_AREAS[s.id] || "Bengaluru",
+        imageUrl: `/api/image/studio/${s.id}`,
+        webUrl: `/web/${s.id}`,
+        count: counts[s.id] || 0,
+      })).sort((a, b) => b.count - a.count);
+
+      const artists = (Array.isArray(aJson) ? aJson : []).map(a => ({
+        id: a.id,
+        name: titleCase(a.name),
+        imageUrl: `/api/image/artist/${a.id}`,
+        webUrl: `/web/artist/${a.id}`,
+      }));
+
+      DATA = { workshops, dates: Array.from(dateMap.values()), studios, artists };
+
+      // Populate 3-card Weekend Visual Spotlight (diverse artists/studios with real photos)
+      const withPhotos = workshops.filter(w => w.artistImg);
+      const picks = [];
+      const seenArtists = new Set();
+      for (const w of withPhotos) {
+        if (!seenArtists.has(w.artist)) {
+          picks.push(w);
+          seenArtists.add(w.artist);
+        }
+        if (picks.length === 3) break;
+      }
+      if (picks.length) {
+        const spotWrap = document.getElementById("spotlightWrap");
+        document.getElementById("spotlightGrid").innerHTML = picks.map(w => `
+          <button type="button" class="spot-card" onclick="openModal('${esc(w.uuid)}')">
+            <img class="spot-bg" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" />
+            <div class="spot-top">
+              <span class="spot-pill tabular">${esc(w.date.shortLabel)}</span>
+              <span class="spot-price tabular">${esc(w.price)}</span>
+            </div>
+            <div class="spot-bottom">
+              <div class="spot-song">${esc(w.song)}</div>
+              <div class="spot-meta">${esc(w.artist)} &middot; ${esc(w.studioName)}</div>
+            </div>
+          </button>
+        `).join("");
+        spotWrap.dataset.ready = "1";
+        spotWrap.style.display = "block";
+      }
+
+      document.getElementById("subLine").textContent =
+        `${workshops.length} upcoming classes across ${studios.length} Bengaluru studios · Updated every 6h`;
+      document.getElementById("stCount").textContent = `${studios.length} total`;
+
+      // Date chips + Early Bird toggle
+      const hasAnyEB = workshops.some(w => w.hasEarlyBird);
+      document.getElementById("dayStrip").innerHTML =
+        `<button type="button" class="d-chip active" data-d="all">All dates <span class="chip-cnt tabular">${workshops.length}</span></button>` +
+        DATA.dates.map(dt => `<button type="button" class="d-chip" data-d="${esc(dt.key)}">${esc(dt.shortLabel)} <span class="chip-cnt tabular">${dt.count}</span></button>`).join("") +
+        (hasAnyEB ? `<button type="button" id="ebChip" class="d-chip eb-toggle">Early Bird</button>` : "");
+
+      document.querySelectorAll(".d-chip[data-d]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeDate = btn.dataset.d;
+          syncStates();
+          renderTimeline();
         });
+      });
 
-        // Close popup with Escape key
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                document.querySelectorAll('.popup-overlay.active').forEach(popup => {
-                    popup.classList.remove('active');
-                });
-            }
+      const ebBtn = document.getElementById("ebChip");
+      if (ebBtn) {
+        ebBtn.addEventListener("click", () => {
+          earlyBirdOnly = !earlyBirdOnly;
+          syncStates();
+          renderTimeline();
         });
+      }
 
-        // Load Studios
-        async function loadStudios() {
-            const loading = document.getElementById('studiosLoading');
-            const error = document.getElementById('studiosError');
-            const content = document.getElementById('studiosContent');
-            const grid = document.getElementById('studiosGrid');
+      // Desktop sidebar studio list
+      document.getElementById("studioList").innerHTML = studios.map(s => `
+        <div class="s-row-wrap">
+          <button type="button" class="s-row" data-s="${esc(s.id)}">
+            <img src="${esc(s.imageUrl)}" alt="${esc(s.name)}" />
+            <div style="min-width:0;">
+              <span class="s-name">${esc(s.name)}</span>
+              <span class="s-sub">${esc(s.area)}</span>
+            </div>
+            <span class="s-cnt tabular">${s.count}</span>
+          </button>
+          <a class="s-ext" href="${esc(s.webUrl)}" title="Open ${esc(s.name)} page" aria-label="Open ${esc(s.name)} page">&nearr;</a>
+        </div>
+      `).join("");
 
-            // Show loading state
-            loading.style.display = 'block';
-            error.style.display = 'none';
-            content.style.display = 'none';
+      // Mobile studio quick bar
+      document.getElementById("mobileStudioStrip").innerHTML =
+        `<button type="button" class="ms-chip active" data-s="all">All studios</button>` +
+        studios.filter(s => s.count > 0).map(s => `
+          <button type="button" class="ms-chip" data-s="${esc(s.id)}">
+            <img src="${esc(s.imageUrl)}" alt="" />
+            <span>${esc(s.name)}</span>
+          </button>
+        `).join("");
 
-            try {
-                const response = await fetch('/api/studios');
-                if (!response.ok) {
-                    throw new Error('Failed to fetch studios');
-                }
-                
-                const studios = await response.json();
-                
-                if (studios.length === 0) {
-                    grid.innerHTML = `
-                        <div class="empty-state">
-                            <div class="icon">🏪</div>
-                            <h3>No Studios Found</h3>
-                            <p>No studios with active workshops are currently available.</p>
-                        </div>
-                    `;
-                } else {
-                    grid.innerHTML = studios.map(studio => `
-                        <div class="card studio-card" onclick="openStudioDetail('${studio.id}')">
-                            <div class="card-image">
-                                <img src="/api/image/studio/${studio.id}" alt="${studio.name}" onerror="this.style.display='none'; this.parentElement.innerHTML='🏪';" />
-                            </div>
-                            <div class="card-title">${studio.name}</div>
-                            <div class="workshop-count">View Workshops</div>
-                        </div>
-                    `).join('');
-                }
+      const onStudioClick = sid => {
+        activeStudio = activeStudio === sid ? "all" : sid;
+        syncStates();
+        renderTimeline();
+      };
+      document.querySelectorAll(".s-row").forEach(btn => btn.addEventListener("click", () => onStudioClick(btn.dataset.s)));
+      document.querySelectorAll(".ms-chip").forEach(btn => btn.addEventListener("click", () => {
+        activeStudio = btn.dataset.s;
+        syncStates();
+        renderTimeline();
+      }));
 
-                // Show content
-                loading.style.display = 'none';
-                content.style.display = 'block';
+      renderArtistsSidebar();
 
-            } catch (err) {
-                console.error('Error loading studios:', err);
-                loading.style.display = 'none';
-                error.style.display = 'block';
-            }
-        }
+      const onSearch = e => {
+        query = e.target.value;
+        const dEl = document.getElementById("deskSearch");
+        const mEl = document.getElementById("mobSearch");
+        if (dEl && dEl !== e.target) dEl.value = query;
+        if (mEl && mEl !== e.target) mEl.value = query;
+        renderTimeline();
+      };
+      document.getElementById("deskSearch")?.addEventListener("input", onSearch);
+      document.getElementById("mobSearch")?.addEventListener("input", onSearch);
 
-        // Load Artists
-        async function loadArtists() {
-            const loading = document.getElementById('artistsLoading');
-            const error = document.getElementById('artistsError');
-            const content = document.getElementById('artistsContent');
-            const grid = document.getElementById('artistsGrid');
+      renderTimeline();
+    } catch (err) {
+      document.getElementById("timelineRoot").innerHTML = `
+        <div style="padding:36px;text-align:center;border:1px solid var(--border);border-radius:14px;color:var(--ink-2);">
+          Could not load the live workshop schedule right now. Please refresh in a moment.
+        </div>
+      `;
+    }
+  }
 
-            // Show loading state
-            loading.style.display = 'block';
-            error.style.display = 'none';
-            content.style.display = 'none';
-
-            try {
-                const response = await fetch('/api/artists?has_workshops=true');
-                if (!response.ok) {
-                    throw new Error('Failed to fetch artists');
-                }
-                
-                const artists = await response.json();
-                
-                if (artists.length === 0) {
-                    grid.innerHTML = `
-                        <div class="empty-state">
-                            <div class="icon">👥</div>
-                            <h3>No Artists Found</h3>
-                            <p>No artists with active workshops are currently available.</p>
-                        </div>
-                    `;
-                } else {
-                    grid.innerHTML = artists.map(artist => `
-                        <div class="card artist-card" onclick="openArtistDetail('${artist.id}')">
-                            <div class="card-image">
-                                <img src="/api/image/artist/${artist.id}" alt="${artist.name}" onerror="this.style.display='none'; this.parentElement.innerHTML='👤';" />
-                            </div>
-                            <div class="card-title">${artist.name}</div>
-                            <div class="artist-count">View Workshops</div>
-                        </div>
-                    `).join('');
-                }
-
-                // Show content
-                loading.style.display = 'none';
-                content.style.display = 'block';
-
-            } catch (err) {
-                console.error('Error loading artists:', err);
-                loading.style.display = 'none';
-                error.style.display = 'block';
-            }
-        }
-
-        // Open studio detail page
-        function openStudioDetail(studioId) {
-            window.open(`/web/${studioId}`, '_blank');
-        }
-
-        // Open artist detail page
-        function openArtistDetail(artistId) {
-            window.open(`/web/artist/${artistId}`, '_blank');
-        }
-    </script>
-</body>
-</html> 
+  init();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,306 @@
+// Shared client helpers for nachna.com web pages (Home, Studio, Artist)
+window.NachnaWeb = (() => {
+  const APP_STORE_URL = "https://apps.apple.com/in/app/nachna-discover-dance/id6746702742";
+
+  const STUDIO_AREAS = {
+    manifestbytmn: "Indiranagar",
+    "vins.dance.co": "Koramangala",
+    "dance.inn.bangalore": "HSR Layout",
+    dance_n_addiction: "Koramangala",
+    theroyaldancespace: "Jayanagar",
+    beinrtribe: "Whitefield",
+    goodmove_studios: "Indiranagar",
+  };
+
+  const STUDIO_COLORS = {
+    manifestbytmn: "#e11d48",
+    "dance.inn.bangalore": "#ea580c",
+    "vins.dance.co": "#4f46e5",
+    dance_n_addiction: "#7c3aed",
+    theroyaldancespace: "#d97706",
+    beinrtribe: "#059669",
+    goodmove_studios: "#0284c7",
+  };
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function titleCase(str) {
+    if (!str) return "";
+    return String(str)
+      .trim()
+      .split(/\s+/)
+      .map((w) => {
+        if (/^[A-Z0-9&()[\]]+$/.test(w) && w.length <= 4) return w;
+        if (w.toLowerCase() === "x") return "×";
+        if (w.toLowerCase() === "dmk") return "DMK";
+        return w.replace(/^([(\["']*)([a-z])/, (_, pre, ch) => pre + ch.toUpperCase());
+      })
+      .join(" ");
+  }
+
+  function parsePriceNum(w) {
+    if (w.current_price && Number(w.current_price) > 0) return Math.round(Number(w.current_price));
+    const raw = w.pricing_info || "";
+    const m = raw.match(/₹\s*([0-9,]+)/);
+    if (m) return parseInt(m[1].replace(/,/g, ""), 10);
+    const n = raw.match(/\b([0-9]{3,4})\b/);
+    return n ? parseInt(n[1], 10) : null;
+  }
+
+  function parsePrice(w) {
+    const n = parsePriceNum(w);
+    return n ? `₹${n.toLocaleString("en-IN")}` : "See tiers";
+  }
+
+  function parsePriceTiers(w) {
+    if (!w.pricing_info) return [parsePrice(w)];
+    return String(w.pricing_info)
+      .split(/\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function parseDateParts(dateStr, fallbackDay) {
+    const raw = (dateStr || "").trim();
+    const m = raw.match(/^(\d+)(?:st|nd|rd|th)?\s+([A-Za-z]+)(?:\s*\(([^)]+)\))?/i);
+    if (m) {
+      const num = m[1];
+      const mon = m[2].slice(0, 3);
+      const dayShort = (m[3] || fallbackDay || "").slice(0, 3);
+      const dayMap = {
+        Mon: "Monday",
+        Tue: "Tuesday",
+        Wed: "Wednesday",
+        Thu: "Thursday",
+        Fri: "Friday",
+        Sat: "Saturday",
+        Sun: "Sunday",
+      };
+      const capDay = dayShort ? dayShort.charAt(0).toUpperCase() + dayShort.slice(1).toLowerCase() : "";
+      const capMon = mon.charAt(0).toUpperCase() + mon.slice(1).toLowerCase();
+      return {
+        key: `${num} ${capMon}`,
+        shortLabel: capDay ? `${capDay} ${num} ${capMon}` : `${num} ${capMon}`,
+        longLabel: dayMap[capDay] ? `${dayMap[capDay]}, ${num} ${capMon}` : `${num} ${capMon}`,
+        full: raw,
+      };
+    }
+    return {
+      key: raw || fallbackDay || "Upcoming",
+      shortLabel: raw || fallbackDay || "Upcoming",
+      longLabel: raw || fallbackDay || "Upcoming",
+      full: raw || fallbackDay || "Upcoming",
+    };
+  }
+
+  function normalizeWorkshop(w, bucket, dayLabel, studioMap) {
+    const dateParts = parseDateParts(w.date, dayLabel);
+    const artistId = Array.isArray(w.artist_id_list) && w.artist_id_list[0] ? w.artist_id_list[0] : "";
+    const artistImg =
+      Array.isArray(w.artist_image_urls) && w.artist_image_urls[0]
+        ? w.artist_image_urls[0]
+        : artistId
+          ? `/api/image/artist/${artistId}`
+          : "";
+    const artistInsta =
+      Array.isArray(w.artist_instagram_links) && w.artist_instagram_links[0]
+        ? w.artist_instagram_links[0]
+        : "";
+    const sid = w.studio_id || "";
+    const studioImg = sid ? `/api/image/studio/${sid}` : "";
+    const studioObj = studioMap && studioMap[sid] ? studioMap[sid] : null;
+    const rawStudioName = w.studio_name || (studioObj ? studioObj.name : "") || titleCase(sid);
+    const rawArtist = w.by || w.artist || "Guest Choreographer";
+    const tiers = parsePriceTiers(w);
+
+    return {
+      uuid: w.uuid || `${sid}-${w.song}-${w.date}-${w.time}`,
+      bucket,
+      song: titleCase(w.song || "Choreography Session"),
+      artist: titleCase(rawArtist),
+      artistId,
+      artistInsta,
+      studioId: sid,
+      studioName: rawStudioName,
+      studioColor: STUDIO_COLORS[sid] || "#e11d48",
+      area: STUDIO_AREAS[sid] || "Bengaluru",
+      date: dateParts,
+      time: (w.time || "TBA").trim(),
+      price: parsePrice(w),
+      tiers,
+      hasEarlyBird: /early\s*bird/i.test(w.pricing_info || ""),
+      paymentLink: w.payment_link || (sid ? `/web/${sid}` : "/"),
+      paymentLinkType: w.payment_link_type || "url",
+      studioUrl: sid ? `/web/${sid}` : "/",
+      artistUrl: artistId ? `/web/artist/${artistId}` : "",
+      artistImg,
+      studioImg,
+      choreoLink: w.choreo_insta_link || "",
+      timestamp: w.timestamp_epoch || 0,
+    };
+  }
+
+  function flattenCategorized(json, studioMap) {
+    const out = [];
+    if (Array.isArray(json)) {
+      json.forEach((item) => out.push(normalizeWorkshop(item, "upcoming", "", studioMap)));
+    } else if (json && typeof json === "object") {
+      (json.this_week || []).forEach((grp) => {
+        if (Array.isArray(grp.workshops)) {
+          grp.workshops.forEach((item) => out.push(normalizeWorkshop(item, "this_week", grp.day, studioMap)));
+        } else {
+          out.push(normalizeWorkshop(grp, "this_week", grp.day, studioMap));
+        }
+      });
+      (json.post_this_week || []).forEach((item) => {
+        if (Array.isArray(item.workshops)) {
+          item.workshops.forEach((sub) => out.push(normalizeWorkshop(sub, "upcoming", item.day, studioMap)));
+        } else {
+          out.push(normalizeWorkshop(item, "upcoming", "", studioMap));
+        }
+      });
+    }
+    out.sort((a, b) => (a.timestamp || 9e12) - (b.timestamp || 9e12));
+    return out;
+  }
+
+  function buildDates(workshops) {
+    const m = new Map();
+    workshops.forEach((w) => {
+      if (!m.has(w.date.key)) m.set(w.date.key, { ...w.date, count: 0 });
+      m.get(w.date.key).count += 1;
+    });
+    return Array.from(m.values());
+  }
+
+  function renderTimelineCard(w, openFnName) {
+    return `
+      <article class="tl-card" style="--st-color:${esc(w.studioColor)};" tabindex="0" role="button" onclick="${openFnName}('${esc(w.uuid)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${openFnName}('${esc(w.uuid)}');}">
+        <div class="tl-left">
+          <div class="tl-time-row">
+            <span class="tl-time tabular">${esc(w.time)}</span>
+            ${w.hasEarlyBird ? `<span class="badge-eb">Early Bird</span>` : ""}
+            ${w.choreoLink ? `<span class="badge-reel">▶ Choreo Reel</span>` : ""}
+          </div>
+          <div class="tl-song">${esc(w.song)}</div>
+          <div class="tl-artist">${esc(w.artist)}</div>
+          <div class="tl-bottom">
+            <span class="tl-studio">
+              <img src="${esc(w.studioImg)}" alt="" onerror="this.style.display='none'" />
+              <span>${esc(w.studioName)} &middot; ${esc(w.area)}</span>
+            </span>
+            <span class="tl-sep">|</span>
+            <span class="tl-price tabular">${esc(w.price)}</span>
+            ${w.tiers.length > 1 ? `<span style="font-size:11.5px;color:var(--ink-3);">${w.tiers.length} tiers</span>` : ""}
+            <span class="tl-book-pill">Details &rarr;</span>
+          </div>
+        </div>
+        <div class="tl-thumb">
+          ${w.artistImg
+            ? `<img class="portrait" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" loading="lazy" onerror="this.className='logo-fb';this.src='${esc(w.studioImg)}';" />`
+            : `<img class="logo-fb" src="${esc(w.studioImg)}" alt="${esc(w.studioName)}" loading="lazy" />`
+          }
+        </div>
+      </article>
+    `;
+  }
+
+  function renderModalContent(w, closeFnName) {
+    const regHref = w.paymentLinkType === "nachna" ? APP_STORE_URL : w.paymentLink;
+    const regLabel = w.paymentLinkType === "nachna" ? `Book in nachna App · ${w.price}` : `Register Now · ${w.price}`;
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div style="display:flex;gap:14px;align-items:center;min-width:0;">
+          <div class="tl-thumb" style="width:68px;height:68px;">
+            ${w.artistImg
+              ? `<img class="portrait" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" onerror="this.className='logo-fb';this.style.width='40px';this.style.height='40px';this.src='${esc(w.studioImg)}';" />`
+              : `<img class="logo-fb" style="width:42px;height:42px;" src="${esc(w.studioImg)}" alt="${esc(w.studioName)}" />`
+            }
+          </div>
+          <div style="min-width:0;">
+            <div style="font-size:12px;font-weight:600;color:var(--ink-3);" class="tabular">${esc(w.date.longLabel)} &middot; ${esc(w.time)}</div>
+            <h3 id="modalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.25;margin-top:2px;">${esc(w.song)}</h3>
+            <div style="font-size:13.5px;color:var(--ink-2);margin-top:2px;">
+              ${w.artistUrl ? `<a href="${esc(w.artistUrl)}" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">${esc(w.artist)}</a>` : esc(w.artist)}
+            </div>
+          </div>
+        </div>
+        <button type="button" class="modal-close" onclick="${closeFnName}()" aria-label="Close">✕</button>
+      </div>
+
+      <div style="margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--subtle);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;">
+        <span class="tl-studio">
+          <img src="${esc(w.studioImg)}" alt="" />
+          <span><strong>${esc(w.studioName)}</strong> &middot; ${esc(w.area)}</span>
+        </span>
+        <a href="${esc(w.studioUrl)}" style="color:var(--ink);text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap;">Studio page &rarr;</a>
+      </div>
+
+      <div class="tier-box">
+        <div class="tier-head">
+          <span>Pricing</span>
+          <span>Direct registration</span>
+        </div>
+        ${w.tiers.map((t) => `<div class="tier-row tabular">${esc(t)}</div>`).join("")}
+      </div>
+
+      ${(w.choreoLink || w.artistInsta) ? `
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          ${w.choreoLink ? `<a class="btn-outline" style="height:36px;font-size:12.5px;" href="${esc(w.choreoLink)}" target="_blank" rel="noopener">Watch Choreo Reel &nearr;</a>` : ""}
+          ${w.artistInsta ? `<a class="btn-outline" style="height:36px;font-size:12.5px;" href="${esc(w.artistInsta)}" target="_blank" rel="noopener">Artist Instagram &nearr;</a>` : ""}
+        </div>
+      ` : ""}
+
+      <div style="display:flex;gap:8px;margin-top:18px;">
+        <a class="btn-black" style="flex:1;height:44px;font-size:14px;" href="${esc(regHref)}" target="_blank" rel="noopener">
+          ${esc(regLabel)}
+        </a>
+        <button type="button" class="btn-outline" style="height:44px;" onclick="NachnaWeb.copyLink('${esc(w.studioUrl)}', this)">Share</button>
+      </div>
+    `;
+  }
+
+  function copyLink(url, btn) {
+    const full = url.startsWith("http") ? url : `${window.location.origin}${url}`;
+    navigator.clipboard?.writeText(full).then(() => {
+      if (!btn) return;
+      const prev = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1600);
+    });
+  }
+
+  function initials(name) {
+    return String(name || "N")
+      .trim()
+      .split(/\s+/)
+      .filter((p) => /[A-Za-z0-9]/.test(p))
+      .slice(0, 2)
+      .map((p) => p[0].toUpperCase())
+      .join("");
+  }
+
+  return {
+    APP_STORE_URL,
+    STUDIO_AREAS,
+    STUDIO_COLORS,
+    esc,
+    titleCase,
+    normalizeWorkshop,
+    flattenCategorized,
+    buildDates,
+    renderTimelineCard,
+    renderModalContent,
+    copyLink,
+    initials,
+  };
+})();

@@ -4,7 +4,7 @@ from typing import Optional
 import re
 
 from fastapi import APIRouter, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.database.workshops import DatabaseOperations
 from app.services.auth import verify_admin_user, verify_token
@@ -17,7 +17,7 @@ BUNDLE_TEMPLATES = {
     "WEEKEND_001": {
         "template_id": "WEEKEND_001",
         "name": "Weekend Dance Package",
-        "description": "3 workshops this weekend - Save ₹500!",
+        "description": "3 workshops this weekend — save ₹497!",
         "workshops": [
             {"name": "Bollywood Basics", "date": "Sep 21", "time": "3-5 PM", "instructor": "Amisha"},
             {"name": "Hip Hop Moves", "date": "Sep 21", "time": "5-7 PM", "instructor": "Kiran"},
@@ -25,7 +25,7 @@ BUNDLE_TEMPLATES = {
         ],
         "bundle_price": 2500,
         "individual_prices": [999, 999, 999],
-        "savings": 500,
+        "savings": 497,
         "currency": "INR",
         "image": "/static/assets/bundles/weekend.jpg",
         "valid_until": "2024-09-20"
@@ -84,10 +84,16 @@ async def support(request: Request):
     return templates.TemplateResponse(request, "website/support.html", {"request": request})
 
 
-@router.get("/ai", response_class=HTMLResponse)
-async def ai_analyzer_page(request: Request):
-    """Serve the AI analyzer page."""
-    return templates.TemplateResponse(request, "website/ai_analyzer.html", {"request": request})
+@router.get("/studio", include_in_schema=False)
+async def studio_redirect():
+    """Redirect legacy /studio link to the studios directory on the home page."""
+    return RedirectResponse(url="/#studios", status_code=302)
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    """Serve site favicon."""
+    return FileResponse("static/assets/logo.png", media_type="image/png")
 
 
 # --- Apple App Site Association (AASA) endpoints ---
@@ -142,10 +148,13 @@ async def artist_web_detail(request: Request, artist_id: str):
         if not artist:
             raise HTTPException(status_code=404, detail="Artist not found")
         
-        # Get artist name with proper title case
+        # Get artist name with proper title case (preserving acronyms like DMK)
         artist_name = artist.get('name', 'Unknown Artist')
         if artist_name:
-            artist_name = ' '.join(word.capitalize() for word in artist_name.split())
+            artist_name = ' '.join(
+                word if word.isupper() else word.capitalize()
+                for word in artist_name.split()
+            )
         
         # Get current URL for social sharing
         current_url = str(request.url)
@@ -158,6 +167,8 @@ async def artist_web_detail(request: Request, artist_id: str):
             "current_url": current_url
         })
         
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"Error in artist web detail route: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -219,10 +230,13 @@ async def studio_deep_link(request: Request, studio_id: str):
         if not studio:
             raise HTTPException(status_code=404, detail="Studio not found")
         
-        # Get studio name with proper title case
+        # Get studio name with proper title case (preserving acronyms like DNA)
         studio_name = studio.get('name', 'Unknown Studio')
         if studio_name:
-            studio_name = ' '.join(word.capitalize() for word in studio_name.split())
+            studio_name = ' '.join(
+                word if word.isupper() else word.capitalize()
+                for word in studio_name.split()
+            )
         
         # Get current URL for social sharing
         current_url = str(request.url)
@@ -382,10 +396,13 @@ async def studio_web_booking(request: Request, studio_id: str, artist_id: Option
         if not studio:
             raise HTTPException(status_code=404, detail="Studio not found")
         
-        # Get studio name with proper title case
+        # Get studio name with proper title case (preserving acronyms like DNA)
         studio_name = studio.get('name', 'Unknown Studio')
         if studio_name:
-            studio_name = ' '.join(word.capitalize() for word in studio_name.split())
+            studio_name = ' '.join(
+                word if word.isupper() else word.capitalize()
+                for word in studio_name.split()
+            )
         
         # Get current URL for social sharing
         current_url = str(request.url)
@@ -399,6 +416,8 @@ async def studio_web_booking(request: Request, studio_id: str, artist_id: Option
             "artist_id": artist_id  # Pass artist_id to template for filtering
         })
         
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"Error in studio web booking route: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
