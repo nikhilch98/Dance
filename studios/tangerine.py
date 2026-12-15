@@ -217,6 +217,16 @@ class TangerineStudio(BaseStudio):
                     ignored_links[f"{self.SCHEDULE_URL}#class-{class_id}"] = f"missing start_time ({time_raw})"
                     continue
 
+                # Skip recurring weekly regulars/classes (keep workshops, choreo sessions, intensives)
+                title_lower = (modal_title or "").lower()
+                if re.search(r"\bregulars?\b", title_lower) or (
+                    not details.get("song")
+                    and not card_song
+                    and not re.search(r"\b(?:workshop|choreo(?:graphy)?|intensive|bootcamp|masterclass)\b", title_lower)
+                ):
+                    ignored_links[f"{self.SCHEDULE_URL}#class-{class_id}-{ddate}"] = f"recurring regular class ({modal_title})"
+                    continue
+
                 song_raw = details.get("song") or card_song
                 if not song_raw:
                     # Try extracting song from title before "Choreography Workshop"
