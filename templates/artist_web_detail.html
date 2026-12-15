@@ -77,14 +77,6 @@
         <div class="studio-list" id="artistStudiosList"></div>
       </div>
 
-      <div class="side-box">
-        <div class="side-title">
-          <strong>More Choreographers</strong>
-          <a href="/#artists" style="font-size:12px;color:var(--ink-3);text-decoration:none;">All &rarr;</a>
-        </div>
-        <div class="artist-mini-grid" id="moreArtistsGrid"></div>
-      </div>
-
       <div class="side-box app-promo">
         <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#fda4af;margin-bottom:5px;">iOS App</div>
         <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:16px;font-weight:800;margin-bottom:6px;line-height:1.25;">Follow {{ artist_name }}</div>
@@ -201,14 +193,12 @@
 
   async function init() {
     try {
-      const [wRes, sRes, aRes] = await Promise.all([
+      const [wRes, sRes] = await Promise.all([
         fetch(`/api/workshops_by_artist/${encodeURIComponent(ARTIST_ID)}`),
         fetch("/api/studios"),
-        fetch("/api/artists?has_workshops=true"),
       ]);
       const wJson = wRes.ok ? await wRes.json() : [];
       const sJson = sRes.ok ? await sRes.json() : [];
-      const aJson = aRes.ok ? await aRes.json() : [];
 
       const studioMap = {};
       (Array.isArray(sJson) ? sJson : []).forEach(s => { studioMap[s.id] = s; });
@@ -258,20 +248,6 @@
           </a>
         `).join("");
       }
-
-      // More active choreographers
-      const others = (Array.isArray(aJson) ? aJson : []).filter(a => a.id !== ARTIST_ID).slice(0, 8);
-      document.getElementById("moreArtistsGrid").innerHTML = others.map(a => {
-        const nm = titleCase(a.name);
-        const clean = nm.split("(")[0].trim();
-        const short = clean.length <= 12 ? clean : clean.split(" ")[0];
-        return `
-          <a class="a-mini" href="/web/artist/${esc(a.id)}" style="text-decoration:none;" title="${esc(nm)}">
-            <img src="/api/image/artist/${esc(a.id)}" alt="${esc(nm)}" loading="lazy" />
-            <span>${esc(short)}</span>
-          </a>
-        `;
-      }).join("");
 
       const onSearch = e => {
         query = e.target.value;
