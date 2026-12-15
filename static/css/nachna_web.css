@@ -1004,6 +1004,7 @@ main {
   font-weight: 600;
   border: none;
   cursor: pointer;
+  white-space: nowrap;
   box-shadow: 0 6px 18px rgba(225, 29, 72, 0.28);
   transition: opacity 0.15s, transform 0.15s;
 }
@@ -1624,6 +1625,10 @@ main {
   }
 
   .profile-hero-actions > * {
-    flex: 1;
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .profile-hero-actions > .btn-coral {
+    flex: 1 0 100%;
   }
 }
