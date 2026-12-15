@@ -50,7 +50,7 @@ CITIES: Dict[str, Dict[str, Any]] = {
         "country": "IN",
         "lat": 19.0760,
         "lng": 72.8777,
-        "active": False,
+        "active": True,
         "aliases": (
             "mumbai",
             "bombay",
@@ -71,7 +71,7 @@ CITIES: Dict[str, Dict[str, Any]] = {
         "country": "IN",
         "lat": 28.6139,
         "lng": 77.2090,
-        "active": False,
+        "active": True,
         "aliases": (
             "delhi",
             "new delhi",
@@ -150,6 +150,14 @@ STUDIO_DEFAULT_AREAS: Dict[str, str] = {
     "theroyaldancespace": "Jayanagar",
     "beinrtribe": "Koramangala",
     "goodmove_studios": "Koramangala",
+    # Mumbai
+    "tangerineartsstudio": "Bandra West",
+    "taranggstudio": "Bandra / Khar",
+    # Delhi NCR
+    "yellowstripedance": "Saket",
+    "malangdancecompany": "Ashok Vihar",
+    "10ftdown.studios": "CR Park & Gurugram",
+    "peachdancestudio": "Rohini",
 }
 
 # Fast lookup table from normalized alias -> canonical city slug

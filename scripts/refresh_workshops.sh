@@ -148,6 +148,56 @@ else
     log_message "SUCCESS: Good Move studio workshop population completed"
 fi
 
+# Mumbai studios
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio tangerine --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: Tangerine Arts Studio workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: Tangerine Arts Studio workshop population completed"
+fi
+
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio tarang --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: Tarang Studio workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: Tarang Studio workshop population completed"
+fi
+
+# Delhi NCR studios
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio ysdc --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: YellowStripe (YSDC) workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: YellowStripe (YSDC) workshop population completed"
+fi
+
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio malang --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: Malang Dance Company workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: Malang Dance Company workshop population completed"
+fi
+
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio tenftdown --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: 10 Ft. Down Studios workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: 10 Ft. Down Studios workshop population completed"
+fi
+
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio peach --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: Peach Dance Studio workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: Peach Dance Studio workshop population completed"
+fi
+
 $TIMEOUT_CMD $PYTHON_CMD scripts/manual_populate_workshops.py 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Manual workshop population failed"

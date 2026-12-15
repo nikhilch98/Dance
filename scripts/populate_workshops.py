@@ -35,6 +35,11 @@ from studios.vins import VinsStudio
 from studios.manifest import ManifestStudio
 from studios.rtribe import RtribeStudio
 from studios.good_move import GoodMoveStudio
+from studios.tangerine import TangerineStudio
+from studios.wix_sitemap import WixSitemapStudio
+from studios.malang import MalangStudio
+from studios.ten_ft_down import TenFtDownStudio
+from studios.peach import PeachStudio
 
 
 # AI Model Configuration
@@ -253,6 +258,38 @@ Convert to: "₹899 (First 15)\\n₹999 (Regular)\\n₹1200 (OTS)\\nBoth Classes
 CRITICAL: Apply SAME pricing_info (including combo price) to ALL individual song event_details.
 
 IGNORE: Header "Time: 12:00 AM - 12:00 AM", "Warm regards, DNA", location
+""",
+
+    "yellowstripedance": """
+═══════════════════════════════════════════════════════════════
+STUDIO: YELLOWSTRIPE DANCE CO. / YSDC DANCEVERSE (WIX EVENTS — DELHI NCR)
+═══════════════════════════════════════════════════════════════
+
+WHERE TO LOOK:
+1. "Tickets" section → PRIMARY SOURCE for song names, sessions, and prices
+2. Event title & description → Artist name, date(s), and session times
+3. Location is Saket, New Delhi (Delhi NCR)
+
+WHAT TO EXTRACT:
+• Each ticket WITH A UNIQUE SONG NAME = ONE event_details object
+• Correlate ticket name with description for date and time
+• "Both", "Combo", "All Sessions", "Full Day" tickets are BUNDLES — do NOT create
+  separate event_details for combos; include combo price in each individual song's pricing_info
+• If registration is closed / "Tickets are no longer available" / past event → is_valid=false
+""",
+
+    "taranggstudio": """
+═══════════════════════════════════════════════════════════════
+STUDIO: TARANG STUDIO (WIX EVENTS — MUMBAI)
+═══════════════════════════════════════════════════════════════
+
+WHERE TO LOOK:
+1. Event title, description, and "Tickets" section → PRIMARY SOURCE for song, artist, date, time, price
+2. Location is Bandra / Khar, Mumbai
+
+WHAT TO EXTRACT:
+• Only extract dance workshops/choreography sessions (set is_valid=false for non-dance retreats/wellness events or past/closed events)
+• Each unique song/session = ONE event_details object; combos/bundles go into pricing_info
 """
 }
 
@@ -1115,6 +1152,12 @@ def parse_arguments():
             "manifest",
             "rtribe",
             "goodmove",
+            "tangerine",
+            "tarang",
+            "ysdc",
+            "malang",
+            "tenftdown",
+            "peach",
         ],
         help="Specify the studio to populate workshops for",
     )
@@ -1194,6 +1237,28 @@ def main():
         ),
         RtribeStudio(),
         GoodMoveStudio(),
+        # Mumbai
+        TangerineStudio(),
+        WixSitemapStudio(
+            "https://www.taranggstudio.com/event-pages-sitemap.xml",
+            "taranggstudio",
+            "https://www.taranggstudio.com/event-details/",
+            city="mumbai",
+            recent_days=120,
+            max_links=15,
+        ),
+        # Delhi NCR
+        WixSitemapStudio(
+            "https://www.yellowstripedance.com/event-pages-sitemap.xml",
+            "yellowstripedance",
+            "https://www.yellowstripedance.com/event-details/",
+            city="delhi-ncr",
+            recent_days=30,
+            max_links=25,
+        ),
+        MalangStudio(),
+        TenFtDownStudio(),
+        PeachStudio(),
     ]
 
     # Filter studios based on command-line argument
@@ -1204,6 +1269,12 @@ def main():
         "manifest": "manifestbytmn",
         "rtribe": "beinrtribe",
         "goodmove": "goodmove_studios",
+        "tangerine": "tangerineartsstudio",
+        "tarang": "taranggstudio",
+        "ysdc": "yellowstripedance",
+        "malang": "malangdancecompany",
+        "tenftdown": "10ftdown.studios",
+        "peach": "peachdancestudio",
         "all": "all",
     }
     studios = (
