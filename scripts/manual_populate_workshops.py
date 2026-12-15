@@ -7,7 +7,7 @@ import os
 import logging
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from utils.utils import DatabaseManager
+from utils.utils import DatabaseManager, generate_uuid
 
 # Valid studio IDs for manual workshop population
 VALID_MANUAL_STUDIOS = ["theroyaldancespace", "manifestbytmn", "beinrtribe", "goodmove_studios"]
@@ -74,22 +74,28 @@ def manual_populate_workshops(studio_id: str, workshop_details: List[ManualWorks
             "is_archived": workshop.is_archived,
         }
         workshop_updates.append(doc)
-    if remove_existing_workshops:
-        delete_result = mongo_client["discovery"][
-            "workshops_v2"
-        ].delete_many({"studio_id": studio_id})
+    collection = mongo_client["discovery"]["workshops_v2"]
+    # Insert the new set first (tagged with this run's id), then delete the older documents,
+    # so a crash in between never leaves the studio empty.
+    run_id = generate_uuid()
+    for doc in workshop_updates:
+        doc["refresh_run_id"] = run_id
+    if workshop_updates:
+        try:
+            insert_result = collection.insert_many(workshop_updates)
+        except Exception:
+            collection.delete_many({"studio_id": studio_id, "refresh_run_id": run_id})
+            raise
         print(
-            f"\nDeleted {delete_result.deleted_count} existing workshops for {studio_id}"
+            f"Inserted {len(insert_result.inserted_ids)} new workshops for {studio_id}"
         )
-    if not workshop_updates:  # insert_many([]) raises TypeError
+    else:
         print(f"No manual workshops to insert for {studio_id}")
-        return
-    insert_result = mongo_client["discovery"][
-        "workshops_v2"
-    ].insert_many(workshop_updates)
-    print(
-        f"Inserted {len(insert_result.inserted_ids)} new workshops for {studio_id}"
-    )
+    if remove_existing_workshops:
+        delete_result = collection.delete_many({"studio_id": studio_id, "refresh_run_id": {"$ne": run_id}})
+        print(
+            f"Deleted {delete_result.deleted_count} existing workshops for {studio_id}"
+        )
 
 def main():
 

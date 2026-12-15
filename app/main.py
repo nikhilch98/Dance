@@ -1,6 +1,8 @@
 """Main FastAPI application for the Nachna Dance Workshop API."""
 
 import asyncio
+import fcntl
+import os
 import uvicorn
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -44,6 +46,71 @@ AppLogger.initialize(log_level=settings.log_level.upper(), app_env=settings.app_
 logger = get_logger(__name__)
 
 
+# Background jobs (QR generation, cashback rewards, order expiry, push-notification watcher and
+# reminders) must run in exactly one uvicorn worker: with WORKERS=2 every job ran twice and raced
+# (double cashback, duplicate pushes, QR codes overwritten). The worker holding an exclusive flock
+# on this file runs them; the OS releases the lock when that process exits (e.g. recycled after
+# limit_max_requests), and another worker takes over within BACKGROUND_LOCK_RETRY_SECONDS.
+BACKGROUND_JOBS_LOCK_PATH = os.environ.get("NACHNA_BACKGROUND_LOCK", "/tmp/nachna-background-jobs.lock")
+BACKGROUND_LOCK_RETRY_SECONDS = 30
+_background_lock_fd = None  # kept open for the life of the process
+_background_tasks: set = set()  # strong references so the tasks aren't garbage-collected
+
+
+def _try_acquire_background_lock() -> bool:
+    global _background_lock_fd
+    fd = os.open(BACKGROUND_JOBS_LOCK_PATH, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        return False
+    _background_lock_fd = fd
+    return True
+
+
+def _keep(task):
+    if task is not None:
+        _background_tasks.add(task)
+        task.add_done_callback(_background_tasks.discard)
+    return task
+
+
+def _start_background_jobs():
+    # Workshop notification watcher + 24h reminder scheduler (threads)
+    notification_service.start_workshop_notification_watcher()
+    logger.info("✅ Workshop notification watcher started")
+
+    if _keep(schedule_qr_generation_task()):
+        logger.info("✅ Background QR code generation service started")
+    else:
+        logger.warning("⚠️ Failed to start background QR code generation service")
+
+    try:
+        rewards_service = BackgroundRewardsService()
+        _keep(asyncio.create_task(rewards_service.start_rewards_generation_service()))
+        logger.info("✅ Background rewards generation service started")
+    except Exception as e:
+        logger.warning(f"⚠️ Failed to start background rewards service: {e}")
+
+    if _keep(schedule_order_expiry_task()):
+        logger.info("✅ Background order expiry service started")
+    else:
+        logger.warning("⚠️ Failed to start background order expiry service")
+
+
+async def _run_background_jobs_when_leader():
+    while True:
+        try:
+            if _try_acquire_background_lock():
+                logger.info(f"✅ Worker {os.getpid()} holds the background-jobs lock and runs the background jobs")
+                _start_background_jobs()
+                return
+        except Exception as e:
+            logger.error(f"❌ Background-jobs leader election failed: {e}")
+        await asyncio.sleep(BACKGROUND_LOCK_RETRY_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Handle application startup and shutdown events."""
@@ -68,31 +135,8 @@ async def lifespan(app: FastAPI):
         start_cache_invalidation_watcher()
         logger.info("✅ Cache invalidation watcher started")
 
-        # Start the workshop notification watcher
-        notification_service.start_workshop_notification_watcher()
-        logger.info("✅ Workshop notification watcher started")
-
-        # Start the background QR code generation service
-        qr_task = schedule_qr_generation_task()
-        if qr_task:
-            logger.info("✅ Background QR code generation service started")
-        else:
-            logger.warning("⚠️ Failed to start background QR code generation service")
-
-        # Start the background rewards generation service
-        try:
-            rewards_service = BackgroundRewardsService()
-            asyncio.create_task(rewards_service.start_rewards_generation_service())
-            logger.info("✅ Background rewards generation service started")
-        except Exception as e:
-            logger.warning(f"⚠️ Failed to start background rewards service: {e}")
-
-        # Start the background order expiry service
-        expiry_task = schedule_order_expiry_task()
-        if expiry_task:
-            logger.info("✅ Background order expiry service started")
-        else:
-            logger.warning("⚠️ Failed to start background order expiry service")
+        # Background jobs run in one worker only (see _run_background_jobs_when_leader)
+        _keep(asyncio.create_task(_run_background_jobs_when_leader()))
 
         logger.info(f"🎉 Application startup complete (env={settings.app_env})")
 

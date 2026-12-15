@@ -1,5 +1,6 @@
 """Order database operations."""
 
+import logging
 import secrets
 from datetime import datetime, timedelta
 from typing import List, Optional, Dict, Any
@@ -13,6 +14,8 @@ from app.models.orders import (
     WebhookLog,
     WorkshopDetails
 )
+
+logger = logging.getLogger(__name__)
 
 
 class OrderOperations:
@@ -418,7 +421,9 @@ class OrderOperations:
             additional_data: Additional data to update
             
         Returns:
-            Success status
+            Success status. False if the order doesn't exist, or if it is already PAID and the new
+            status isn't PAID: a paid order is never moved to another status (late or replayed
+            failure/expiry/cancel events, or another worker racing, must not undo a payment).
         """
         client = get_mongo_client()
         
@@ -430,10 +435,12 @@ class OrderOperations:
         if additional_data:
             update_data.update(additional_data)
         
-        result = client["dance_app"]["orders"].update_one(
-            {"order_id": order_id},
-            {"$set": update_data}
-        )
+        query: Dict[str, Any] = {"order_id": order_id}
+        if status != OrderStatusEnum.PAID:
+            query["status"] = {"$ne": OrderStatusEnum.PAID.value}
+        result = client["dance_app"]["orders"].update_one(query, {"$set": update_data})
+        if result.matched_count == 0 and status != OrderStatusEnum.PAID:
+            logger.info(f"Not changing order {order_id} to {status.value}: order missing or already paid")
         return result.modified_count > 0
     
     @staticmethod
@@ -488,6 +495,26 @@ class OrderOperations:
         return client["dance_app"]["orders"].count_documents(query)
     
     @staticmethod
+    def record_qr_failure(order_id: str, max_attempts: int = 10) -> None:
+        """Back off QR generation for an order that failed (2, 4, 8... minutes, capped at 6h);
+        give up after max_attempts so it stops being retried."""
+        from pymongo import ReturnDocument
+
+        collection = get_mongo_client()["dance_app"]["orders"]
+        doc = collection.find_one_and_update(
+            {"order_id": order_id}, {"$inc": {"qr_attempts": 1}},
+            projection={"qr_attempts": 1}, return_document=ReturnDocument.AFTER,
+        )
+        if not doc:
+            return
+        attempts = doc.get("qr_attempts", 1)
+        update = {"qr_next_attempt_at": datetime.utcnow() + timedelta(minutes=min(2 ** attempts, 360))}
+        if attempts >= max_attempts:
+            update["qr_failed_permanently"] = True
+            logger.error(f"QR generation for paid order {order_id} failed {attempts} times; giving up (needs manual fix)")
+        collection.update_one({"order_id": order_id}, {"$set": update})
+
+    @staticmethod
     def get_paid_orders_without_qr(limit: int = 50) -> List[Dict[str, Any]]:
         """Get paid orders that don't have QR codes generated.
         
@@ -498,6 +525,7 @@ class OrderOperations:
             List of order documents without QR codes
         """
         client = get_mongo_client()
+        now = datetime.utcnow()
         
         pipeline = [
             {
@@ -506,7 +534,14 @@ class OrderOperations:
                     "$or": [
                         {"qr_codes_data": {"$exists": False}},
                         {"qr_codes_data": None}
-                    ]
+                    ],
+                    # Skip orders that keep failing (backoff / given up), so they can't fill every
+                    # batch and block QR generation for newer orders
+                    "qr_failed_permanently": {"$ne": True},
+                    "$and": [{"$or": [
+                        {"qr_next_attempt_at": {"$exists": False}},
+                        {"qr_next_attempt_at": {"$lte": now}},
+                    ]}],
                 }
             },
             {

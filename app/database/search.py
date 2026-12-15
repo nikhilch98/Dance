@@ -92,12 +92,15 @@ class SearchOperations:
             ]
         }).limit(limit)
         
+        from app.database.images import prefer_stored_image_url, stored_image_ids
+
+        stored = stored_image_ids("artist")
         results = []
         for artist in artists_cursor:
             results.append(SearchArtistResult(
                 id=artist["artist_id"],
                 name=artist["artist_name"],
-                image_url=artist.get("image_url"),
+                image_url=prefer_stored_image_url("artist", artist["artist_id"], artist.get("image_url"), stored),
                 instagram_link=artist["instagram_link"]
             ))
         

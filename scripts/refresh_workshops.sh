@@ -10,14 +10,43 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 # Change to project root directory
 cd "$PROJECT_ROOT"
 
+# Only one refresh at a time: two overlapping runs would both rewrite the same studios.
+if command -v flock >/dev/null 2>&1; then
+    exec 9>/tmp/nachna-refresh.lock
+    if ! flock -n 9; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Another workshop refresh is already running; skipping this run"
+        exit 0
+    fi
+fi
+
 # Create log file with timestamp
 LOG_FILE="$PROJECT_ROOT/logs/workshop_refresh_$(date +%Y%m%d_%H%M%S).log"
 mkdir -p "$PROJECT_ROOT/logs"
 
-# Load environment variables if .env file exists
+# Load environment variables if .env file exists. KEY=VALUE lines are exported literally,
+# without shell evaluation (sourcing the file would break on values with &, $ or spaces,
+# e.g. MongoDB URIs). Variables already set (e.g. by systemd's EnvironmentFile) win.
 if [ -f "$PROJECT_ROOT/.env" ]; then
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Loading environment variables from .env file" | tee -a "$LOG_FILE"
-    export $(grep -v '^#' "$PROJECT_ROOT/.env" | xargs)
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        case "$line" in ''|'#'*) continue ;; esac
+        line="${line#export }"
+        key="${line%%=*}"
+        value="${line#*=}"
+        [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        if [[ "$value" =~ ^\"(.*)\"$ ]] || [[ "$value" =~ ^\'(.*)\'$ ]]; then
+            value="${BASH_REMATCH[1]}"
+        fi
+        [ -z "${!key+x}" ] && export "$key=$value"
+    done < "$PROJECT_ROOT/.env"
+fi
+
+# Bound each studio's run so a hung scrape or AI call can't block future refreshes
+if command -v timeout >/dev/null 2>&1; then
+    TIMEOUT_CMD="timeout 45m"
+else
+    TIMEOUT_CMD=""
 fi
 
 # Workshop extraction runs through Claude Code (signed in with the Claude account on this machine)
@@ -71,7 +100,7 @@ log_message "Using Python interpreter: $PYTHON_CMD"
 
 # Run workshop population scripts sequentially
 # Run each command directly so output is visible in the console (and still logged)
-$PYTHON_CMD scripts/populate_workshops.py --env prod --studio manifest --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio manifest --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Manifest by TMN studio workshop population failed"
     ((ERROR_COUNT++))
@@ -79,7 +108,7 @@ else
     log_message "SUCCESS: Manifest by TMN studio workshop population completed"
 fi
 
-$PYTHON_CMD scripts/populate_workshops.py --env prod --studio vins --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio vins --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Vins studio workshop population failed"
     ((ERROR_COUNT++))
@@ -87,7 +116,7 @@ else
     log_message "SUCCESS: Vins studio workshop population completed"
 fi
 
-$PYTHON_CMD scripts/populate_workshops.py --env prod --studio dna --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio dna --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: DNA studio workshop population failed"
     ((ERROR_COUNT++))
@@ -95,7 +124,7 @@ else
     log_message "SUCCESS: DNA studio workshop population completed"
 fi
 
-$PYTHON_CMD scripts/populate_workshops.py --env prod --studio danceinn --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio danceinn --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Dance Inn studio workshop population failed"
     ((ERROR_COUNT++))
@@ -103,7 +132,7 @@ else
     log_message "SUCCESS: Dance Inn studio workshop population completed"
 fi
 
-$PYTHON_CMD scripts/manual_populate_workshops.py 2>&1 | tee -a "$LOG_FILE"
+$TIMEOUT_CMD $PYTHON_CMD scripts/manual_populate_workshops.py 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Manual workshop population failed"
     ((ERROR_COUNT++))

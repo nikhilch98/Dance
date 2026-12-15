@@ -101,6 +101,18 @@ class BackgroundOrderExpiryService:
                         skipped_orders.append(order_id)
                         continue
 
+                    # The customer may have paid and closed the app before being redirected back, so
+                    # the payment callback never arrived. Ask Razorpay before expiring the order.
+                    gateway_result = await asyncio.to_thread(self._reconcile_with_gateway, current_order)
+                    if gateway_result == "paid":
+                        processed_count += 1
+                        processed_orders.append(order_id)
+                        continue
+                    if gateway_result == "unknown":
+                        skipped_count += 1  # retry on the next run
+                        skipped_orders.append(order_id)
+                        continue
+
                     # Mark order as expired
                     success = OrderOperations.update_order_status(
                         order_id,
@@ -156,6 +168,47 @@ class BackgroundOrderExpiryService:
         finally:
             self.processing = False
             self._lock.release()
+
+    def _reconcile_with_gateway(self, order: Dict[str, Any]) -> str:
+        """Check the order's Razorpay payment link before expiring it.
+
+        Returns "paid" (the order was marked PAID from Razorpay's own record), "not_paid" (safe to
+        expire) or "unknown" (Razorpay unreachable; retry later, but give up after 24 hours).
+        """
+        order_id = order["order_id"]
+        link_id = order.get("payment_link_id")
+        if not link_id:
+            return "not_paid"
+        try:
+            from app.services.razorpay_service import get_razorpay_service
+
+            link = get_razorpay_service().client.payment_link.fetch(link_id)
+        except ValueError:  # Razorpay not configured: no payment can have happened
+            return "not_paid"
+        except Exception as e:
+            import razorpay
+
+            if isinstance(e, razorpay.errors.BadRequestError):  # unknown link
+                return "not_paid"
+            expires_at = order.get("expires_at")
+            if isinstance(expires_at, datetime) and expires_at < datetime.utcnow() - timedelta(hours=24):
+                logger.error(f"Order {order_id}: Razorpay unreachable for 24h after expiry ({e}); expiring without check")
+                return "not_paid"
+            logger.warning(f"Order {order_id}: could not check payment link {link_id} with Razorpay: {e}")
+            return "unknown"
+
+        if (link.get("status") == "paid" and link.get("reference_id") == order_id
+                and (link.get("amount_paid") or 0) >= (link.get("amount") or 0)):
+            payments = [p for p in (link.get("payments") or []) if isinstance(p, dict)]
+            captured = [p for p in payments if p.get("status") == "captured"] or payments
+            payment_id = captured[-1].get("payment_id") if captured else None
+            from app.services.payment_status import apply_payment_result
+
+            apply_payment_result(order, OrderStatusEnum.PAID, razorpay_payment_id=payment_id,
+                                 gateway_status="paid", source="expiry_reconciliation")
+            logger.warning(f"Order {order_id} was paid on Razorpay but the callback never arrived; marked PAID")
+            return "paid"
+        return "not_paid"
 
     def _get_expired_orders(self, limit: int = 50) -> List[Dict[str, Any]]:
         """Get orders with expired payment links.

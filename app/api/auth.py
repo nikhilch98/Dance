@@ -171,7 +171,11 @@ async def verify_otp_and_login(otp_request: VerifyOTPRequest, request: Request):
                 )
         else:
             # Verify OTP using Twilio for real users
-            result = get_twilio_service().verify_otp(otp_request.mobile_number, otp_request.otp)
+            # Blocking HTTP call to Twilio: run it off the event loop (as send_otp already does)
+            loop = asyncio.get_running_loop()
+            result = await loop.run_in_executor(
+                None, lambda: get_twilio_service().verify_otp(otp_request.mobile_number, otp_request.otp)
+            )
 
             if not result["success"]:
                 AuditService.log_login_attempt(

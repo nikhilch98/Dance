@@ -18,6 +18,27 @@ from utils.utils import get_mongo_client
 
 settings = get_settings()
 
+# APNs reasons meaning the device token itself is permanently invalid for this app
+INVALID_TOKEN_REASONS = {"BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"}
+
+
+class APNsResult:
+    """Outcome of one APNs send. Truthy when delivered, so `if success:` callers keep working."""
+
+    def __init__(self, ok: bool, status_code: Optional[int] = None, reason: Optional[str] = None):
+        self.ok = ok
+        self.status_code = status_code
+        self.reason = reason
+
+    def __bool__(self) -> bool:
+        return self.ok
+
+    @property
+    def token_invalid(self) -> bool:
+        """Only these mean the token should be deactivated; timeouts, 5xx, 429 or auth/JWT
+        problems are transient or server-side and must not wipe users' tokens."""
+        return self.status_code == 410 or (self.status_code == 400 and self.reason in INVALID_TOKEN_REASONS)
+
 
 class APNsService:
     """Apple Push Notification service integration with proper JWT authentication."""
@@ -80,7 +101,7 @@ class APNsService:
         """Send push notification via APNs."""
         if not self._private_key:
             print("❌ APNs private key not available")
-            return False
+            return APNsResult(False, reason="no_private_key")
             
         payload = {
             "aps": {
@@ -101,7 +122,7 @@ class APNsService:
             jwt_token = self._generate_jwt_token()
         except Exception as e:
             print(f"❌ Failed to generate JWT token: {str(e)}")
-            return False
+            return APNsResult(False, reason="jwt_error")
         
         headers = {
             "authorization": f"bearer {jwt_token}",
@@ -126,25 +147,24 @@ class APNsService:
                 
                 if response.status_code == 200:
                     print(f"✅ APNs notification sent successfully to {device_token[:10]}...")
-                    return True
+                    return APNsResult(True, 200)
                 else:
                     print(f"❌ APNs error: {response.status_code} - {response.text}")
-                    # Log the response for debugging
+                    reason = None
                     try:
-                        error_data = response.json()
-                        print(f"   Error details: {error_data}")
-                    except:
+                        reason = response.json().get("reason")
+                    except Exception:
                         pass
-                    return False
+                    return APNsResult(False, response.status_code, reason)
                     
         except httpx.TimeoutException:
             print("❌ APNs request timeout")
-            return False
+            return APNsResult(False, reason="timeout")
         except Exception as e:
             print(f"❌ APNs exception: {str(e)}")
             import traceback
             traceback.print_exc()
-            return False
+            return APNsResult(False, reason="exception")
 
 
 class NotificationService:
@@ -158,6 +178,24 @@ class NotificationService:
         import threading
         
         def workshop_notification_watcher():
+            # Reconnect forever: a single Atlas failover or network blip used to end this thread
+            # for the life of the process. Resume from the last seen event when possible.
+            state = {"resume_token": None, "connected": False}
+            backoff = 1
+            while True:
+                state["connected"] = False
+                try:
+                    watch_workshop_changes(state)
+                except Exception as e:
+                    if state["connected"]:
+                        backoff = 1  # it was working; reconnect quickly
+                    print(f"Workshop notification watcher error (reconnecting in {backoff}s): {e}")
+                    if "resume" in str(e).lower() or "ChangeStreamHistoryLost" in type(e).__name__:
+                        state["resume_token"] = None  # history gone: start fresh
+                    time_module.sleep(backoff)
+                    backoff = min(backoff * 2, 60)
+
+        def watch_workshop_changes(state):
             client = get_mongo_client()
             db = client["discovery"]
             workshops_collection = db["workshops_v2"]
@@ -171,55 +209,52 @@ class NotificationService:
                 }
             ]
             
-            try:
-                with workshops_collection.watch(pipeline=pipeline, full_document="updateLookup") as stream:
-                    for change in stream:
-                        try:
-                            operation_type = change['operationType']
-                            print(f"Workshop change detected: {operation_type}")
+            with workshops_collection.watch(pipeline=pipeline, full_document="updateLookup",
+                                            resume_after=state["resume_token"]) as stream:
+                state["connected"] = True
+                for change in stream:
+                    state["resume_token"] = stream.resume_token
+                    try:
+                        operation_type = change['operationType']
+                        print(f"Workshop change detected: {operation_type}")
                             
-                            # Get the full document
-                            workshop = change.get('fullDocument')
-                            if not workshop:
-                                continue
+                        # Get the full document
+                        workshop = change.get('fullDocument')
+                        if not workshop:
+                            continue
                             
-                            workshop_uuid = workshop.get('uuid')
-                            if not workshop_uuid:
-                                print(f"Workshop UUID not found, skipping")
-                                continue
+                        workshop_uuid = workshop.get('uuid')
+                        if not workshop_uuid:
+                            print(f"Workshop UUID not found, skipping")
+                            continue
                             
-                            # Extract artist IDs from the workshop
-                            artist_ids = workshop.get('artist_id_list', [])
-                            if not artist_ids:
-                                print(f"No artist IDs found in workshop {workshop_uuid}")
-                                continue
+                        # Extract artist IDs from the workshop
+                        artist_ids = workshop.get('artist_id_list', [])
+                        if not artist_ids:
+                            print(f"No artist IDs found in workshop {workshop_uuid}")
+                            continue
                             
-                            # Determine notification type based on operation and changes
-                            if operation_type == "insert":
-                                # New workshop - send new workshop notifications
+                        # Determine notification type based on operation and changes
+                        if operation_type == "insert":
+                            # New workshop - send new workshop notifications
+                            for artist_id in artist_ids:
+                                if artist_id and artist_id not in [None, "", "TBA", "tba", "N/A", "n/a"]:
+                                    asyncio.run(self.send_workshop_notifications(artist_id, workshop, "new_workshop"))
+                            
+                        elif operation_type in ["update", "replace"]:
+                            # Check if this is a significant change
+                            has_changed, change_type = NotificationOperations.has_workshop_changed_significantly(workshop_uuid)
+                                
+                            if has_changed and change_type:
+                                # Send update notifications
                                 for artist_id in artist_ids:
                                     if artist_id and artist_id not in [None, "", "TBA", "tba", "N/A", "n/a"]:
-                                        asyncio.run(self.send_workshop_notifications(artist_id, workshop, "new_workshop"))
+                                        asyncio.run(self.send_workshop_notifications(artist_id, workshop, change_type))
                             
-                            elif operation_type in ["update", "replace"]:
-                                # Check if this is a significant change
-                                has_changed, change_type = NotificationOperations.has_workshop_changed_significantly(workshop_uuid)
-                                
-                                if has_changed and change_type:
-                                    # Send update notifications
-                                    for artist_id in artist_ids:
-                                        if artist_id and artist_id not in [None, "", "TBA", "tba", "N/A", "n/a"]:
-                                            asyncio.run(self.send_workshop_notifications(artist_id, workshop, change_type))
-                            
-                        except Exception as e:
-                            print(f"Error processing workshop change: {e}")
-                            import traceback
-                            traceback.print_exc()
-                            
-            except Exception as e:
-                print(f"Workshop notification watcher error: {e}")
-                import traceback
-                traceback.print_exc()
+                    except Exception as e:
+                        print(f"Error processing workshop change: {e}")
+                        import traceback
+                        traceback.print_exc()
         
         def reminder_notification_scheduler():
             """Periodically check for workshops that need 24-hour reminders."""
@@ -305,12 +340,12 @@ class NotificationService:
                 print(f"No users with notifications enabled found for artist {artist_id}")
                 return
             
-            # Log recent notification statistics for this artist
-            recent_stats = NotificationOperations.get_recent_notification_stats(artist_id, days=7)
-            print(f"📊 Recent notification stats for artist {artist_id}:")
-            print(f"   - Total notifications in last 7 days: {recent_stats['total_notifications']}")
-            print(f"   - Unique users notified: {recent_stats['unique_users_notified']}")
-            print(f"   - Notification types: {recent_stats['notification_types']}")
+            # Log recent notification statistics for this artist. (This used to call
+            # get_recent_notification_stats(artist_id, days=7), which raised TypeError and was
+            # swallowed below, so no workshop push was ever sent.)
+            recent_stats = NotificationOperations.get_recent_artist_notification_stats(artist_id, days=7)
+            print(f"📊 Notifications sent for artist {artist_id} in the last 7 days: "
+                  f"{recent_stats.get('notifications_sent', 0)}")
             
             # Filter out users who have already received this specific notification
             users_to_notify = []
@@ -408,10 +443,11 @@ class NotificationService:
                                     artist_id=artist_id,
                                     notification_type=notification_type,
                                     title=title,
-                                    body=body
+                                    body=body,
+                                    workshop=workshop_data,
                                 )
-                            else:
-                                # Mark token as inactive if send failed
+                            elif getattr(success, "token_invalid", False):
+                                # APNs says this token is gone (410 / BadDeviceToken / Unregistered)
                                 PushNotificationOperations.deactivate_device_token(device_token)
                                 print(f"Deactivated invalid device token: {device_token[:10]}...")
                         except Exception as e:

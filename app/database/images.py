@@ -10,6 +10,24 @@ import requests
 from fastapi import HTTPException
 
 
+# Stored copies never expire, unlike Instagram's signed CDN links (which last only days), so API
+# responses point at them whenever one exists. Clients load these directly or via /api/proxy-image/.
+STORED_IMAGE_URL_BASE = "https://nachna.com/api/image"
+
+
+def stored_image_ids(image_type: str) -> set:
+    """entity_ids that have a stored image of this type ("artist" / "studio")."""
+    try:
+        return {d["entity_id"] for d in ImageDatabase.get_collection().find({"type": image_type}, {"entity_id": 1, "_id": 0})}
+    except Exception:
+        return set()
+
+
+def prefer_stored_image_url(image_type: str, entity_id: str, raw_url: Optional[str], stored_ids: set) -> Optional[str]:
+    """The stored-image URL if we have a copy, else the original (Instagram) URL."""
+    return f"{STORED_IMAGE_URL_BASE}/{image_type}/{entity_id}" if entity_id in stored_ids else raw_url
+
+
 class ImageDatabase:
     """Database operations for centralized image storage."""
     

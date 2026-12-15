@@ -1,6 +1,7 @@
 """Workshop database operations."""
 
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import re
 from typing import List, Optional, Dict, Any
 from collections import defaultdict
@@ -69,6 +70,16 @@ def format_workshop_data(workshop: dict) -> List[EventDetails]:
     return event_details
 
 
+def _prefer_stored_artist_images(artists: list) -> None:
+    """For API responses: point artist image_url at our stored copy when one exists.
+    (Not used by get_artists, whose raw Instagram URLs feed the image refresh/migration.)"""
+    from app.database.images import prefer_stored_image_url, stored_image_ids
+
+    stored = stored_image_ids("artist")
+    for artist in artists:
+        artist["image_url"] = prefer_stored_image_url("artist", artist.get("artist_id"), artist.get("image_url"), stored)
+
+
 class DatabaseOperations:
     """Database operations for the application."""
 
@@ -118,8 +129,9 @@ class DatabaseOperations:
         studios = list(client["discovery"]["studios"].find({}))
         studios_map = {studio["studio_id"]: studio["studio_name"] for studio in studios}
         
-        # Build a mapping from artist_id to artist image_url
+        # Build a mapping from artist_id to artist image_url (stored copy when we have one)
         artists = list(client["discovery"]["artists_v2"].find({}))
+        _prefer_stored_artist_images(artists)
         artists_map = {artist["artist_id"]: artist for artist in artists}
 
         def format_artist_name(artist_id_list, extracted_artist_name) -> str:
@@ -141,7 +153,7 @@ class DatabaseOperations:
             payment_link=workshop.payment_link,
             payment_link_type=workshop.payment_link_type,
             studio_id=workshop.studio_id,
-            studio_name=studios_map[workshop.studio_id],
+            studio_name=studios_map.get(workshop.studio_id, workshop.studio_id),
             updated_at=workshop.updated_at,
             by=format_artist_name(workshop.artist_id_list, workshop.artist_name),
             song=workshop.song,
@@ -269,15 +281,18 @@ class DatabaseOperations:
         studios = list(client["discovery"]["studios"].find({}))
         studios_map = {studio["studio_id"]: studio["studio_name"] for studio in studios}
         
-        # Build a mapping from artist_id to artist image_url
+        # Build a mapping from artist_id to artist image_url (stored copy when we have one)
         artists = list(client["discovery"]["artists_v2"].find({}))
+        _prefer_stored_artist_images(artists)
         artists_map = {artist["artist_id"]: artist for artist in artists}
 
         temp_this_week: List[EventDetails] = []
         temp_post_this_week: List[EventDetails] = []
 
         # Calculate current week boundaries (Monday to Sunday)
-        today = datetime.now().date()
+        # Workshops are in India: bucket by IST, not the server's UTC date (between 00:00 and
+        # 05:30 IST on Mondays the previous week was still treated as "this week").
+        today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
         start_of_week = today - timedelta(days=today.weekday())
         end_of_week = start_of_week + timedelta(days=6)
         if studio_id:
@@ -352,7 +367,7 @@ class DatabaseOperations:
                         payment_link=x.payment_link,
                         payment_link_type=x.payment_link_type,
                         studio_id=x.studio_id,
-                        studio_name=studios_map[x.studio_id],
+                        studio_name=studios_map.get(x.studio_id, x.studio_id),
                         updated_at=x.updated_at,
                         by=format_artist_name(x.artist_id_list, x.artist_name),
                         song=x.song,
@@ -377,7 +392,7 @@ class DatabaseOperations:
                         payment_link=x.payment_link,
                         payment_link_type=x.payment_link_type,
                         studio_id=x.studio_id,
-                        studio_name=studios_map[x.studio_id],
+                        studio_name=studios_map.get(x.studio_id, x.studio_id),
                         updated_at=x.updated_at,
                         by=format_artist_name(x.artist_id_list, x.artist_name),
                         song=x.song,

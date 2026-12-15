@@ -2,6 +2,7 @@
 
 from typing import Optional, Dict, Any
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 import uuid
 import json
@@ -133,7 +134,10 @@ async def mcp_jsonrpc_endpoint(request: Request):
                 "content": [
                     {
                         "type": "text",
-                        "text": json.dumps(call_result.output.model_dump_json(), indent=2) if call_result.output else "No output"
+                        # jsonable_encoder handles models, lists and dicts (several tools return plain
+                        # lists, which have no model_dump_json); dumping model_dump_json() also
+                        # double-encoded the result into a quoted string
+                        "text": json.dumps(jsonable_encoder(call_result.output), indent=2) if call_result.output is not None else "No output"
                     }
                 ]
             }

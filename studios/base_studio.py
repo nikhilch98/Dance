@@ -17,6 +17,14 @@ from tqdm import tqdm
 from utils.utils import fetch_url, extract_links
 
 
+class ScrapeError(Exception):
+    """Raised when a studio's listing couldn't be scraped (fetch or parse failure).
+
+    Distinct from an empty result, so callers keep the existing data instead of
+    treating a broken scrape as "this studio has no workshops".
+    """
+
+
 @dataclass
 class StudioConfig:
     """Configuration for a dance studio website crawler.
@@ -183,4 +191,4 @@ class BaseStudio(ABC):
 
         except Exception as e:
             print(f"Error scraping links for {self.config.studio_id}: {str(e)}")
-            return []
+            raise ScrapeError(f"{self.config.studio_id}: {e}") from e

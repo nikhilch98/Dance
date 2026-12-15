@@ -419,7 +419,7 @@ async def get_video_status(
 
 
 @router.post("/process", response_model=ProcessingResultResponse)
-async def trigger_video_processing(
+def trigger_video_processing(  # sync: runs in the threadpool (yt-dlp/ffmpeg take minutes)
     batch_size: int = Query(default=10, ge=1, le=50),
     include_retries: bool = Query(default=False),
     user_id: str = Depends(verify_admin_user)

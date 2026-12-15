@@ -24,7 +24,9 @@ from app.models.orders import (
     RazorpayWebhookRequest,
     WebhookResponse,
 )
-from app.services.auth import verify_token
+from app.config.settings import get_settings
+from app.database.rewards import RewardOperations
+from app.services.auth import verify_token, verify_admin_user
 from app.services.razorpay_service import get_razorpay_service
 from app.services.background_qr_service import get_background_qr_service, run_qr_generation_batch
 from app.services.background_rewards_service import BackgroundRewardsService
@@ -93,10 +95,16 @@ def parse_tiered_pricing(pricing_info: str, workshop_uuid: str, user_id: str = N
                 price_match = line.split('₹')[1].split('/')[0].strip()
                 price = int(price_match)
 
+                # "Early Bird (Till 18th Sept)": skip the option once its deadline has passed;
+                # without a parsable deadline it stays a normal (non-early-bird) option.
+                deadline_passed = early_bird_deadline_passed(line, current_time)
+                if deadline_passed:
+                    continue
+
                 # Store pricing option
                 pricing_option = {
                     'price_paise': price * 100,
-                    'is_early_bird': 'Early Bird' in line and '18th Sept' in line and current_time.day <= 18 and current_time.month == 9,
+                    'is_early_bird': deadline_passed is False,
                     'tier_info': "Early Bird Pricing" if ('Early Bird' in line and '18th Sept' in line and current_time.day <= 18 and current_time.month == 9) else "Standard Pricing",
                     'line': line
                 }
@@ -333,17 +341,40 @@ def is_early_bird_tier(tier_type: str, condition: str) -> bool:
     return tier_type in ['DATE_TILL', 'QUANTITY_FIRST', 'FIRST', 'TIME_BEFORE']
 
 
+_MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
+
+
+def early_bird_deadline_passed(line: str, now: datetime) -> Optional[bool]:
+    """For "Early Bird (Till 18th Sept): ₹799/-": True if the deadline has passed, False if it
+    hasn't, None if the line has no parsable "Till <day> <month>" deadline."""
+    import re
+
+    m = re.search(r"till\s+(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})", line, re.IGNORECASE)
+    month = _MONTHS.get(m.group(2)[:3].lower()) if m else None
+    if not m or not month:
+        return None
+    try:
+        deadline = datetime(now.year, month, int(m.group(1))).date()
+    except ValueError:
+        return None
+    # No year on the page: a deadline more than ~6 months in the past means next year's date.
+    if (now.date() - deadline).days > 183:
+        deadline = deadline.replace(year=deadline.year + 1)
+    return now.date() > deadline
+
+
 def get_completed_orders_count(workshop_uuid: str) -> int:
     """Get count of completed orders for a workshop."""
     try:
         from utils.utils import get_mongo_client
 
         client = get_mongo_client()
-        db = client["orders"]["orders"]
+        db = client["dance_app"]["orders"]
 
-        # Count orders with status 'paid' for this workshop
+        # Count paid orders that include this workshop (individual or bundle orders)
         count = db.count_documents({
-            "workshop_uuid": workshop_uuid,
+            "workshop_uuids": workshop_uuid,
             "status": "paid"
         })
 
@@ -626,7 +657,6 @@ async def create_bundle_payment_link(
     try:
         from app.database.bundles import BundleOperations
         from app.database.workshops import DatabaseOperations
-        from app.database.rewards import RewardOperations
 
         # Get bundle details
         bundle = BundleOperations.get_bundle_with_workshop_details(bundle_id)
@@ -852,7 +882,10 @@ async def create_bundle_payment_link(
                     order_id=existing_bundle_order["order_id"],
                     payment_link_url=existing_bundle_order.get("payment_link_url", ""),
                     payment_link_id=existing_bundle_order.get("payment_link_id"),
-                    amount=existing_bundle_order.get("final_amount_paid", existing_bundle_order.get("amount", bundle_price * 100)),
+                    # Amounts in this response are paise; final_amount_paid is stored in rupees
+                    amount=(int(round(existing_bundle_order["final_amount_paid"] * 100))
+                            if existing_bundle_order.get("final_amount_paid") is not None
+                            else int(existing_bundle_order.get("amount", bundle_price * 100))),
                     currency=existing_bundle_order.get("currency", "INR"),
                     expires_at=existing_bundle_order.get("expires_at"),
                     workshop_details=primary_workshop_details,
@@ -880,8 +913,6 @@ async def create_bundle_payment_link(
             logger.info(f"Processing reward redemption for bundle {bundle_id}: ₹{discount_amount} discount")
 
             # Validate user has sufficient balance
-            from app.config.settings import get_settings
-
             settings = get_settings()
             discount_rupees = float(discount_amount)
             reward_balance = RewardOperations.get_user_balance(user_id)
@@ -934,8 +965,6 @@ async def create_bundle_payment_link(
         # Handle rewards redemption for bundle orders
         if rewards_redeemed_rupees > 0 and redemption_info is not None:
             try:
-                from app.database.rewards import RewardOperations
-
                 # For bundles, create a single pending redemption for the entire bundle
                 redemption_id = RewardOperations.create_pending_redemption(
                     user_id=user_id,
@@ -989,7 +1018,7 @@ async def create_bundle_payment_link(
         )
 
         # Update order with payment link details
-        expires_at = datetime.fromtimestamp(payment_link_data["expire_by"])
+        expires_at = datetime.utcfromtimestamp(payment_link_data["expire_by"])  # compared with utcnow()
 
         success = OrderOperations.update_order_payment_link(
             order_id=order_id,
@@ -1195,7 +1224,6 @@ async def create_payment_link(
             
             if request.discount_amount and request.discount_amount > 0:
                 # Perform validation similar to below to compute final amount safely
-                from app.database.rewards import RewardOperations
                 from app.config.settings import get_settings as _get_settings
                 _settings = _get_settings()
                 discount_rupees = float(request.discount_amount)
@@ -1342,7 +1370,10 @@ async def create_payment_link(
                         order_id=existing_order["order_id"],
                         payment_link_url=existing_order.get("payment_link_url", ""),
                         payment_link_id=existing_order.get("payment_link_id"),
-                        amount=existing_order.get("final_amount_paid", existing_order.get("amount", amount_paise)),
+                        # Amounts in this response are paise; final_amount_paid is stored in rupees
+                        amount=(int(round(existing_order["final_amount_paid"] * 100))
+                                if existing_order.get("final_amount_paid") is not None
+                                else int(existing_order.get("amount", amount_paise))),
                         currency=existing_order.get("currency", "INR"),
                         expires_at=existing_order.get("expires_at"),
                         workshop_details=workshop_details,
@@ -1361,9 +1392,6 @@ async def create_payment_link(
                 logger.info(f"Processing reward redemption: ₹{request.discount_amount} discount for user {user_id}")
 
                 # Validate and process redemption using rewards service
-                from app.database.rewards import RewardOperations
-                from app.config.settings import get_settings
-
                 settings = get_settings()
 
                 # Convert discount amount to rupees if needed (ensure it's in rupees)
@@ -1540,13 +1568,19 @@ async def create_payment_link(
                 logger.error(f"Failed to create Razorpay payment link for order {order_id}: {str(e)}")
                 # Clean up the order if payment link creation fails
                 OrderOperations.update_order_status(order_id, OrderStatusEnum.FAILED)
+                # ...and release any reward redemption reserved for it (previously left pending)
+                if rewards_redeemed_rupees > 0:
+                    try:
+                        RewardOperations.rollback_pending_redemption(order_id)
+                    except Exception as rollback_error:
+                        logger.error(f"Failed to roll back pending redemption for order {order_id}: {rollback_error}")
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail="Failed to create payment link"
                 )
             
             # 8. Update order with payment link details
-            expires_at = datetime.fromtimestamp(razorpay_response["expire_by"])
+            expires_at = datetime.utcfromtimestamp(razorpay_response["expire_by"])  # compared with utcnow()
             
             success = OrderOperations.update_order_payment_link(
                 order_id=order_id,
@@ -1588,10 +1622,9 @@ async def create_payment_link(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Internal server error"
             )
-    try:
-        return await internal_create_payment_link(request, user_id)
-    except:
-        return await internal_create_payment_link(request, user_id)
+    # No blanket retry: a second run would repeat side effects (orders, pending redemptions,
+    # Razorpay links, cancellations) and would also retry legitimate 4xx errors.
+    return await internal_create_payment_link(request, user_id)
 
 @router.get("/{order_id}/status")
 async def get_order_status(
@@ -1787,7 +1820,7 @@ async def get_user_orders(
             invalid_statuses = [s for s in status_list if s not in valid_statuses]
             if invalid_statuses:
                 raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
+                    status_code=400,  # the `status` query parameter shadows fastapi.status here
                     detail=f"Invalid status values: {invalid_statuses}. Valid values: {valid_statuses}"
                 )
             status_filter = status_list
@@ -1875,8 +1908,8 @@ async def get_user_orders(
                             workshop = WorkshopDB.get_workshop_by_uuid(workshop_uuid)
                             if workshop:
                                 workshop_details_map[workshop_uuid] = {
-                                    'song': workshop.get['song'],
-                                    'title': workshop.get('title') or workshop.get['song'],
+                                    'song': workshop.get('song'),
+                                    'title': workshop.get('title') or workshop.get('song'),
                                     'artist_names': workshop.get('artist_names'),
                                     'by': workshop.get('by'),
                                     'studio_name': workshop.get('studio_name'),
@@ -1945,7 +1978,7 @@ async def get_user_orders(
 
 @router.post("/qr-generation/trigger")
 async def trigger_qr_generation(
-    user_id: str = Depends(verify_token)
+    user_id: str = Depends(verify_admin_user)
 ):
     """Manually trigger QR code generation for paid orders.
     
@@ -2019,7 +2052,7 @@ async def get_qr_generation_status(
 
 @router.post("/rewards-generation/trigger")
 async def trigger_rewards_generation(
-    user_id: str = Depends(verify_token)
+    user_id: str = Depends(verify_admin_user)
 ):
     """Manually trigger rewards generation for paid orders.
     
@@ -2080,7 +2113,7 @@ async def get_rewards_generation_status(
 
 
 @router.post("/admin/trigger-qr-generation")
-async def trigger_qr_generation(user_id: str = Depends(verify_token)):
+async def trigger_qr_generation(user_id: str = Depends(verify_admin_user)):
     """Manually trigger QR code generation for testing purposes."""
     try:
         from ..services.background_qr_service import BackgroundQRService

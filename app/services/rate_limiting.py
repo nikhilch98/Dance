@@ -69,8 +69,9 @@ class RateLimitService:
             try:
                 return self._check_mongodb_rate_limit(key, max_requests, window_seconds, current_time)
             except Exception as e:
-                logger.warning(f"MongoDB rate limit check failed, using in-memory: {e}")
-                self._use_mongodb = False
+                # Fall back for this request only; a transient error must not switch the whole
+                # process to per-worker in-memory limits for good.
+                logger.warning(f"MongoDB rate limit check failed, using in-memory for this request: {e}")
 
         return self._check_memory_rate_limit(key, max_requests, window_seconds, current_time)
 
@@ -81,49 +82,45 @@ class RateLimitService:
         window_seconds: int,
         current_time: float
     ) -> Tuple[bool, int, int]:
-        """Check rate limit using MongoDB."""
+        """Check rate limit using MongoDB (shared by all workers).
+
+        One atomic find_one_and_update with a pipeline update: drop timestamps outside the window,
+        decide whether this request fits, and record it only if it does. (The old version did
+        find_one + update_one, so concurrent requests could all pass, and `if not collection`
+        raises on pymongo 4, which silently switched every worker to in-memory limits.)
+        """
+        from pymongo import ReturnDocument
+        from pymongo.errors import DuplicateKeyError
+
         collection = self._get_collection()
-        if not collection:
+        if collection is None:
             return self._check_memory_rate_limit(key, max_requests, window_seconds, current_time)
 
         window_start = current_time - window_seconds
         reset_time = int(current_time + window_seconds)
-
-        # Find or create rate limit document
-        doc = collection.find_one({"key": key})
-
-        if doc:
-            # Filter timestamps within current window
-            timestamps = [ts for ts in doc.get("timestamps", []) if ts > window_start]
-            request_count = len(timestamps)
-
-            if request_count >= max_requests:
-                # Rate limit exceeded
-                remaining = 0
-                return False, remaining, reset_time
-
-            # Add current request
-            timestamps.append(current_time)
-            collection.update_one(
-                {"key": key},
-                {
-                    "$set": {
-                        "timestamps": timestamps,
-                        "expires_at": datetime.utcnow() + timedelta(seconds=window_seconds * 2)
-                    }
-                }
-            )
-            remaining = max_requests - len(timestamps)
-        else:
-            # First request for this key
-            collection.insert_one({
-                "key": key,
-                "timestamps": [current_time],
-                "expires_at": datetime.utcnow() + timedelta(seconds=window_seconds * 2)
-            })
-            remaining = max_requests - 1
-
-        return True, remaining, reset_time
+        pipeline = [
+            {"$set": {"timestamps": {"$filter": {
+                "input": {"$ifNull": ["$timestamps", []]},
+                "cond": {"$gt": ["$$this", window_start]},
+            }}}},
+            {"$set": {"allowed": {"$lt": [{"$size": "$timestamps"}, max_requests]}}},
+            {"$set": {
+                "timestamps": {"$cond": ["$allowed", {"$concatArrays": ["$timestamps", [current_time]]}, "$timestamps"]},
+                "expires_at": datetime.utcnow() + timedelta(seconds=window_seconds * 2),
+            }},
+        ]
+        for attempt in range(2):
+            try:
+                doc = collection.find_one_and_update(
+                    {"key": key}, pipeline, upsert=True, return_document=ReturnDocument.AFTER
+                )
+                break
+            except DuplicateKeyError:
+                if attempt:  # two concurrent first requests raced on the unique key; retry once
+                    raise
+        allowed = bool(doc.get("allowed", True))
+        remaining = max(0, max_requests - len(doc.get("timestamps", [])))
+        return allowed, remaining, reset_time
 
     def _check_memory_rate_limit(
         self,
@@ -135,6 +132,11 @@ class RateLimitService:
         """Check rate limit using in-memory store (fallback)."""
         window_start = current_time - window_seconds
         reset_time = int(current_time + window_seconds)
+
+        # Bound memory: drop keys with no recent requests once the store gets large
+        if len(self._memory_store) > 10000:
+            for stale_key in [k for k, v in self._memory_store.items() if not v or v[-1] <= window_start]:
+                del self._memory_store[stale_key]
 
         # Clean up old entries
         self._memory_store[key] = [

@@ -152,7 +152,11 @@ class VideoDownloaderService:
             print(f"Could not extract shortcode from URL: {instagram_url}")
             return None
         
-        clean_url = self._clean_url(instagram_url)
+        # Rebuild a canonical URL from the validated shortcode rather than passing the stored
+        # string through (it could point at another host or start with '-' and be read as a
+        # yt-dlp option).
+        kind = "p" if re.search(r"instagram\.com/p/", instagram_url) else "reel"
+        clean_url = f"https://www.instagram.com/{kind}/{shortcode}/"
         
         try:
             # Create temporary directory for download
@@ -168,6 +172,7 @@ class VideoDownloaderService:
                         '--quiet',
                         '--no-warnings',
                         '--cookies-from-browser', 'chrome',
+                        '--',
                         clean_url
                     ],
                     capture_output=True,

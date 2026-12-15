@@ -264,6 +264,12 @@ class BackgroundQRService:
                     failed_orders.append(order['order_id'])
                     logger.error(f"Fallback processing error for {order['order_id']}: {e}")
 
+        for failed_order_id in failed_orders:
+            try:
+                OrderOperations.record_qr_failure(failed_order_id)
+            except Exception as e:
+                logger.error(f"Failed to record QR failure for {failed_order_id}: {e}")
+
         return processed_count, failed_count, failed_orders
 
     async def _batch_fetch_users(self, user_ids: List[str]) -> Dict[str, Dict[str, Any]]:

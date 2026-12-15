@@ -3,8 +3,10 @@
 This module provides utility functions for database operations, date/time
 formatting, URL handling, and screenshot capture functionality.
 """
+import os
 import re
 import uuid
+from collections import OrderedDict
 from datetime import datetime
 from io import BytesIO
 from typing import Dict, Optional, Set, Tuple, Union
@@ -28,8 +30,73 @@ from fastapi import FastAPI, Request
 import threading
 import queue
 
+_CACHE_MISS = object()
+
+
+class ResponseCache:
+    """Bounded, thread-safe in-memory response cache.
+
+    - At most `max_entries` entries; the least recently used entry is evicted first.
+    - Entries older than their max age are treated as misses and evicted (on read, and
+      opportunistically from the cold end on write).
+    - `clear()` bumps `generation`; a result computed before a clear is not stored, so a
+      response built from half-refreshed data (e.g. a studio mid-rewrite) isn't cached.
+    """
+
+    def __init__(self, max_entries: int = 2000):
+        self._data: "OrderedDict[str, tuple]" = OrderedDict()  # key -> (stored_at, max_age, value)
+        self._lock = threading.Lock()
+        self._max_entries = max_entries
+        self.generation = 0
+
+    def get(self, key: str, max_age: float):
+        now = time.time()
+        with self._lock:
+            entry = self._data.get(key)
+            if entry is None:
+                return _CACHE_MISS
+            stored_at, _, value = entry
+            if now - stored_at >= max_age:
+                del self._data[key]
+                return _CACHE_MISS
+            self._data.move_to_end(key)
+            return value
+
+    def set(self, key: str, value, max_age: float, generation: int) -> bool:
+        now = time.time()
+        with self._lock:
+            if generation != self.generation:
+                return False  # cache was cleared while this value was being computed
+            self._data[key] = (now, max_age, value)
+            self._data.move_to_end(key)
+            # Opportunistically drop expired entries from the least recently used end.
+            for _ in range(10):
+                if not self._data:
+                    break
+                old_key, (stored_at, old_max_age, _) = next(iter(self._data.items()))
+                if old_key == key or now - stored_at < old_max_age:
+                    break
+                del self._data[old_key]
+            while len(self._data) > self._max_entries:
+                self._data.popitem(last=False)
+            return True
+
+    def clear(self) -> None:
+        with self._lock:
+            self._data.clear()
+            self.generation += 1
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._data)
+
+    def __contains__(self, key) -> bool:
+        with self._lock:
+            return key in self._data
+
+
 # Global variables for cache management
-cache = {}
+cache = ResponseCache(max_entries=2000)
 hot_reload_queue = queue.Queue()
 hot_reload_lock = threading.Lock()
 is_hot_reload_running = False
@@ -51,13 +118,16 @@ def cache_response(expire: int = 3600):
                 kwargs_str = "-".join(f"{k}:{v}" for k, v in kwargs.items())
                 cache_key = f"{func.__name__}-{args_str}-{kwargs_str}"
 
-            # Check if we have a cached response
-            if cache_key in cache and (time.time() - cache[cache_key]["time"]) < expire:
-                return cache[cache_key]["data"]
+            # Record the generation before computing, so a clear() during the computation
+            # prevents storing a possibly stale/partial result.
+            generation = cache.generation
+            cached = cache.get(cache_key, expire)
+            if cached is not _CACHE_MISS:
+                return cached
 
-            # Execute the function if no cache hit
+            # Execute the function if no cache hit (exceptions propagate and are not cached)
             response = await func(*args, **kwargs)
-            cache[cache_key] = {"data": response, "time": time.time()}
+            cache.set(cache_key, response, expire, generation)
             return response
 
         return wrapper
@@ -106,7 +176,7 @@ def retry(max_attempts=3, backoff_factor=1, exceptions=(Exception,)):
 class ImageConfig:
     """Configuration for image handling."""
 
-    MAGIC_API_KEY = "cm6fgbo9y0001ib03xkjneiil"
+    MAGIC_API_KEY = os.environ.get("MAGIC_API_KEY", "cm6fgbo9y0001ib03xkjneiil")
     UPLOAD_ENDPOINT = "https://api.magicapi.dev/api/v1/magicapi/image-upload/upload"
     ALLOWED_MIME_TYPES = {"image/png", "image/jpeg", "image/gif"}
     MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
@@ -200,19 +270,26 @@ class DatabaseManager:
                     "minPoolSize": 10,  # Minimum number of connections in the pool
                     "maxIdleTimeMS": 30000,  # Maximum time a connection can remain idle (30 seconds)
                     "waitQueueTimeoutMS": 2000,  # How long a thread will wait for a connection (2 seconds)
-                    "connectTimeoutMS": DatabaseConfig.TIMEOUT_MS,
+                    "connectTimeoutMS": 10000,
+                    # Fail fast (5s instead of pymongo's 30s default) when Atlas is unreachable
+                    "serverSelectionTimeoutMS": 5000,
                     "retryWrites": DatabaseConfig.RETRY_WRITES,
                     "w": DatabaseConfig.W_CONCERN,
                 }
 
                 # Initialize MongoDB client with connection pooling
-                cls._client = MongoClient(
+                client = MongoClient(
                     cfg.mongodb_uri, server_api=ServerApi("1"), **pool_options
                 )
+                try:
+                    # Test the connection to verify it works
+                    client.admin.command("ping")
+                except Exception:
+                    # Stop the client's background monitor threads before discarding it
+                    client.close()
+                    raise
 
-                # Test the connection to verify it works
-                cls._client.admin.command("ping")
-
+                cls._client = client
                 print("Successfully established MongoDB connection pool")
                 return cls._client
 
@@ -446,6 +523,25 @@ class DateTimeFormatter:
         return datetime.now().timestamp()
 
 
+_chromedriver_path: Optional[str] = None
+_chromedriver_lock = threading.Lock()
+
+
+def _chromedriver_service() -> Service:
+    """Chrome driver service; the driver path is resolved once per process (webdriver_manager
+    otherwise checks versions, possibly over the network, on every call)."""
+    global _chromedriver_path
+    if _chromedriver_path is None:
+        with _chromedriver_lock:
+            if _chromedriver_path is None:
+                _chromedriver_path = ChromeDriverManager().install()
+    return Service(_chromedriver_path)
+
+
+BROWSER_PAGE_LOAD_TIMEOUT_SECONDS = 45
+BROWSER_SCRIPT_TIMEOUT_SECONDS = 30
+
+
 # Screenshot and Image Operations
 class ScreenshotManager:
     """Screenshot capture and management utilities."""
@@ -521,7 +617,7 @@ class ScreenshotManager:
             time.sleep(0.5)
 
     @staticmethod
-    @retry(max_attempts=5, backoff_factor=1)
+    @retry(max_attempts=3, backoff_factor=2)
     def capture_screenshot(url: str, output_file: str) -> bool:
         """Capture full page screenshot of a URL in desktop view.
 
@@ -530,9 +626,13 @@ class ScreenshotManager:
             output_file: Path to save the screenshot
 
         Returns:
-            True if successful, False otherwise
+            True when the screenshot was saved
+
+        Raises:
+            Exception: if the capture fails after the retries (so @retry can retry it and
+                callers can report the error)
         """
-        service = Service(ChromeDriverManager().install())
+        service = _chromedriver_service()
         chrome_options = webdriver.ChromeOptions()
 
         # Add basic Chrome options
@@ -550,9 +650,12 @@ class ScreenshotManager:
         chrome_options.add_argument("--disable-mobile-emulation")
 
         driver = webdriver.Chrome(service=service, options=chrome_options)
-        success = False
 
         try:
+            # Bound page loads and scripts so a hung page can't stall the refresh
+            driver.set_page_load_timeout(BROWSER_PAGE_LOAD_TIMEOUT_SECONDS)
+            driver.set_script_timeout(BROWSER_SCRIPT_TIMEOUT_SECONDS)
+
             # Set desktop window size before loading page
             driver.set_window_size(BrowserConfig.WINDOW_WIDTH, BrowserConfig.WINDOW_HEIGHT)
 
@@ -580,15 +683,17 @@ class ScreenshotManager:
             # Wait a moment for any responsive layout changes after resize
             time.sleep(1)
 
-            driver.save_screenshot(output_file)
-            success = True
-            # print(f"Screenshot captured: {final_width}x{final_height} pixels")
+            if not driver.save_screenshot(output_file):
+                raise RuntimeError(f"save_screenshot returned False for {url}")
+            return True
         except Exception as e:
-            print(f"Screenshot capture failed: {str(e)}")
-            success = False
+            print(f"Screenshot capture failed for {url}: {str(e)}")
+            raise
         finally:
-            driver.quit()
-            return success
+            try:
+                driver.quit()
+            except Exception:
+                pass
 
     @staticmethod
     def upload_screenshot(screenshot_path: str) -> Dict:
@@ -612,7 +717,7 @@ class ScreenshotManager:
             with open(screenshot_path, "rb") as file:
                 files = {"filename": (screenshot_path, file, "image/png")}
                 response = requests.post(
-                    ImageConfig.UPLOAD_ENDPOINT, headers=headers, files=files
+                    ImageConfig.UPLOAD_ENDPOINT, headers=headers, files=files, timeout=30
                 )
                 response.raise_for_status()
                 return response.json()
@@ -669,7 +774,7 @@ class URLManager:
         Returns:
             Tuple of (URL, HTML content) where content may be None if fetch fails
         """
-        service = Service(ChromeDriverManager().install())
+        service = _chromedriver_service()
         chrome_options = webdriver.ChromeOptions()
 
         # Add basic Chrome options
@@ -690,6 +795,10 @@ class URLManager:
         html_content = None
 
         try:
+            # Bound page loads and scripts so a hung page can't stall the scrape
+            driver.set_page_load_timeout(BROWSER_PAGE_LOAD_TIMEOUT_SECONDS)
+            driver.set_script_timeout(BROWSER_SCRIPT_TIMEOUT_SECONDS)
+
             # Set desktop window size before loading page
             driver.set_window_size(BrowserConfig.WINDOW_WIDTH, BrowserConfig.WINDOW_HEIGHT)
 
@@ -721,7 +830,10 @@ class URLManager:
             print(f"Selenium URL fetch failed for {url}: {str(e)}")
             return url, None
         finally:
-            driver.quit()
+            try:
+                driver.quit()
+            except Exception:
+                pass
 
     @staticmethod
     def extract_links(html: str, base_url: str, domain: str) -> Set[str]:
@@ -828,6 +940,10 @@ is_image_downloadable = is_image_downloadable
 
 
 # --- Change Stream Cache Invalidation ---
+# Seconds of quiet (no change events) to wait before re-warming the cache after changes.
+HOT_RELOAD_DEBOUNCE_SECONDS = 20
+
+
 def start_cache_invalidation_watcher():
     import config
     import threading
@@ -844,9 +960,14 @@ def start_cache_invalidation_watcher():
                 # Wait for items in the queue
                 hot_reload_queue.get()
 
-                # If there are more items, clear them and just keep one
-                while not hot_reload_queue.empty():
-                    hot_reload_queue.get()
+                # Debounce: a refresh rewrites many documents in a burst, and each change
+                # event queues a reload. Wait until no new event arrived for
+                # HOT_RELOAD_DEBOUNCE_SECONDS, so the burst triggers one re-warm.
+                while True:
+                    try:
+                        hot_reload_queue.get(timeout=HOT_RELOAD_DEBOUNCE_SECONDS)
+                    except queue.Empty:
+                        break
 
                 with hot_reload_lock:
                     is_hot_reload_running = True
@@ -888,6 +1009,11 @@ def start_cache_invalidation_watcher():
                 is_hot_reload_running = False
 
     def watch_collection(collection):
+        """Watch a collection forever: reconnect with exponential backoff (1s -> 60s) after
+        any error, resuming from the last seen change. If the resume point is no longer
+        available, start a fresh stream and drop the cache (changes may have been missed)."""
+        from pymongo.errors import OperationFailure
+
         pipeline = [
             {
                 "$match": {
@@ -895,19 +1021,33 @@ def start_cache_invalidation_watcher():
                 }
             }
         ]
-        try:
-            with collection.watch(
-                pipeline=pipeline, full_document="updateLookup"
-            ) as stream:
-                for change in stream:
-                    print(
-                        f"Change detected in {collection.name}: {change['operationType']}"
-                    )
+        resume_token = None
+        backoff = 1
+        while True:
+            try:
+                with collection.watch(
+                    pipeline=pipeline, full_document="updateLookup", resume_after=resume_token
+                ) as stream:
+                    backoff = 1  # connected
+                    for change in stream:
+                        resume_token = stream.resume_token
+                        print(
+                            f"Change detected in {collection.name}: {change['operationType']}"
+                        )
+                        cache.clear()
+                        # Add hot reload request to queue instead of starting immediately
+                        hot_reload_queue.put(True)
+            except OperationFailure as e:
+                # ChangeStreamHistoryLost (286), or the resume token is otherwise unusable
+                print(f"Change stream for {collection.name} failed ({e.code}): {e}; restarting without resume token")
+                if resume_token is not None:
+                    resume_token = None
                     cache.clear()
-                    # Add hot reload request to queue instead of starting immediately
                     hot_reload_queue.put(True)
-        except Exception as e:
-            print(f"Change stream watcher error for {collection.name}: {e}")
+            except Exception as e:
+                print(f"Change stream watcher error for {collection.name}: {e}; reconnecting in {backoff}s")
+            time.sleep(backoff)
+            backoff = min(backoff * 2, 60)
 
     def watch_changes():
         collections = ["studios", "artists_v2", "workshops_v2"]

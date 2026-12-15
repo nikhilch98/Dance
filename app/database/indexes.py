@@ -77,6 +77,11 @@ INDEX_DEFINITIONS: Dict[str, List[Dict[str, Any]]] = {
             "keys": [("razorpay_order_id", ASCENDING)],
             "sparse": True,
             "name": "razorpay_order_id_idx"
+        },
+        {
+            # Orders store workshop_uuids (array); the workshop_uuid indexes above match no field
+            "keys": [("workshop_uuids", ASCENDING), ("status", ASCENDING)],
+            "name": "workshop_uuids_status_idx"
         }
     ],
 
@@ -165,6 +170,18 @@ INDEX_DEFINITIONS: Dict[str, List[Dict[str, Any]]] = {
         }
     ],
 
+    # Reward transactions (dedup and cashback checks look up by reference_id)
+    "reward_transactions": [
+        {
+            "keys": [("reference_id", ASCENDING), ("source", ASCENDING)],
+            "name": "reference_source_idx"
+        },
+        {
+            "keys": [("user_id", ASCENDING), ("created_at", DESCENDING)],
+            "name": "user_created_idx"
+        }
+    ],
+
     # Images collection
     "images": [
         {
@@ -206,17 +223,19 @@ DISCOVERY_INDEX_DEFINITIONS: Dict[str, List[Dict[str, Any]]] = {
     # Workshops collection
     "workshops_v2": [
         {
-            "keys": [("workshop_uuid", ASCENDING)],
-            "unique": True,
-            "name": "workshop_uuid_unique"
+            # Documents use `uuid` (several docs per multi-session workshop, so not unique).
+            # The old unique index on the nonexistent `workshop_uuid` could never be created.
+            "keys": [("uuid", ASCENDING)],
+            "name": "uuid_idx"
         },
         {
             "keys": [("studio_id", ASCENDING)],
             "name": "studio_id_idx"
         },
         {
-            "keys": [("artist_ids", ASCENDING)],
-            "name": "artist_ids_idx"
+            # Documents use `artist_id_list` (the old index was on nonexistent `artist_ids`)
+            "keys": [("artist_id_list", ASCENDING)],
+            "name": "artist_id_list_idx"
         },
         {
             "keys": [("date", ASCENDING)],

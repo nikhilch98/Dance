@@ -188,7 +188,7 @@ def admin_get_missing_song_sessions(user_id: str = Depends(verify_admin_user)):
 async def admin_panel(request: Request, user_id: str = Depends(verify_admin_user)):
     """Serve admin panel."""
     return templates.TemplateResponse(
-        "website/admin_missing_artists.html", {"request": request}
+        request, "website/admin_missing_artists.html", {"request": request}
     )
 
 
@@ -604,15 +604,19 @@ async def get_workshop_registrations(
         registrations = []
         for order in orders:
             # Get artist names from artist_id_list
-            workshop_uuid = order["workshop_uuids"][0]
+            workshop_uuid = (order.get("workshop_uuids") or [None])[0]
+            if not workshop_uuid:
+                continue
             workshop = discovery_db["workshops_v2"].find_one({"uuid": workshop_uuid})
-            if not workshop:
-                print(f"workshop not found for uuid : {workshop_uuid}")
-            if workshop and not ("all" in admin_studios_list or workshop["studio_id"] in admin_studios_list):
+            # Past workshops are removed by the 6-hourly refresh. Fall back to the studio prefix of
+            # the uuid ("<studio_id>/<slug>") so a studio admin never sees another studio's
+            # customers (previously a missing workshop skipped the studio check entirely).
+            workshop_studio_id = workshop["studio_id"] if workshop else workshop_uuid.split("/", 1)[0]
+            if not ("all" in admin_studios_list or workshop_studio_id in admin_studios_list):
                 continue
             
             # Check if any artist in the workshop is in the denied list
-            if admin_artist_access_denied_list:
+            if admin_artist_access_denied_list and workshop:
                 workshop_artist_ids = workshop.get("artist_id_list", [])
                 # Filter out None, empty strings, and placeholder values
                 valid_artist_ids = [aid for aid in workshop_artist_ids if aid and aid not in [None, "", "TBA", "tba", "N/A", "n/a"]]

@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional
 from bson import ObjectId
 
@@ -276,6 +276,12 @@ class BackgroundRewardsService:
             cashback_percentage = self.settings.reward_cashback_percentage
             logger.info(f"Processing {cashback_percentage}% cashback for order {order_id}: Final amount paid ₹{amount_for_cashback/100:.2f} → Cashback ₹{cashback_amount}")
 
+            # Atomically claim the order so concurrent runs (the background loop and a manual
+            # trigger, possibly in another worker) can't both pass the checks above and credit twice.
+            if not self._claim_order_for_rewards(order_id):
+                logger.info(f"Order {order_id} is already being processed for rewards, skipping")
+                return True
+
             # Create cashback transaction with error handling and rollback
             transaction_id = None
             try:
@@ -336,6 +342,25 @@ class BackgroundRewardsService:
             logger.error(f"Error calculating cashback for amount {order_amount}: {e}")
             return 0.0
             
+    def _claim_order_for_rewards(self, order_id: str) -> bool:
+        """Atomically mark the order as being processed. Returns False if rewards were already
+        generated or another run claimed it in the last 10 minutes."""
+        from utils.utils import get_mongo_client
+
+        now = datetime.utcnow()
+        result = get_mongo_client()["dance_app"]["orders"].update_one(
+            {
+                "_id": ObjectId(order_id),
+                "rewards_generated": {"$ne": True},
+                "$or": [
+                    {"rewards_claimed_at": {"$exists": False}},
+                    {"rewards_claimed_at": {"$lt": now - timedelta(minutes=10)}},
+                ],
+            },
+            {"$set": {"rewards_claimed_at": now}},
+        )
+        return result.modified_count == 1
+
     def _mark_order_rewards_generated(self, order_id: str, cashback_amount: float) -> bool:
         """Mark an order as having rewards generated.
 

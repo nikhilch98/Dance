@@ -56,6 +56,30 @@ AI_REQUEST_DELAY = {
 }
 
 
+# Rejection reasons that start with this prefix are pipeline failures (screenshot/AI/exception),
+# not legitimately invalid pages (past event, not in Bangalore, booking unavailable, ...).
+PIPELINE_ERROR_PREFIX = "error:"
+
+# Environment variables passed to the `claude` subprocess. Everything else (MongoDB URI,
+# Razorpay/Twilio keys, ...) is withheld: the model reads third-party page content.
+CLAUDE_ENV_ALLOWLIST = {"PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "TERM", "TMPDIR", "SHELL"}
+CLAUDE_ENV_PREFIXES = ("CLAUDE_", "ANTHROPIC_", "XDG_")
+
+
+def claude_subprocess_env() -> Dict[str, str]:
+    """Minimal environment for the headless `claude` run."""
+    return {
+        k: v for k, v in os.environ.items()
+        if (k in CLAUDE_ENV_ALLOWLIST or k.startswith(CLAUDE_ENV_PREFIXES))
+        # Not a nested session of whatever Claude Code may have started this script.
+        and k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")
+    }
+
+
+def is_pipeline_error(reason: Optional[str]) -> bool:
+    return bool(reason) and reason.startswith(PIPELINE_ERROR_PREFIX)
+
+
 def current_date_ist() -> str:
     """Today's date in India (the studios' timezone), e.g. "November 07, 2026"."""
     return datetime.now(pytz.timezone("Asia/Kolkata")).strftime("%B %d, %Y")
@@ -293,14 +317,14 @@ class EventProcessor:
             # Capture screenshot (the screenshots/ folder isn't in the repo)
             os.makedirs(os.path.dirname(screenshot_path), exist_ok=True)
             if not ScreenshotManager.capture_screenshot(link, screenshot_path):
-                return None, "screenshot capture failed"
+                return None, f"{PIPELINE_ERROR_PREFIX} screenshot capture failed"
 
             # Analyze screenshot with selected AI model and studio-specific hints
             response = self.analyze_with_ai(screenshot_path, artists_data, studio_id=studio.config.studio_id)
 
             # Check response validity using the correct attribute
             if not response:
-                return None, "AI analysis returned no response"
+                return None, f"{PIPELINE_ERROR_PREFIX} AI analysis returned no response"
 
             if not response.is_valid:
                 reason = response.invalid_reason if response.invalid_reason else "AI marked as invalid (no reason provided)"
@@ -333,7 +357,7 @@ class EventProcessor:
 
         except Exception as e:
             logging.error(f"Error processing link {link}: {str(e)}")
-            return None, f"error: {str(e)}"
+            return None, f"{PIPELINE_ERROR_PREFIX} {str(e)}"
         finally:
             # Cleanup screenshot
             if os.path.exists(screenshot_path):
@@ -822,15 +846,16 @@ IMPORTANT
                 "--model", model,
                 "--system-prompt", self._generate_prompt(artists_data, current_date_ist(), studio_id),
                 "--tools", "Read",
-                "--allowedTools", "Read",
+                # Only the screenshot tiles in the work dir; reads elsewhere are denied
+                # (the page content is third-party and could try to steer the model).
+                "--allowedTools", "Read(./*)",
                 "--permission-mode", "dontAsk",
                 "--setting-sources", "",
                 "--strict-mcp-config",
                 "--disable-slash-commands",
                 "--no-session-persistence",
             ]
-            # Not a nested session of whatever Claude Code may have started this script.
-            env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
+            env = claude_subprocess_env()
             proc = subprocess.run(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL,
                                   capture_output=True, text=True, timeout=CLAUDE_TIMEOUT_SECONDS)
             try:
@@ -868,10 +893,20 @@ class StudioProcessor:
         self.mongo_client = mongo_client
         self.dry_run = dry_run
 
-    def process_studio(self, studio: Any, artists_data: list) -> None:
-        """Process all workshops for a studio with bulk update."""
+    def process_studio(self, studio: Any, artists_data: list):
+        """Process all workshops for a studio and replace them in the database.
+
+        Returns (ignored_links, old_links, missing_artists, studio_id, error), where error
+        is None on success or a message when the studio's data could not be refreshed
+        safely (the existing data is then kept).
+        """
         try:
             links = {x.lower() for x in studio.scrape_links()}
+            if not links:
+                # Can't tell "no workshops listed" from a broken scraper; keep the data.
+                error = f"scraper returned 0 links for {studio.config.studio_id}; existing workshops kept"
+                print(f"\n[{studio.config.studio_id}] {error}")
+                return {}, {}, set(), studio.config.studio_id, error
             workshop_updates = []
             ignored_links = {}  # Changed to dict: {link: reason}
             missing_artists = set()
@@ -954,34 +989,71 @@ class StudioProcessor:
 
                     pbar.update(1)
 
-            # Perform bulk update for the entire studio
-            if workshop_updates and self.dry_run:
-                dry_run_path = f"dry_run_{studio.config.studio_id}.json"
-                with open(dry_run_path, "w") as f:
-                    json.dump(workshop_updates, f, indent=1, default=str)
-                print(f"\n[dry-run] {len(workshop_updates)} workshops for {studio.config.studio_id} "
-                      f"written to {dry_run_path}; database not changed")
-            elif workshop_updates:
-                # Remove existing workshops for this studio before inserting new ones
-                delete_result = self.mongo_client["discovery"][
-                    "workshops_v2"
-                ].delete_many({"studio_id": studio.config.studio_id})
-
-                # Insert new workshops for this studio
-                insert_result = self.mongo_client["discovery"][
-                    "workshops_v2"
-                ].insert_many(workshop_updates)
-
-                print(
-                    f"\nDeleted {delete_result.deleted_count} existing workshops for {studio.config.studio_id}"
-                )
-                print(
-                    f"Inserted {len(insert_result.inserted_ids)} new workshops for {studio.config.studio_id}"
-                )
-            return ignored_links, old_links, missing_artists, studio.config.studio_id
+            failed_links = {link: reason for link, reason in ignored_links.items() if is_pipeline_error(reason)}
+            error = self.replace_studio_workshops(studio.config.studio_id, workshop_updates, failed_links)
+            return ignored_links, old_links, missing_artists, studio.config.studio_id, error
         except Exception as e:
             print(f"Error processing studio {studio.config.studio_id}: {str(e)}")
-            return {}, {}, set(), studio.config.studio_id
+            return {}, {}, set(), studio.config.studio_id, f"{type(e).__name__}: {e}"
+
+    def replace_studio_workshops(
+        self, studio_id: str, workshop_updates: List[Dict], failed_links: Dict[str, str]
+    ) -> Optional[str]:
+        """Replace a studio's workshops with this run's results, without ever leaving the
+        studio empty or half-written.
+
+        - New documents are inserted first (tagged with this run's refresh_run_id), then the
+          older documents are deleted, so a crash in between leaves the old data in place.
+        - Workshops from links that failed this run (screenshot/AI error) are kept from the
+          previous run instead of disappearing.
+        - If links failed and the new set is under half the current one, nothing is replaced.
+        - If every link was processed and none is a valid upcoming workshop, the studio's
+          workshops are removed (so past/cancelled workshops don't linger).
+
+        Returns None on success, or an error message (the run then exits non-zero).
+        """
+        collection = self.mongo_client["discovery"]["workshops_v2"]
+        existing_count = collection.count_documents({"studio_id": studio_id})
+        error = None
+        if failed_links:
+            error = f"{len(failed_links)} link(s) failed for {studio_id}"
+
+        if failed_links and len(workshop_updates) < 0.5 * existing_count:
+            msg = (f"{len(failed_links)} link(s) failed and only {len(workshop_updates)} workshops were "
+                   f"extracted vs {existing_count} existing for {studio_id}; keeping existing workshops")
+            print(f"\n[{studio_id}] SKIPPED REPLACE: {msg}")
+            return msg
+
+        if self.dry_run:
+            dry_run_path = f"dry_run_{studio_id}.json"
+            with open(dry_run_path, "w") as f:
+                json.dump(workshop_updates, f, indent=1, default=str)
+            print(f"\n[dry-run] {len(workshop_updates)} workshops for {studio_id} written to "
+                  f"{dry_run_path}; database not changed ({existing_count} existing)")
+            return error
+
+        run_id = generate_uuid()
+        # Keep previous workshops from links that failed this run.
+        stale_filter = {"studio_id": studio_id, "refresh_run_id": {"$ne": run_id}}
+        if failed_links:
+            stale_filter["payment_link"] = {"$nin": list(failed_links)}
+
+        inserted = 0
+        if workshop_updates:
+            for doc in workshop_updates:
+                doc["refresh_run_id"] = run_id
+            try:
+                inserted = len(collection.insert_many(workshop_updates).inserted_ids)
+            except Exception:
+                # Don't leave a partial new set next to the old one
+                collection.delete_many({"studio_id": studio_id, "refresh_run_id": run_id})
+                raise
+
+        deleted = collection.delete_many(stale_filter).deleted_count
+        print(f"\nInserted {inserted} new workshops for {studio_id}")
+        print(f"Deleted {deleted} existing workshops for {studio_id}"
+              + (f" (kept workshops from {len(failed_links)} failed link(s))" if failed_links else ""))
+        return error
 
 
 def get_artists_data(cfg: config.Config) -> List[Dict]:
@@ -1129,11 +1201,14 @@ def main():
                 executor.submit(processor.process_studio, studio, artists_data)
             )
         ignored_links_all = {}
+        studio_errors = []
         # Wait for completion and handle errors
         for future in as_completed(futures):
             try:
-                ignored_links, old_links, missing_artists, studio_id = future.result()
+                ignored_links, old_links, missing_artists, studio_id, error = future.result()
                 ignored_links_all.update(ignored_links)
+                if error:
+                    studio_errors.append(f"{studio_id}: {error}")
 
                 if ignored_links:
                     print(f"\n{'='*60}")
@@ -1155,6 +1230,14 @@ def main():
                         print(f"    Reason: {reason}")
             except Exception as e:
                 print(f"Error in studio processing thread: {str(e)}")
+                studio_errors.append(f"thread error: {e}")
+
+    if studio_errors:
+        print(f"\n{len(studio_errors)} studio error(s):")
+        for err in studio_errors:
+            print(f"  • {err}")
+        # Non-zero exit so refresh_workshops.sh / systemd report the failure
+        sys.exit(1)
 
     # Optional: Clean up old data
     # mongo_client["discovery"]["workshops_v2"].delete_many(

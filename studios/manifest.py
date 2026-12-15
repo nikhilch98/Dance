@@ -5,7 +5,7 @@ crawler. It uses Selenium to handle JavaScript-rendered content.
 """
 import re
 from typing import List
-from .base_studio import BaseStudio, StudioConfig
+from .base_studio import BaseStudio, ScrapeError, StudioConfig
 from utils.utils import fetch_url_with_selenium, extract_links
 
 
@@ -60,8 +60,7 @@ class ManifestStudio(BaseStudio):
             )
             
             if not html:
-                print(f"Failed to fetch {self.config.start_url} with Selenium")
-                return []
+                raise ScrapeError(f"Failed to fetch {self.config.start_url} with Selenium")
 
             links = sorted(set(re.findall(r'href="(/workshops/[^"]+)"', html)))
             # Join with domain if needed (assuming relative URLs)
@@ -71,5 +70,7 @@ class ManifestStudio(BaseStudio):
             print(f"Found {len(links)} workshop links for {self.config.studio_id}")
             return links
         except Exception as e:
-            print(f"Error in scrape_links: {e}")
-            return []
+            print(f"Error scraping links for {self.config.studio_id}: {e}")
+            if isinstance(e, ScrapeError):
+                raise
+            raise ScrapeError(f"{self.config.studio_id}: {e}") from e

@@ -3,6 +3,7 @@
 import time
 import uuid
 from typing import List, Dict, Any, Optional
+from fastapi.encoders import jsonable_encoder
 from app.models.mcp import (
     McpToolDefinition,
     McpListToolsResponse,
@@ -185,7 +186,7 @@ class McpWorkshopService:
                 return McpResourceResponse(
                     resource_type=resource_type,
                     resource_id=resource_id or "all",
-                    data=[artist.model_dump() for artist in data],
+                    data=jsonable_encoder(data),  # get_artists returns dicts, not models
                     metadata={
                         "server_label": cls.SERVER_LABEL,
                         "server_version": cls.SERVER_VERSION,
@@ -201,7 +202,7 @@ class McpWorkshopService:
                 return McpResourceResponse(
                     resource_type=resource_type,
                     resource_id=resource_id or "all",
-                    data=[studio.model_dump() for studio in data],
+                    data=jsonable_encoder(data),  # get_studios returns dicts, not models
                     metadata={
                         "server_label": cls.SERVER_LABEL,
                         "server_version": cls.SERVER_VERSION,

@@ -8,7 +8,7 @@ import re
 from typing import List
 
 from utils.utils import fetch_url_with_selenium
-from .base_studio import BaseStudio, StudioConfig
+from .base_studio import BaseStudio, ScrapeError, StudioConfig
 
 
 class VinsStudio(BaseStudio):
@@ -59,8 +59,7 @@ class VinsStudio(BaseStudio):
             url, html = fetch_url_with_selenium(self.config.start_url, timeout=30)
             
             if not html:
-                print(f"No HTML content fetched for {self.config.studio_id}")
-                return []
+                raise ScrapeError(f"No HTML content fetched for {self.config.studio_id}")
             
             # Extract event links matching the pattern
             pattern = re.escape(self.config.regex_match_link) + r'[^"\'\s>]+'
@@ -73,4 +72,6 @@ class VinsStudio(BaseStudio):
             
         except Exception as e:
             print(f"Error scraping links for {self.config.studio_id}: {str(e)}")
-            return []
+            if isinstance(e, ScrapeError):
+                raise
+            raise ScrapeError(f"{self.config.studio_id}: {e}") from e

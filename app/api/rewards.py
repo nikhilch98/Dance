@@ -17,7 +17,7 @@ from ..models.rewards import (
     RewardTransactionTypeEnum
 )
 from ..database.rewards import RewardOperations
-from ..services.auth import verify_token
+from ..services.auth import verify_token, verify_admin_user
 from ..config.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -301,7 +301,7 @@ async def get_redemption_history(
 
 
 @router.post("/admin/trigger-rewards-generation")
-async def trigger_rewards_generation(user_id: str = Depends(verify_token)):
+async def trigger_rewards_generation(user_id: str = Depends(verify_admin_user)):
     """Manually trigger rewards generation for testing purposes with enhanced duplicate prevention."""
     try:
         from ..services.background_rewards_service import BackgroundRewardsService
@@ -319,7 +319,7 @@ async def trigger_rewards_generation(user_id: str = Depends(verify_token)):
 
 
 @router.get("/admin/debug-rewards-pending")
-async def debug_pending_rewards(user_id: str = Depends(verify_token)):
+async def debug_pending_rewards(user_id: str = Depends(verify_admin_user)):
     """Debug endpoint to see pending orders that need rewards generation with duplicate prevention info."""
     try:
         from ..services.background_rewards_service import BackgroundRewardsService
@@ -373,7 +373,7 @@ async def debug_pending_rewards(user_id: str = Depends(verify_token)):
 
 
 @router.post("/admin/test-qr-logo")
-async def test_qr_logo_generation(user_id: str = Depends(verify_token)):
+async def test_qr_logo_generation(user_id: str = Depends(verify_admin_user)):
     """Test endpoint to verify QR code logo generation is working."""
     try:
         from ..services.qr_service import get_qr_service
@@ -417,7 +417,7 @@ async def test_qr_logo_generation(user_id: str = Depends(verify_token)):
 async def regenerate_qr_codes(
     mode: str = "regenerate",
     limit: Optional[int] = None,
-    user_id: str = Depends(verify_token)
+    user_id: str = Depends(verify_admin_user)
 ):
     """Regenerate QR codes for existing orders with the updated logo.
 
@@ -591,7 +591,7 @@ async def regenerate_qr_codes(
 
 
 @router.get("/admin/qr-statistics")
-async def get_qr_statistics(user_id: str = Depends(verify_token)):
+async def get_qr_statistics(user_id: str = Depends(verify_admin_user)):
     """Get QR code statistics for the system."""
     try:
         from app.models.orders import OrderStatusEnum

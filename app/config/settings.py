@@ -38,8 +38,11 @@ class Settings(BaseSettings):
     def validate_secret_key(cls, v):
         """Validate that secret key is set and secure."""
         if not v or v == "your-secret-key-here-change-in-production":
-            env = os.getenv("APP_ENV", "production")
-            if env == "production":
+            env = os.getenv("APP_ENV", "production").strip().lower()
+            # Fail closed: only an explicit development environment may use the public dev key
+            # (previously any APP_ENV other than exactly "production", e.g. "prod", fell back to it,
+            # letting anyone forge JWTs).
+            if env not in ("development", "dev", "local", "test"):
                 raise ValueError(
                     "SECRET_KEY must be set in production environment. "
                     "Generate a secure key using: python -c \"import secrets; print(secrets.token_hex(32))\""

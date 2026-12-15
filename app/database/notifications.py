@@ -208,8 +208,13 @@ class NotificationOperations:
             }
     
     @staticmethod
-    def record_notification_sent(user_id: str, workshop_uuid: str, artist_id: str, notification_type: str, title: str, body: str) -> bool:
-        """Record that a notification has been sent."""
+    def record_notification_sent(user_id: str, workshop_uuid: str, artist_id: str, notification_type: str, title: str, body: str,
+                                 workshop: Optional[dict] = None) -> bool:
+        """Record that a notification has been sent.
+
+        `workshop` (the workshop document) is snapshotted so has_workshop_changed_significantly
+        can later compare schedule, price and sold-out status against what the user was told.
+        """
         client = get_mongo_client()
         
         notification_record = {
@@ -223,6 +228,12 @@ class NotificationOperations:
             "sent_at": datetime.utcnow(),
             "created_at": datetime.utcnow()
         }
+        if workshop:
+            notification_record.update({
+                "workshop_time_details": workshop.get("time_details"),
+                "workshop_pricing_info": workshop.get("pricing_info"),
+                "workshop_is_sold_out": workshop.get("is_sold_out", False),
+            })
         
         result = client["dance_app"]["notification_history"].insert_one(notification_record)
         return result.inserted_id is not None
@@ -264,6 +275,10 @@ class NotificationOperations:
         )
         
         if not last_notification:
+            return False, ""
+        if "workshop_time_details" not in last_notification:
+            # No snapshot of what the user was told (older record): can't tell what changed, so
+            # don't claim a schedule change.
             return False, ""
         
         # Get current workshop details

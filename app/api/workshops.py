@@ -1,6 +1,10 @@
 """Workshop API routes."""
 
+import asyncio
+import re
+from collections import OrderedDict
 from typing import List, Optional
+from urllib.parse import unquote, urlparse
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 import requests
@@ -10,7 +14,7 @@ from datetime import datetime, timedelta
 
 from app.config.logging_config import get_logger
 from app.database.workshops import DatabaseOperations
-from app.database.images import ImageDatabase
+from app.database.images import ImageDatabase, prefer_stored_image_url, stored_image_ids
 from app.models.workshops import (
     WorkshopListItem,
     Artist,
@@ -48,10 +52,19 @@ async def get_workshops():
 async def get_studios():
     """Get all studios with active workshops."""
     try:
-        return DatabaseOperations.get_studios()
+        return _studios_with_stored_images()
     except Exception as e:
+        # Raise (not return []) so a DB blip isn't cached as "no studios" for an hour
         logger.exception(f"Error fetching studios: {e}")
-        return []
+        raise HTTPException(status_code=500, detail="Failed to fetch studios")
+
+
+def _studios_with_stored_images() -> list:
+    studios = DatabaseOperations.get_studios()
+    stored = stored_image_ids("studio")
+    for studio in studios:
+        studio["image_url"] = prefer_stored_image_url("studio", studio["id"], studio.get("image_url"), stored)
+    return studios
 
 
 @router.get("/studio/{studio_id}", response_model=Studio)
@@ -59,7 +72,7 @@ async def get_studios():
 async def get_studio_by_id(studio_id: str):
     """Get a specific studio by ID."""
     try:
-        studios = DatabaseOperations.get_studios()
+        studios = _studios_with_stored_images()
         for studio in studios:
             if studio.get('id') == studio_id:
                 return studio
@@ -76,10 +89,15 @@ async def get_studio_by_id(studio_id: str):
 async def get_artists(has_workshops: Optional[bool] = None):
     """Get all artists with active workshops."""
     try:
-        return DatabaseOperations.get_artists(has_workshops=has_workshops)
+        artists = DatabaseOperations.get_artists(has_workshops=has_workshops)
+        stored = stored_image_ids("artist")
+        for artist in artists:
+            artist["image_url"] = prefer_stored_image_url("artist", artist["id"], artist.get("image_url"), stored)
+        return artists
     except Exception as e:
+        # Raise (not return []) so a DB blip isn't cached as "no artists" for an hour
         logger.exception(f"Error fetching artists: {e}")
-        return []
+        raise HTTPException(status_code=500, detail="Failed to fetch artists")
 
 
 @router.get("/workshops_by_artist/{artist_id}", response_model=List[WorkshopSession])
@@ -92,7 +110,7 @@ async def get_workshops_by_artist(
         return DatabaseOperations.get_workshops_by_artist(artist_id)
     except Exception as e:
         logger.exception(f"Error fetching workshops for artist {artist_id}: {e}")
-        return []
+        raise HTTPException(status_code=500, detail="Failed to fetch workshops for artist")
 
 
 @router.get("/workshops_by_studio/{studio_id}", response_model=CategorizedWorkshopResponse)
@@ -111,16 +129,21 @@ async def get_workshops_by_studio(
         raise HTTPException(status_code=500, detail="Failed to fetch workshops for studio")
 
 
-# Image cache for proxy
-image_cache = {}
+# Bounded LRU cache for proxied images (was an unbounded dict keyed by caller-chosen URLs)
+image_cache: "OrderedDict[str, dict]" = OrderedDict()
+PROXY_CACHE_MAX_ENTRIES = 300
+PROXY_MAX_BYTES = 5 * 1024 * 1024
+# Only Instagram's image CDNs: this endpoint used to fetch any URL for anyone (SSRF / open proxy)
+PROXY_ALLOWED_HOST_SUFFIXES = (".cdninstagram.com", ".fbcdn.net")
+OWN_HOSTS = ("nachna.com", "www.nachna.com")
 
 # Centralized image cache with expiration (60 minutes)
 centralized_image_cache = {}
 CACHE_EXPIRATION_MINUTES = 60
 
-@router.get("/proxy-image/")
-async def proxy_image(url: str, request: Request):
-    """Proxy for fetching images to bypass CORS restrictions with gzip compression."""
+
+def _fetch_proxied_image(url: str) -> tuple:
+    """Fetch an allowed image URL: no redirects, timeouts, size cap, image content type only."""
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -128,6 +151,36 @@ async def proxy_image(url: str, request: Request):
             "Chrome/91.0.4472.124 Safari/537.36"
         )
     }
+    with requests.get(url, headers=headers, stream=True, timeout=(5, 15), allow_redirects=False) as response:
+        response.raise_for_status()
+        content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
+        if not content_type.startswith("image/"):
+            raise ValueError(f"not an image: {content_type or 'no content-type'}")
+        chunks, size = [], 0
+        for chunk in response.iter_content(64 * 1024):
+            size += len(chunk)
+            if size > PROXY_MAX_BYTES:
+                raise ValueError("image too large")
+            chunks.append(chunk)
+    return b"".join(chunks), content_type
+
+
+@router.get("/proxy-image/")
+async def proxy_image(url: str, request: Request):
+    """Proxy Instagram CDN images (CORS / hotlinking) with gzip compression.
+
+    URLs of our own stored images (https://nachna.com/api/image/<type>/<id>) are served straight
+    from the image store. Anything other than https Instagram CDN hosts is rejected.
+    """
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme == "https" and host in OWN_HOSTS:
+        own = re.fullmatch(r"/api/image/(studio|artist|user)/([^/]+)", parsed.path)
+        if own:
+            return await get_centralized_image(own.group(1), unquote(own.group(2)), request)
+        raise HTTPException(status_code=400, detail="URL not allowed")
+    if parsed.scheme != "https" or not host.endswith(PROXY_ALLOWED_HOST_SUFFIXES):
+        raise HTTPException(status_code=400, detail="URL not allowed")
 
     try:
         # Check if client supports gzip compression
@@ -139,6 +192,7 @@ async def proxy_image(url: str, request: Request):
         
         # Check if the image is already cached
         if cache_key in image_cache:
+            image_cache.move_to_end(cache_key)
             cached_data = image_cache[cache_key]
             response_headers = {"Cache-Control": "public, max-age=3600"}
             if cached_data.get("is_compressed"):
@@ -146,13 +200,11 @@ async def proxy_image(url: str, request: Request):
             
             return Response(
                 content=cached_data["data"], 
-                media_type="image/jpeg",
+                media_type=cached_data.get("content_type", "image/jpeg"),
                 headers=response_headers
             )
         else:
-            response = requests.get(url, headers=headers, stream=True)
-            response.raise_for_status()
-            data = response.content
+            data, content_type = await asyncio.to_thread(_fetch_proxied_image, url)
             
             # Prepare response data and headers
             response_data = data
@@ -179,19 +231,23 @@ async def proxy_image(url: str, request: Request):
                     # If compression fails, use original data
                     logger.warning(f"Gzip compression failed for proxy image: {e}")
             
-            # Cache the processed data
+            # Cache the processed data (bounded: evict least recently used)
             image_cache[cache_key] = {
                 "data": response_data,
-                "is_compressed": is_compressed
+                "is_compressed": is_compressed,
+                "content_type": content_type,
             }
+            while len(image_cache) > PROXY_CACHE_MAX_ENTRIES:
+                image_cache.popitem(last=False)
             
             return Response(
                 content=response_data, 
-                media_type="image/jpeg",
+                media_type=content_type,
                 headers=response_headers
             )
-    except requests.exceptions.RequestException as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching image: {str(e)}")
+    except (requests.exceptions.RequestException, ValueError) as e:
+        logger.warning(f"proxy-image fetch failed for {host}: {e}")
+        raise HTTPException(status_code=502, detail="Error fetching image")
 
 
 @router.get("/image/{image_type}/{entity_id}")
