@@ -8,8 +8,8 @@ window.NachnaWeb = (() => {
     "dance.inn.bangalore": "HSR Layout",
     dance_n_addiction: "Koramangala",
     theroyaldancespace: "Jayanagar",
-    beinrtribe: "Whitefield",
-    goodmove_studios: "Indiranagar",
+    beinrtribe: "Koramangala",
+    goodmove_studios: "Koramangala",
   };
 
   const STUDIO_COLORS = {

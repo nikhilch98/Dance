@@ -131,40 +131,8 @@ def main():
 
     ], remove_existing_workshops = True)
 
-    manual_populate_workshops("beinrtribe", [
-        #################### Dont delete workshops in between these lines ####################
-        ManualWorkshopEntry(is_archived=True, by="Sanket Panchal", song="Shaky Shaky",
-                            pricing_info="Early Bird (Till 19th Sept): ₹900/-\nStandard (20th-21st Sept): ₹900/-",
-                            event_type=EventType.WORKSHOP, day=21, month=9, year=2025, start_time="04:00 PM",
-                            end_time="06:00 PM", choreo_insta_link=None, registration_link="a", artist_id_list=["sanket_panchal23"],registration_link_type="nachna", workshop_uuid="beinrtribe_sanket_panchal25_workshop_21_9_2025_shaky_shaky"),
-        #################### Dont delete workshops in between these lines ####################
-
-        ManualWorkshopEntry(is_archived=False, by="Aditya Tripathi", song="shake body",
-                            pricing_info="Pre-registration: ₹950/-\nOn The Spot: ₹1200",
-                            event_type=EventType.WORKSHOP, day=30, month=11, year=2025, start_time="02:00 PM",
-                            end_time="04:00 PM", choreo_insta_link=None, registration_link=RTRIBE_NUMBER, artist_id_list=["adityatripathiii__"],registration_link_type="whatsapp", workshop_uuid="beinrtribe_aditya_tripathi_workshop_30_11_2025_shake_body"),
-
-        ManualWorkshopEntry(is_archived=False, by="Dharmik Samani", song="chhan ke mohalla",
-                            pricing_info="Single Class: 1100/-\nTwo Classes: 2000/-\nThree Classes: 2700/-",
-                            event_type=EventType.WORKSHOP, day=7, month=12, year=2025, start_time="01:00 PM",
-                            end_time="03:00 PM", choreo_insta_link=None, registration_link="a", artist_id_list=["dharmiksamani"],registration_link_type="nachna", workshop_uuid="beinrtribe_dharmik_samani_workshop_7_12_2025_chhan_ke_mohalla"),
-        ManualWorkshopEntry(is_archived=False, by="Dharmik Samani", song="dhoonde akhiyaan",
-                            pricing_info="Single Class: 1100/-\nTwo Classes: 2000/-\nThree Classes: 2700/-",
-                            event_type=EventType.WORKSHOP, day=7, month=12, year=2025, start_time="04:00 PM",
-                            end_time="06:00 PM", choreo_insta_link=None, registration_link="a", artist_id_list=["dharmiksamani"],registration_link_type="nachna", workshop_uuid="beinrtribe_dharmik_samani_workshop_7_12_2025_dhoonde_akhiyaan"),
-        ManualWorkshopEntry(is_archived=False, by="Dharmik Samani", song="kukkad",
-                            pricing_info="Single Class: 1100/-\nTwo Classes: 2000/-\nThree Classes: 2700/-",
-                            event_type=EventType.WORKSHOP, day=7, month=12, year=2025, start_time="07:00 PM",
-                            end_time="09:00 PM", choreo_insta_link=None, registration_link="a", artist_id_list=["dharmiksamani"],registration_link_type="nachna", workshop_uuid="beinrtribe_dharmik_samani_workshop_7_12_2025_kukkad"),
-        ManualWorkshopEntry(is_archived=False, by="Chirag Gupta x Akshay Sharma", song="kufar",
-                            pricing_info="First 10 spots: ₹850/-\nAfter 10 spots: ₹950/-",
-                            event_type=EventType.WORKSHOP, day=6, month=12, year=2025, start_time="04:00 PM",
-                            end_time="06:00 PM", choreo_insta_link=None, registration_link="a", artist_id_list=["chirag_guptaaaa","akshay_sharmaa11"],registration_link_type="nachna", workshop_uuid="beinrtribe_chirag_gupta_workshop_6_12_2025_kufar"),
-    ], remove_existing_workshops = True)
-
-    manual_populate_workshops("goodmove_studios", [], remove_existing_workshops = True)
-
-
+    # beinrtribe and goodmove_studios are now populated automatically via
+    # scripts/populate_workshops.py (--studio rtribe / --studio goodmove).
 
 
 if __name__ == "__main__":

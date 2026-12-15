@@ -132,6 +132,22 @@ else
     log_message "SUCCESS: Dance Inn studio workshop population completed"
 fi
 
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio rtribe --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: RTribe studio workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: RTribe studio workshop population completed"
+fi
+
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio goodmove --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: Good Move studio workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: Good Move studio workshop population completed"
+fi
+
 $TIMEOUT_CMD $PYTHON_CMD scripts/manual_populate_workshops.py 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     log_message "ERROR: Manual workshop population failed"

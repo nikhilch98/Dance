@@ -32,6 +32,8 @@ from studios.dna import DnaStudio
 from studios.dance_inn import DanceInnStudio
 from studios.vins import VinsStudio
 from studios.manifest import ManifestStudio
+from studios.rtribe import RtribeStudio
+from studios.good_move import GoodMoveStudio
 
 
 # AI Model Configuration
@@ -901,6 +903,31 @@ class StudioProcessor:
         safely (the existing data is then kept).
         """
         try:
+            # Pre-fetch all choreo_links to avoid database queries in loop
+            all_choreo_links = {
+                (cl["song"], tuple(sorted(cl.get("artist_id_list", [])))): cl["choreo_insta_link"]
+                for cl in self.mongo_client["discovery"]["choreo_links"].find(
+                    {"choreo_insta_link": {"$exists": True, "$ne": None}}
+                )
+                if cl.get("song")
+            }
+
+            # Direct JSON API studios (e.g. RTribe, Good Move) bypass Selenium + Claude Vision
+            if hasattr(studio, "fetch_structured_workshops"):
+                workshop_updates, ignored_links, old_links, missing_artists = (
+                    studio.fetch_structured_workshops(artists_data, version=self.version)
+                )
+                for doc in workshop_updates:
+                    if doc.get("song") and doc.get("artist_id_list") and not doc.get("choreo_insta_link"):
+                        choreo_key = (doc["song"].lower(), tuple(sorted(doc["artist_id_list"])))
+                        if choreo_key in all_choreo_links:
+                            doc["choreo_insta_link"] = all_choreo_links[choreo_key]
+                failed_links = {
+                    link: reason for link, reason in ignored_links.items() if is_pipeline_error(reason)
+                }
+                error = self.replace_studio_workshops(studio.config.studio_id, workshop_updates, failed_links)
+                return ignored_links, old_links, missing_artists, studio.config.studio_id, error
+
             links = {x.lower() for x in studio.scrape_links()}
             if not links:
                 # Can't tell "no workshops listed" from a broken scraper; keep the data.
@@ -911,15 +938,6 @@ class StudioProcessor:
             ignored_links = {}  # Changed to dict: {link: reason}
             missing_artists = set()
             old_links = {}  # Changed to dict: {link: reason}
-
-            # Pre-fetch all choreo_links to avoid database queries in loop
-            all_choreo_links = {
-                (cl["song"], tuple(sorted(cl.get("artist_id_list", [])))): cl["choreo_insta_link"]
-                for cl in self.mongo_client["discovery"]["choreo_links"].find(
-                    {"choreo_insta_link": {"$exists": True, "$ne": None}}
-                )
-                if cl.get("song")
-            }
 
             with tqdm(
                 total=len(links),
@@ -1013,7 +1031,7 @@ class StudioProcessor:
         Returns None on success, or an error message (the run then exits non-zero).
         """
         collection = self.mongo_client["discovery"]["workshops_v2"]
-        existing_count = collection.count_documents({"studio_id": studio_id})
+        existing_count = collection.count_documents({"studio_id": studio_id, "is_archived": {"$ne": True}})
         error = None
         if failed_links:
             error = f"{len(failed_links)} link(s) failed for {studio_id}"
@@ -1033,8 +1051,8 @@ class StudioProcessor:
             return error
 
         run_id = generate_uuid()
-        # Keep previous workshops from links that failed this run.
-        stale_filter = {"studio_id": studio_id, "refresh_run_id": {"$ne": run_id}}
+        # Keep previous workshops from links that failed this run, and never delete archived records.
+        stale_filter = {"studio_id": studio_id, "is_archived": {"$ne": True}, "refresh_run_id": {"$ne": run_id}}
         if failed_links:
             stale_filter["payment_link"] = {"$nin": list(failed_links)}
 
@@ -1083,6 +1101,8 @@ def parse_arguments():
             "danceinn",
             "vins",
             "manifest",
+            "rtribe",
+            "goodmove",
         ],
         help="Specify the studio to populate workshops for",
     )
@@ -1160,6 +1180,8 @@ def main():
             "https://www.yoactiv.com/Event/",
             max_depth=1,
         ),
+        RtribeStudio(),
+        GoodMoveStudio(),
     ]
 
     # Filter studios based on command-line argument
@@ -1168,6 +1190,8 @@ def main():
         "danceinn": "dance.inn.bangalore",
         "vins": "vins.dance.co",
         "manifest": "manifestbytmn",
+        "rtribe": "beinrtribe",
+        "goodmove": "goodmove_studios",
         "all": "all",
     }
     studios = (
