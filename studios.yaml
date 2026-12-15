@@ -7,7 +7,7 @@ studios:
     name: Manifest
     city: bengaluru
     city_label: Bengaluru (Bangalore)
-    area: Indiranagar
+    area: Sarjapur
     start_url: https://manifest.twinmenot.com/
     fetch_mode: browser
     wait_for_regex: 'href="/workshops/'
@@ -45,7 +45,7 @@ studios:
     name: DNA
     city: bengaluru
     city_label: Bengaluru (Bangalore)
-    area: Koramangala
+    area: HSR Layout
     start_url: "https://www.yoactiv.com/eventplugin.aspx?Apikey=ZL0C5CwgOJzo38yELwSW/g==&utm_source=ig&utm_medium=social&utm_content=link_in_bio"
     fetch_mode: http
     link_regex: 'href=["'']((?:https?://www\.yoactiv\.com)?/[Ee]vent/[^"'']+)["'']'
@@ -64,7 +64,7 @@ studios:
     name: Dance Inn
     city: bengaluru
     city_label: Bengaluru (Bangalore)
-    area: HSR Layout
+    area: JP Nagar
     start_url: https://danceinn.studio/workshops/bangalore/
     fetch_mode: browser
     wait_for_regex: 'https://rzp\.io/rzp/'

@@ -143,11 +143,11 @@ CITIES: Dict[str, Dict[str, Any]] = {
 
 # Fallback neighborhood names for existing studios until MongoDB documents carry `area`.
 STUDIO_DEFAULT_AREAS: Dict[str, str] = {
-    "manifestbytmn": "Indiranagar",
+    "manifestbytmn": "Sarjapur",
     "vins.dance.co": "Koramangala",
-    "dance.inn.bangalore": "HSR Layout",
-    "dance_n_addiction": "Koramangala",
-    "theroyaldancespace": "Jayanagar",
+    "dance.inn.bangalore": "JP Nagar",
+    "dance_n_addiction": "HSR Layout",
+    "theroyaldancespace": "Koramangala",
     "beinrtribe": "Koramangala",
     "goodmove_studios": "Koramangala",
     # Mumbai

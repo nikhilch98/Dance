@@ -3,11 +3,11 @@ window.NachnaWeb = (() => {
   const APP_STORE_URL = "https://apps.apple.com/in/app/nachna-discover-dance/id6746702742";
 
   const STUDIO_AREAS = {
-    manifestbytmn: "Indiranagar",
+    manifestbytmn: "Sarjapur",
     "vins.dance.co": "Koramangala",
-    "dance.inn.bangalore": "HSR Layout",
-    dance_n_addiction: "Koramangala",
-    theroyaldancespace: "Jayanagar",
+    "dance.inn.bangalore": "JP Nagar",
+    dance_n_addiction: "HSR Layout",
+    theroyaldancespace: "Koramangala",
     beinrtribe: "Koramangala",
     goodmove_studios: "Koramangala",
     tangerineartsstudio: "Bandra West",
