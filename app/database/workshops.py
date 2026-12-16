@@ -258,6 +258,7 @@ class DatabaseOperations:
                 "name": artist["artist_name"],
                 "image_url": artist.get("image_url"),
                 "instagram_link": artist["instagram_link"],
+                "follower_count": artist.get("follower_count"),
             }
             for artist in all_artists if has_workshops is None or (has_workshops and artist["artist_id"] in artists_with_workshops) or (not has_workshops and artist["artist_id"] not in artists_with_workshops)
         ], key=lambda x: x["name"])

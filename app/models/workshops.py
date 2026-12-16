@@ -42,6 +42,7 @@ class Artist(BaseModel):
     name: str
     image_url: Optional[HttpUrl]
     instagram_link: HttpUrl
+    follower_count: Optional[int] = None
 
 
 class Studio(BaseModel):
