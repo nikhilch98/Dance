@@ -81,17 +81,17 @@ class _OrdersScreenState extends State<OrdersScreen>
         }
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0A0A0F),
+          backgroundColor: const Color(0xFFFAF9F6),
           body: Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF0A0A0F),
-                  Color(0xFF1A1A2E),
-                  Color(0xFF16213E),
-                  Color(0xFF0F3460),
+                  Color(0xFFFAF9F6),
+                  Color(0xFFFAF9F6),
+                  Color(0xFFF5F3EE),
+                  Color(0xFFFAF9F6),
                 ],
               ),
             ),
@@ -110,57 +110,42 @@ class _OrdersScreenState extends State<OrdersScreen>
                       onPressed: () => Navigator.of(context).pop(),
                       icon: Icon(
                         Icons.arrow_back_rounded,
-                        color: Colors.white,
+                        color: const Color(0xFF121116),
                         size: ResponsiveUtils.iconMedium(context),
                       ),
                     ),
                     flexibleSpace: FlexibleSpaceBar(
                       background: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.white.withOpacity(0.1),
-                              Colors.white.withOpacity(0.05),
-                            ],
-                          ),
-                        ),
-                        child: ClipRRect(
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                            child: Container(
-                              padding: ResponsiveUtils.paddingLarge(context),
-                              child: Align(
-                                alignment: Alignment.bottomLeft,
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: ResponsiveUtils.paddingSmall(context),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                                        gradient: const LinearGradient(
-                                          colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        Icons.receipt_long_rounded,
-                                        color: Colors.white,
-                                        size: ResponsiveUtils.iconMedium(context),
-                                      ),
-                                    ),
-                                    SizedBox(width: ResponsiveUtils.spacingLarge(context)),
-                                    Text(
-                                      'My Orders',
-                                      style: TextStyle(
-                                        fontSize: ResponsiveUtils.h2(context),
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                        letterSpacing: 1.2,
-                                      ),
-                                    ),
-                                  ],
+                        color: const Color(0xFFFAF9F6),
+                        padding: ResponsiveUtils.paddingLarge(context),
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: ResponsiveUtils.paddingSmall(context),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  color: const Color(0xFFFFFFFF),
+                                  border: Border.all(color: const Color(0x1F111113)),
+                                ),
+                                child: Icon(
+                                  Icons.receipt_long_rounded,
+                                  color: const Color(0xFF121116),
+                                  size: ResponsiveUtils.iconMedium(context),
                                 ),
                               ),
-                            ),
+                              SizedBox(width: ResponsiveUtils.spacingMedium(context)),
+                              Text(
+                                'My Orders',
+                                style: TextStyle(
+                                  fontSize: ResponsiveUtils.h2(context),
+                                  fontWeight: FontWeight.w800,
+                                  color: const Color(0xFF121116),
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -179,7 +164,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                         physics: const BouncingScrollPhysics(),
                         child: Row(
                           children: [
-                            _buildFilterChip('All Orders', null, const Color(0xFF3B82F6)),
+                            _buildFilterChip('All Orders', null, const Color(0xFF121116)),
                             SizedBox(width: ResponsiveUtils.spacingSmall(context)),
                             _buildFilterChip('Pending', [OrderStatus.created], const Color(0xFFFF8C00)),
                             SizedBox(width: ResponsiveUtils.spacingSmall(context)),
@@ -246,7 +231,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? color : Colors.white70,
+            color: isSelected ? color : const Color(0xFF52505C),
             fontSize: ResponsiveUtils.micro(context),
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           ),
@@ -263,24 +248,19 @@ class _OrdersScreenState extends State<OrdersScreen>
           padding: ResponsiveUtils.paddingXLarge(context),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-            gradient: LinearGradient(
-              colors: [
-                Colors.white.withOpacity(0.1),
-                Colors.white.withOpacity(0.05),
-              ],
-            ),
+            color: const Color(0xFFFFFFFF),
           ),
           child: Column(
             children: [
               CircularProgressIndicator(
-                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF3B82F6)),
+                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFE11D48)),
                 strokeWidth: ResponsiveUtils.borderWidthMedium(context),
               ),
               SizedBox(height: ResponsiveUtils.spacingMedium(context)),
               Text(
                 'Loading your orders...',
                 style: TextStyle(
-                  color: Colors.white70,
+                  color: const Color(0xFF52505C),
                   fontSize: ResponsiveUtils.body2(context),
                 ),
               ),
@@ -326,7 +306,7 @@ class _OrdersScreenState extends State<OrdersScreen>
             Text(
               error,
               style: TextStyle(
-                color: Colors.white70,
+                color: const Color(0xFF52505C),
                 fontSize: ResponsiveUtils.body2(context),
               ),
               textAlign: TextAlign.center,
@@ -353,26 +333,21 @@ class _OrdersScreenState extends State<OrdersScreen>
         padding: ResponsiveUtils.paddingXLarge(context),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.1),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
-          border: Border.all(color: Colors.white.withOpacity(0.2)),
+          color: const Color(0xFFFFFFFF),
+          border: Border.all(color: const Color(0x1F111113)),
         ),
         child: Column(
           children: [
             Icon(
               Icons.receipt_long_outlined,
               size: ResponsiveUtils.iconXLarge(context) * 1.5,
-              color: Colors.white.withOpacity(0.5),
+              color: const Color(0xFF83808E),
             ),
             SizedBox(height: ResponsiveUtils.spacingLarge(context)),
             Text(
               _currentFilter == 'All Orders' ? 'No orders yet' : 'No $_currentFilter found',
               style: TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 fontSize: ResponsiveUtils.body1(context),
                 fontWeight: FontWeight.bold,
               ),
@@ -383,7 +358,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                   ? 'When you register for workshops, your orders will appear here.'
                   : 'Try selecting a different filter to see more orders.',
               style: TextStyle(
-                color: Colors.white70,
+                color: const Color(0xFF52505C),
                 fontSize: ResponsiveUtils.body2(context),
               ),
               textAlign: TextAlign.center,
@@ -416,14 +391,9 @@ class _OrdersScreenState extends State<OrdersScreen>
         margin: EdgeInsets.only(bottom: ResponsiveUtils.spacingMedium(context)),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.15),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
+          color: const Color(0xFFFFFFFF),
           border: Border.all(
-            color: Colors.white.withOpacity(0.2),
+            color: const Color(0x1F111113),
             width: ResponsiveUtils.borderWidthThin(context),
           ),
           boxShadow: [
@@ -453,7 +423,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                             Text(
                               order.workshopDetails.title,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: const Color(0xFF121116),
                                 fontSize: ResponsiveUtils.body1(context),
                                 fontWeight: FontWeight.bold,
                               ),
@@ -464,7 +434,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                             Text(
                               order.formattedOrderId,
                               style: TextStyle(
-                                color: const Color(0xFF00D4FF),
+                                color: const Color(0xFFE11D48),
                                 fontSize: ResponsiveUtils.micro(context),
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.5,
@@ -560,14 +530,14 @@ class _OrdersScreenState extends State<OrdersScreen>
                             Text(
                               'Amount',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.7),
+                                color: const Color(0xFF52505C),
                                 fontSize: ResponsiveUtils.micro(context),
                               ),
                             ),
                             Text(
                               order.formattedAmount,
                               style: TextStyle(
-                                color: const Color(0xFF00D4FF),
+                                color: const Color(0xFFE11D48),
                                 fontSize: ResponsiveUtils.body1(context),
                                 fontWeight: FontWeight.bold,
                               ),
@@ -646,14 +616,14 @@ class _OrdersScreenState extends State<OrdersScreen>
                               Text(
                                 'Final Amount',
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: const Color(0xFF52505C),
                                   fontSize: ResponsiveUtils.micro(context),
                                 ),
                               ),
                               Text(
                                 order.formattedFinalAmountPaid,
                                 style: TextStyle(
-                                  color: const Color(0xFF00D4FF),
+                                  color: const Color(0xFFE11D48),
                                   fontSize: ResponsiveUtils.body1(context),
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -685,7 +655,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                         child: Text(
                           'Ordered on ${_formatDateTime(order.createdAt)}',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.5),
+                            color: const Color(0xFF83808E),
                             fontSize: ResponsiveUtils.micro(context),
                           ),
                         ),
@@ -743,7 +713,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         children: [
           Icon(
             icon,
-            color: Colors.white.withOpacity(0.7),
+            color: const Color(0xFF52505C),
             size: ResponsiveUtils.iconXSmall(context),
           ),
           SizedBox(width: ResponsiveUtils.spacingXSmall(context)),
@@ -754,14 +724,14 @@ class _OrdersScreenState extends State<OrdersScreen>
                 Text(
                   label,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.6),
+                    color: const Color(0xFF83808E),
                     fontSize: ResponsiveUtils.micro(context),
                   ),
                 ),
                 Text(
                   value,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
+                    color: const Color(0xFF52505C),
                     fontSize: ResponsiveUtils.micro(context),
                     fontWeight: FontWeight.w500,
                   ),
@@ -856,7 +826,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                 Text(
                   'Cashback Earned (15%)',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
+                    color: const Color(0xFF52505C),
                     fontSize: ResponsiveUtils.micro(context),
                   ),
                 ),
@@ -881,7 +851,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                 Text(
                   'Rewards Redeemed',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
+                    color: const Color(0xFF52505C),
                     fontSize: ResponsiveUtils.micro(context),
                   ),
                 ),
@@ -900,7 +870,7 @@ class _OrdersScreenState extends State<OrdersScreen>
           // Show final amount paid if different from original
           if (order.hasFinalAmountPaid && order.hasRewardsRedeemed) ...[
             SizedBox(height: ResponsiveUtils.spacingXSmall(context)),
-            Divider(color: Colors.white.withOpacity(0.2), height: 1),
+            Divider(color: const Color(0x1F111113), height: 1),
             SizedBox(height: ResponsiveUtils.spacingXSmall(context)),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -908,7 +878,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                 Text(
                   'Final Amount Paid',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: const Color(0xFF121116),
                     fontSize: ResponsiveUtils.micro(context),
                     fontWeight: FontWeight.w600,
                   ),
@@ -916,7 +886,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                 Text(
                   order.formattedFinalAmountPaid,
                   style: TextStyle(
-                    color: const Color(0xFF00D4FF),
+                    color: const Color(0xFFE11D48),
                     fontSize: ResponsiveUtils.micro(context),
                     fontWeight: FontWeight.bold,
                   ),
@@ -965,7 +935,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                       Text(
                         'Rewards Redeemed',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.8),
+                          color: const Color(0xFF52505C),
                           fontSize: ResponsiveUtils.micro(context),
                         ),
                       ),
@@ -991,7 +961,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                       Text(
                         'Final Amount',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           fontSize: ResponsiveUtils.micro(context),
                           fontWeight: FontWeight.w600,
                         ),
@@ -999,7 +969,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                       Text(
                         order.formattedFinalAmountPaid,
                         style: TextStyle(
-                          color: const Color(0xFF00D4FF),
+                          color: const Color(0xFFE11D48),
                           fontSize: ResponsiveUtils.micro(context),
                           fontWeight: FontWeight.bold,
                         ),
@@ -1074,24 +1044,24 @@ class _OrdersScreenState extends State<OrdersScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A2E),
+        backgroundColor: const Color(0xFFFAF9F6),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
         title: const Text(
           'Complete Payment',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: Color(0xFF121116), fontWeight: FontWeight.w800),
         ),
         content: Text(
           'Complete your payment for ${order.workshopDetails.title} to receive your QR code.',
-          style: TextStyle(color: Colors.white.withOpacity(0.8)),
+          style: TextStyle(color: const Color(0xFF52505C)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(
               'Cancel',
-              style: TextStyle(color: Colors.white.withOpacity(0.6)),
+              style: TextStyle(color: const Color(0xFF83808E)),
             ),
           ),
           ElevatedButton(
@@ -1116,7 +1086,7 @@ class _OrdersScreenState extends State<OrdersScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: const Color(0xFF3B82F6),
+        backgroundColor: const Color(0xFF121116),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),

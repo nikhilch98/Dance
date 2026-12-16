@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import './auth_service.dart';
@@ -8,7 +9,16 @@ class VersionService {
   factory VersionService() => _instance;
   VersionService._internal();
 
+  static const String _iosStoreUrl =
+      'https://apps.apple.com/in/app/nachna-discover-dance/id6746702742';
+  static const String _androidStoreUrl =
+      'https://play.google.com/store/apps/details?id=com.nachna.nachna';
+
   final String baseUrl = 'https://nachna.com';
+
+  String get _platform => Platform.isAndroid ? 'android' : 'ios';
+  String get _defaultStoreUrl =>
+      Platform.isAndroid ? _androidStoreUrl : _iosStoreUrl;
 
   /// Get current app version
   Future<String> getCurrentVersion() async {
@@ -30,7 +40,7 @@ class VersionService {
       }
 
       final response = await http.get(
-        Uri.parse('$baseUrl/api/version/minimum'),
+        Uri.parse('$baseUrl/api/version/minimum?platform=$_platform'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -49,7 +59,8 @@ class VersionService {
         'minimum_version': '1.0.0',
         'force_update': false,
         'update_message': 'A new version is available. Please update to continue.',
-        'ios_app_store_url': 'https://apps.apple.com/app/idYOUR_APP_ID'
+        'ios_app_store_url': _defaultStoreUrl,
+        'android_play_store_url': _androidStoreUrl,
       };
     }
   }
@@ -62,6 +73,9 @@ class VersionService {
 
       final minimumVersion = versionData['minimum_version'] as String;
       final forceUpdate = versionData['force_update'] as bool;
+      final storeUrl = Platform.isAndroid
+          ? (versionData['android_play_store_url'] as String? ?? _androidStoreUrl)
+          : (versionData['ios_app_store_url'] as String? ?? _iosStoreUrl);
 
       // Compare versions
       final needsUpdate = _compareVersions(currentVersion, minimumVersion);
@@ -72,7 +86,8 @@ class VersionService {
         'current_version': currentVersion,
         'minimum_version': minimumVersion,
         'update_message': versionData['update_message'],
-        'ios_app_store_url': versionData['ios_app_store_url'],
+        'ios_app_store_url': storeUrl,
+        'store_url': storeUrl,
       };
     } catch (e) {
       print('Error checking for update: $e');
@@ -82,7 +97,8 @@ class VersionService {
         'current_version': '1.0.0',
         'minimum_version': '1.0.0',
         'update_message': 'Unable to check for updates',
-        'ios_app_store_url': 'https://apps.apple.com',
+        'ios_app_store_url': _defaultStoreUrl,
+        'store_url': _defaultStoreUrl,
       };
     }
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
+import '../theme/nachna_theme.dart';
 
+/// Clean elevated editorial card matching nachna.com's surface style.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -8,6 +9,7 @@ class GlassCard extends StatelessWidget {
   final double? width;
   final double? height;
   final List<BoxShadow>? boxShadow;
+  final Color? color;
 
   const GlassCard({
     super.key,
@@ -17,43 +19,38 @@ class GlassCard extends StatelessWidget {
     this.width,
     this.height,
     this.boxShadow,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
+    final radius = borderRadius ?? BorderRadius.circular(16);
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        borderRadius: borderRadius ?? BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        borderRadius: radius,
+        color: color ?? NachnaTheme.surface,
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: NachnaTheme.border,
           width: 1,
         ),
-        boxShadow: boxShadow ?? [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            offset: const Offset(0, 8),
-            blurRadius: 24,
-          ),
-        ],
+        boxShadow: boxShadow ??
+            [
+              BoxShadow(
+                color: NachnaTheme.ink.withOpacity(0.045),
+                offset: const Offset(0, 6),
+                blurRadius: 18,
+              ),
+            ],
       ),
       child: ClipRRect(
-        borderRadius: borderRadius ?? BorderRadius.circular(16),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: padding,
-            child: child,
-          ),
+        borderRadius: radius,
+        child: Container(
+          padding: padding,
+          child: child,
         ),
       ),
     );
   }
-} 
+}

@@ -152,10 +152,10 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0A1A0F),
-            Color(0xFF1A2E1A),
-            Color(0xFF16342E),
-            Color(0xFF0F4640),
+            Color(0xFFFAF9F6),
+            Color(0xFFF2FAF6),
+            Color(0xFFECFDF5),
+            Color(0xFFFAF9F6),
           ],
         ),
       );
@@ -166,8 +166,8 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF1A0F0A),
-            Color(0xFF2E1A1A),
+            Color(0xFFFAF9F6),
+            Color(0xFFFFF1F2),
             Color(0xFF342916),
             Color(0xFF46340F),
           ],
@@ -185,12 +185,12 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              color: Colors.white.withOpacity(0.1),
-              border: Border.all(color: Colors.white.withOpacity(0.2)),
+              color: const Color(0xFFF2F0EB),
+              border: Border.all(color: const Color(0x1F111113)),
             ),
             child: const Icon(
               Icons.arrow_back_rounded,
-              color: Colors.white,
+              color: const Color(0xFF121116),
               size: 20,
             ),
           ),
@@ -200,7 +200,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
           child: Text(
             'Order Status',
             style: TextStyle(
-              color: Colors.white,
+              color: const Color(0xFF121116),
               fontSize: ResponsiveUtils.h2(context),
               fontWeight: FontWeight.bold,
               letterSpacing: 1.2,
@@ -239,7 +239,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
           Text(
             'Loading order details...',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.body1(context),
             ),
           ),
@@ -271,7 +271,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
           Text(
             _errorMessage ?? 'Please try again',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.body2(context),
             ),
             textAlign: TextAlign.center,
@@ -374,7 +374,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
               ),
               child: const Icon(
                 Icons.hourglass_empty_rounded,
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 size: 60,
               ),
             ),
@@ -401,7 +401,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
           Text(
             'Your workshop registration is confirmed',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.body1(context),
             ),
             textAlign: TextAlign.center,
@@ -424,7 +424,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
           Text(
             'Please wait while we confirm your payment',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.body1(context),
             ),
             textAlign: TextAlign.center,
@@ -439,7 +439,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    Colors.white.withOpacity(0.6),
+                    const Color(0xFF83808E),
                   ),
                 ),
               ),
@@ -447,7 +447,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
               Text(
                 'Checking status every 5 seconds...',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.6),
+                  color: const Color(0xFF83808E),
                   fontSize: ResponsiveUtils.micro(context),
                 ),
               ),
@@ -464,28 +464,19 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Column(
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Order Details',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: const Color(0xFF121116),
                   fontSize: ResponsiveUtils.h3(context),
                   fontWeight: FontWeight.bold,
                 ),
@@ -508,13 +499,11 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
               ],
             ],
           ),
-        ),
-      ),
     );
   }
 
   Widget _buildDetailRow(String label, String value, {bool isStatus = false}) {
-    Color valueColor = Colors.white;
+    Color valueColor = const Color(0xFF121116);
     if (isStatus && _currentOrder != null) {
       valueColor = _currentOrder!.statusColor;
     }
@@ -527,7 +516,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
           child: Text(
             label,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.body2(context),
             ),
           ),
@@ -611,14 +600,14 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: Colors.white.withOpacity(0.1),
-          border: Border.all(color: Colors.white.withOpacity(0.2)),
+          color: const Color(0xFFF2F0EB),
+          border: Border.all(color: const Color(0x1F111113)),
         ),
         child: Row(
           children: [
             Icon(
               Icons.info_outline_rounded,
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               size: 20,
             ),
             const SizedBox(width: 12),
@@ -626,7 +615,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen>
               child: Text(
                 'Don\'t close this screen. We\'ll automatically update when payment is confirmed.',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: const Color(0xFF52505C),
                   fontSize: ResponsiveUtils.micro(context),
                 ),
               ),

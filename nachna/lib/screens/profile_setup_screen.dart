@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +5,7 @@ import 'package:flutter_datetime_picker_plus/flutter_datetime_picker_plus.dart' 
 import 'package:image_picker/image_picker.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
+import '../theme/nachna_theme.dart';
 import '../widgets/cached_image.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
@@ -105,28 +105,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     final screenHeight = screenSize.height;
     final screenWidth = screenSize.width;
     
-    return WillPopScope(
-      onWillPop: () async {
-        // Prevent back navigation during profile setup
-        return false;
-      },
+    final canGoBack = Navigator.of(context).canPop();
+    return PopScope(
+      canPop: canGoBack,
       child: Scaffold(
+        backgroundColor: NachnaTheme.bg,
         body: GestureDetector(
           onTap: () => FocusScope.of(context).unfocus(), // Dismiss keyboard on tap
-          child: Container(
-            height: MediaQuery.of(context).size.height,
-            width: MediaQuery.of(context).size.width,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF0A0A0F),
-                  Color(0xFF1A1A2E),
-                  Color(0xFF0F3460),
-                ],
-              ),
-            ),
+          child: NachnaCanvas(
             child: Padding(
               padding: EdgeInsets.only(
                 top: MediaQuery.of(context).padding.top,
@@ -191,16 +177,38 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       ),
       child: Column(
         children: [
-          SizedBox(height: screenHeight * 0.02),
+          if (Navigator.of(context).canPop())
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: NachnaTheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: NachnaTheme.border),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 16,
+                    color: NachnaTheme.ink,
+                  ),
+                ),
+              ),
+            )
+          else
+            SizedBox(height: screenHeight * 0.02),
           
           // Title
           Text(
-            'Complete Your\nProfile',
+            Navigator.of(context).canPop() ? 'Edit Your\nProfile' : 'Complete Your\nProfile',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: clampedTitleSize,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: const Color(0xFF121116),
               height: 1.1, // Reduced from 1.2
             ),
           ),
@@ -212,7 +220,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             'Help us personalize your dance experience',
             style: TextStyle(
               fontSize: (screenWidth * 0.032).clamp(11.0, 13.0), // Reduced from 0.037
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
             ),
           ),
         ],
@@ -236,12 +244,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   borderRadius: BorderRadius.circular(screenWidth * 0.1),
                   gradient: _profilePictureUrl == null
                       ? const LinearGradient(
-                          colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
+                          colors: [Color(0xFFE11D48), Color(0xFFF97316)],
                         )
                       : null,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF00D4FF).withOpacity(0.3),
+                      color: const Color(0xFFE11D48).withOpacity(0.3),
                       blurRadius: 15,
                       spreadRadius: 2,
                     ),
@@ -252,7 +260,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         imageUrl: 'https://nachna.com$_profilePictureUrl',
                         size: screenWidth * 0.2,
                         fallbackText: _nameController.text,
-                        fallbackGradientColors: const [Color(0xFF00D4FF), Color(0xFF9C27B0)],
+                        fallbackGradientColors: const [Color(0xFFE11D48), Color(0xFFF97316)],
                       )
                     : _buildDefaultAvatar(screenWidth),
               ),
@@ -267,12 +275,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     width: screenWidth * 0.07, // Reduced from 0.08
                     height: screenWidth * 0.07,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00D4FF),
+                      color: const Color(0xFFE11D48),
                       borderRadius: BorderRadius.circular(screenWidth * 0.035),
                       border: Border.all(color: Colors.white, width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
+                          color: const Color(0x0D121116),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -304,7 +312,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             style: TextStyle(
               fontSize: (screenWidth * 0.035).clamp(12.0, 14.0), // Reduced from 0.04
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: const Color(0xFF121116),
             ),
           ),
           
@@ -312,7 +320,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             '(Optional)',
             style: TextStyle(
               fontSize: (screenWidth * 0.028).clamp(10.0, 12.0), // Reduced from 0.032
-              color: Colors.white.withOpacity(0.6),
+              color: const Color(0xFF83808E),
             ),
           ),
         ],
@@ -328,7 +336,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(screenWidth * 0.125),
         gradient: const LinearGradient(
-          colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
+          colors: [Color(0xFFE11D48), Color(0xFFF97316)],
         ),
       ),
       child: Center(
@@ -352,21 +360,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     
     return Container(
       margin: EdgeInsets.symmetric(horizontal: horizontalPadding),
-      child: ClipRRect(
+      padding: EdgeInsets.all(screenWidth * 0.045),
+      decoration: BoxDecoration(
+        color: NachnaTheme.surface,
         borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: EdgeInsets.all(screenWidth * 0.03), // Reduced from 0.035
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.2),
-                width: 1,
-              ),
-            ),
-            child: Form(
+        border: Border.all(color: NachnaTheme.border, width: 1),
+        boxShadow: NachnaTheme.softShadow,
+      ),
+      child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -377,7 +378,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     style: TextStyle(
                       fontSize: (screenWidth * 0.042).clamp(15.0, 18.0), // Reduced from 0.048
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -447,9 +448,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 ],
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -464,39 +462,39 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   }) {
     return TextFormField(
       controller: controller,
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: const Color(0xFF121116)),
       validator: validator,
       textInputAction: TextInputAction.done, // Add done button to keyboard
       onFieldSubmitted: (_) => FocusScope.of(context).unfocus(), // Dismiss keyboard on done
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon, color: const Color(0xFF00D4FF)),
+        prefixIcon: Icon(icon, color: const Color(0xFFE11D48)),
         labelStyle: TextStyle(
-          color: Colors.white.withOpacity(0.8),
+          color: const Color(0xFF52505C),
           fontSize: (screenWidth * 0.037).clamp(13.0, 15.0),
         ),
         hintStyle: TextStyle(
-          color: Colors.white.withOpacity(0.5),
+          color: const Color(0xFF83808E),
           fontSize: (screenWidth * 0.037).clamp(13.0, 15.0),
         ),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1),
+        fillColor: const Color(0xFFF2F0EB),
         contentPadding: EdgeInsets.symmetric(
           horizontal: screenWidth * 0.04,
           vertical: screenHeight * 0.012, // Reduced from 0.015
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+          borderSide: BorderSide(color: const Color(0x1F111113)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+          borderSide: BorderSide(color: const Color(0x1F111113)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 2),
+          borderSide: const BorderSide(color: Color(0xFFE11D48), width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -520,13 +518,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           vertical: screenHeight * 0.018,
         ),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.1),
+          color: const Color(0xFFF2F0EB),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.2)),
+          border: Border.all(color: const Color(0x1F111113)),
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today, color: Color(0xFF00D4FF)),
+            const Icon(Icons.calendar_today, color: Color(0xFFE11D48)),
             SizedBox(width: screenWidth * 0.03),
             Expanded(
               child: Column(
@@ -536,7 +534,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   Text(
                     'Date of Birth',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
+                      color: const Color(0xFF52505C),
                       fontSize: (screenWidth * 0.03).clamp(11.0, 12.0),
                     ),
                     maxLines: 1,
@@ -547,9 +545,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     _dateOfBirth ?? 'Select your birth date',
                     style: TextStyle(
                       color: _dateOfBirth != null 
-                          ? Colors.white 
-                          : Colors.white.withOpacity(0.5),
+                          ? const Color(0xFF121116) 
+                          : const Color(0xFF83808E),
                       fontSize: (screenWidth * 0.04).clamp(14.0, 16.0),
+                      fontWeight: _dateOfBirth != null ? FontWeight.w600 : FontWeight.normal,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -559,7 +558,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             ),
             Icon(
               Icons.arrow_drop_down,
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
             ),
           ],
         ),
@@ -582,7 +581,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           child: Text(
             'Gender',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
+              color: const Color(0xFF52505C),
               fontSize: (screenWidth * 0.04).clamp(14.0, 16.0),
               fontWeight: FontWeight.w500,
             ),
@@ -604,25 +603,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               child: Container(
                 padding: buttonPadding,
                 decoration: BoxDecoration(
-                  gradient: isSelected
-                      ? const LinearGradient(
-                          colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                        )
-                      : null,
-                  color: isSelected ? null : Colors.white.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(25),
+                  color: isSelected ? NachnaTheme.ink : NachnaTheme.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: isSelected 
-                        ? Colors.transparent 
-                        : Colors.white.withOpacity(0.2),
+                    color: isSelected ? NachnaTheme.ink : NachnaTheme.border,
                   ),
                 ),
                 child: Text(
                   gender.toUpperCase(),
                   style: TextStyle(
-                    color: Colors.white,
+                    color: isSelected ? Colors.white : const Color(0xFF121116),
                     fontSize: (screenWidth * 0.032).clamp(12.0, 14.0),
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -651,7 +643,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               height: screenHeight * 0.055, // Reduced from 0.06
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.3)),
+                border: Border.all(color: const Color(0x1F111113)),
               ),
               child: Material(
                 color: Colors.transparent,
@@ -664,7 +656,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       style: TextStyle(
                         fontSize: (screenWidth * 0.034).clamp(12.0, 14.0), // Reduced from 0.037
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: const Color(0xFF121116),
                       ),
                     ),
                   ),
@@ -681,19 +673,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             child: Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 return Container(
-                  height: screenHeight * 0.055, // Reduced from 0.06
+                  height: screenHeight * 0.055,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF00D4FF).withOpacity(0.3),
-                        blurRadius: 15,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(14),
+                    color: NachnaTheme.ink,
                   ),
                   child: Material(
                     color: Colors.transparent,
@@ -734,10 +717,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       maxTime: DateTime.now().subtract(const Duration(days: 365 * 13)), // At least 13 years old
       currentTime: _selectedDate ?? DateTime.now().subtract(const Duration(days: 365 * 18)), // Default to 18 years ago
       theme: picker.DatePickerTheme(
-        backgroundColor: const Color(0xFF1A1A2E),
-        itemStyle: const TextStyle(color: Colors.white),
-        doneStyle: const TextStyle(color: Color(0xFF00D4FF)),
-        cancelStyle: const TextStyle(color: Colors.grey),
+        backgroundColor: const Color(0xFFFAF9F6),
+        itemStyle: const TextStyle(color: Color(0xFF121116), fontWeight: FontWeight.w600),
+        doneStyle: const TextStyle(color: Color(0xFFE11D48), fontWeight: FontWeight.w700),
+        cancelStyle: const TextStyle(color: Color(0xFF52505C)),
       ),
       onConfirm: (date) {
         setState(() {
@@ -803,79 +786,68 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       builder: (context) => Container(
         decoration: BoxDecoration(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.15),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
+          color: const Color(0xFFFFFFFF),
           border: Border.all(
-            color: Colors.white.withOpacity(0.2),
+            color: const Color(0x1F111113),
           ),
         ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  color: const Color(0x1F111113),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Profile Picture',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF121116),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(2),
-                      color: Colors.white.withOpacity(0.3),
+                  Expanded(
+                    child: _buildImagePickerOption(
+                      'Camera',
+                      Icons.camera_alt_rounded,
+                      const Color(0xFF121116),
+                      () => _pickImage(ImageSource.camera),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Profile Picture',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildImagePickerOption(
+                      'Gallery',
+                      Icons.photo_library_rounded,
+                      const Color(0xFF10B981),
+                      () => _pickImage(ImageSource.gallery),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildImagePickerOption(
-                          'Camera',
-                          Icons.camera_alt_rounded,
-                          const Color(0xFF3B82F6),
-                          () => _pickImage(ImageSource.camera),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildImagePickerOption(
-                          'Gallery',
-                          Icons.photo_library_rounded,
-                          const Color(0xFF10B981),
-                          () => _pickImage(ImageSource.gallery),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_profilePictureUrl != null) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: _buildImagePickerOption(
-                        'Remove Picture',
-                        Icons.delete_rounded,
-                        const Color(0xFFFF006E),
-                        () => _removeProfilePicture(),
-                      ),
-                    ),
-                  ],
                 ],
               ),
-            ),
+              if (_profilePictureUrl != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: _buildImagePickerOption(
+                    'Remove Picture',
+                    Icons.delete_rounded,
+                    const Color(0xFFE11D48),
+                    () => _removeProfilePicture(),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

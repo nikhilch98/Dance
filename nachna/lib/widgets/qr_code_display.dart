@@ -123,9 +123,9 @@ class QRCodeDisplay extends StatelessWidget {
                       child: Text(
                         order.formattedOrderId,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           fontSize: isFullscreen ? 18 : 16,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -231,8 +231,8 @@ class QRCodeDisplay extends StatelessWidget {
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: order.qrCodeData != null
-                      ? const Color(0xFF3B82F6)
-                      : Colors.grey.withOpacity(0.3),
+                      ? const Color(0xFF121116)
+                      : const Color(0xFFF2F0EB),
                   padding: EdgeInsets.symmetric(
                     horizontal: isFullscreen ? 20 : 16,
                     vertical: isFullscreen ? 12 : 10,
@@ -345,9 +345,9 @@ class QRCodeDisplay extends StatelessWidget {
                       child: Text(
                         order.formattedOrderId,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           fontSize: isFullscreen ? 18 : 16,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -458,12 +458,12 @@ class QRCodeDisplay extends StatelessWidget {
                             icon: Icon(
                               Icons.share,
                               size: isFullscreen ? 16 : 14,
-                              color: const Color(0xFF3B82F6),
+                              color: const Color(0xFF121116),
                             ),
                             label: Text(
                               'Share',
                               style: TextStyle(
-                                color: const Color(0xFF3B82F6),
+                                color: const Color(0xFF121116),
                                 fontSize: isFullscreen ? 12 : 10,
                                 fontWeight: FontWeight.w600,
                               ),

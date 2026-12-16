@@ -1,8 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../theme/nachna_theme.dart';
 import '../utils/responsive_utils.dart';
 import './otp_verification_screen.dart';
 
@@ -64,21 +64,10 @@ class _MobileInputScreenState extends State<MobileInputScreen>
     final screenWidth = screenSize.width;
     
     return Scaffold(
+      backgroundColor: NachnaTheme.bg,
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF0A0A0F),
-                Color(0xFF1A1A2E),
-                Color(0xFF16213E),
-                Color(0xFF0F3460),
-              ],
-            ),
-          ),
+        child: NachnaCanvas(
           child: SafeArea(
             child: AnimatedBuilder(
               animation: _animationController,
@@ -124,28 +113,23 @@ class _MobileInputScreenState extends State<MobileInputScreen>
       padding: ResponsiveUtils.paddingLarge(context),
       child: Column(
         children: [
-          // Logo/Icon
+          // Style 2 Nachna Brand Emblem
           Container(
-            width: ResponsiveUtils.avatarSizeLarge(context),
-            height: ResponsiveUtils.avatarSizeLarge(context),
+            width: 86,
+            height: 86,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0x1F111113)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF00D4FF).withOpacity(0.3),
-                  blurRadius: 15,
-                  spreadRadius: 3,
+                  color: const Color(0xFF121116).withOpacity(0.08),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
-            child: Icon(
-              Icons.phone_android,
-              size: ResponsiveUtils.iconXLarge(context),
-              color: Colors.white,
-            ),
+            clipBehavior: Clip.antiAlias,
+            child: Image.asset('logo.png', fit: BoxFit.cover),
           ),
           
           SizedBox(height: ResponsiveUtils.spacingLarge(context)),
@@ -156,9 +140,9 @@ class _MobileInputScreenState extends State<MobileInputScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: ResponsiveUtils.h1(context),
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              letterSpacing: 1.2,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF121116),
+              letterSpacing: -0.5,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -172,7 +156,7 @@ class _MobileInputScreenState extends State<MobileInputScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: ResponsiveUtils.body2(context),
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               height: 1.4,
             ),
             maxLines: 2,
@@ -207,25 +191,16 @@ class _MobileInputScreenState extends State<MobileInputScreen>
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: ResponsiveUtils.borderWidthMedium(context),
         ),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: ResponsiveUtils.paddingMedium(context),
-            child: Row(
-              children: [
+      child: Container(
+        padding: ResponsiveUtils.paddingMedium(context),
+        child: Row(
+          children: [
                 // Country Code
                 Container(
                   padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.spacingSmall(context)),
@@ -239,7 +214,7 @@ class _MobileInputScreenState extends State<MobileInputScreen>
                       Text(
                         '+91',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           fontSize: ResponsiveUtils.body1(context),
                           fontWeight: FontWeight.w500,
                         ),
@@ -248,7 +223,7 @@ class _MobileInputScreenState extends State<MobileInputScreen>
                       Container(
                         width: ResponsiveUtils.borderWidthThin(context),
                         height: ResponsiveUtils.iconMedium(context),
-                        color: Colors.white.withOpacity(0.3),
+                        color: const Color(0x1F111113),
                       ),
                       SizedBox(width: ResponsiveUtils.spacingMedium(context)),
                     ],
@@ -265,7 +240,7 @@ class _MobileInputScreenState extends State<MobileInputScreen>
                       LengthLimitingTextInputFormatter(10),
                     ],
                     style: TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                       fontSize: ResponsiveUtils.body1(context),
                       fontWeight: FontWeight.w500,
                     ),
@@ -274,10 +249,15 @@ class _MobileInputScreenState extends State<MobileInputScreen>
                     decoration: InputDecoration(
                       hintText: 'Mobile Number',
                       hintStyle: TextStyle(
-                        color: Colors.white.withOpacity(0.5),
+                        color: const Color(0xFF83808E),
                         fontSize: ResponsiveUtils.body1(context),
                       ),
+                      filled: false,
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(
                         vertical: ResponsiveUtils.spacingSmall(context),
                       ),
@@ -300,56 +280,29 @@ class _MobileInputScreenState extends State<MobileInputScreen>
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 
   Widget _buildSendOTPButton(double screenHeight, double screenWidth) {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
-        // More robust loading state detection
         final isLoading = _isSendingOTP || 
             (authProvider.isLoading && authProvider.state == AuthState.loading);
         final isFormValid = _mobileController.text.length == 10;
-        
-        // Debug logging
-        print('[MobileInput Button] Local loading: $_isSendingOTP, '
-              'AuthProvider loading: ${authProvider.isLoading}, '
-              'AuthProvider state: ${authProvider.state}, '
-              'Combined loading: $isLoading, '
-              'Form valid: $isFormValid');
+        final isDisabled = isLoading || !isFormValid;
         
         return Container(
           width: double.infinity,
           height: ResponsiveUtils.buttonHeight(context),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-            gradient: (isLoading || !isFormValid)
-                ? LinearGradient(
-                    colors: [
-                      Colors.grey.withOpacity(0.5),
-                      Colors.grey.withOpacity(0.3),
-                    ],
-                  )
-                : const LinearGradient(
-                    colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                  ),
-            boxShadow: (isLoading || !isFormValid)
-                ? []
-                : [
-                    BoxShadow(
-                      color: const Color(0xFF00D4FF).withOpacity(0.3),
-                      blurRadius: 15,
-                      spreadRadius: 2,
-                    ),
-                  ],
+            color: isDisabled ? const Color(0xFFE9E6DF) : const Color(0xFF121116),
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-              onTap: (isLoading || !isFormValid) ? null : _sendOTP,
+              onTap: isDisabled ? null : _sendOTP,
               child: Container(
                 alignment: Alignment.center,
                 child: isLoading
@@ -364,10 +317,10 @@ class _MobileInputScreenState extends State<MobileInputScreen>
                     : Text(
                         'Continue',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: isDisabled ? const Color(0xFF83808E) : Colors.white,
                           fontSize: ResponsiveUtils.body1(context),
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

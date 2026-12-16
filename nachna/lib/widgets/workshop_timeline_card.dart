@@ -1,0 +1,314 @@
+import 'package:flutter/material.dart';
+import '../theme/nachna_theme.dart';
+import 'cached_image.dart';
+
+/// Day section header with coral timeline dot and class count pill.
+class TimelineDayHeader extends StatelessWidget {
+  final String label;
+  final int count;
+
+  const TimelineDayHeader({
+    super.key,
+    required this.label,
+    required this.count,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: NachnaTheme.accentSoft,
+              border: Border.all(color: NachnaTheme.accent.withOpacity(0.35)),
+            ),
+            child: Center(
+              child: Container(
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: NachnaTheme.accent,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+                color: NachnaTheme.ink,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: NachnaTheme.subtle,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '$count class${count == 1 ? '' : 'es'}',
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: NachnaTheme.ink2,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Editorial timeline card matching nachna.com's `.tl-card`.
+class WorkshopTimelineCard extends StatelessWidget {
+  final String song;
+  final String artist;
+  final String time;
+  final String studioId;
+  final String studioName;
+  final String area;
+  final String priceLabel;
+  final int tierCount;
+  final bool hasEarlyBird;
+  final bool hasChoreoReel;
+  final String? artistImageUrl;
+  final VoidCallback onTap;
+
+  const WorkshopTimelineCard({
+    super.key,
+    required this.song,
+    required this.artist,
+    required this.time,
+    required this.studioId,
+    required this.studioName,
+    required this.area,
+    required this.priceLabel,
+    required this.tierCount,
+    required this.hasEarlyBird,
+    required this.hasChoreoReel,
+    required this.artistImageUrl,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accentColor = NachnaTheme.studioColor(studioId);
+    final studioLogoUrl =
+        studioId.isNotEmpty ? 'https://nachna.com/api/image/studio/$studioId' : null;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: NachnaTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: NachnaTheme.border),
+              boxShadow: [
+                BoxShadow(
+                  color: NachnaTheme.ink.withOpacity(0.035),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Studio color edge strip
+                    Container(width: 3.5, color: accentColor),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        time,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: NachnaTheme.ink3,
+                                        ),
+                                      ),
+                                      if (hasEarlyBird)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: NachnaTheme.accentSoft,
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: const Text(
+                                            'Early Bird',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: NachnaTheme.accent,
+                                            ),
+                                          ),
+                                        ),
+                                      if (hasChoreoReel)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: NachnaTheme.subtle,
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: const Text(
+                                            '▶ Reel',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: NachnaTheme.ink2,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    song,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
+                                      color: NachnaTheme.ink,
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    artist,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: NachnaTheme.ink2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      if (studioLogoUrl != null) ...[
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(4),
+                                          child: CachedImage(
+                                            imageUrl: studioLogoUrl,
+                                            width: 18,
+                                            height: 18,
+                                            fit: BoxFit.contain,
+                                            placeholderIcon:
+                                                Icons.business_rounded,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          '$studioName · $area',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: NachnaTheme.ink2,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        priceLabel,
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: NachnaTheme.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (tierCount > 1) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '$tierCount tiers',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: NachnaTheme.ink3,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                width: 74,
+                                height: 74,
+                                color: NachnaTheme.subtle,
+                                child: CachedImage(
+                                  imageUrl: artistImageUrl ?? studioLogoUrl,
+                                  width: 74,
+                                  height: 74,
+                                  fit: artistImageUrl != null
+                                      ? BoxFit.cover
+                                      : BoxFit.contain,
+                                  placeholderIcon: Icons.person_rounded,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -11,6 +11,7 @@ Artist _$ArtistFromJson(Map<String, dynamic> json) => Artist(
       name: json['name'] as String,
       imageUrl: json['image_url'] as String?,
       instagramLink: json['instagram_link'] as String,
+      followerCount: (json['follower_count'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$ArtistToJson(Artist instance) => <String, dynamic>{
@@ -18,4 +19,5 @@ Map<String, dynamic> _$ArtistToJson(Artist instance) => <String, dynamic>{
       'name': instance.name,
       'image_url': instance.imageUrl,
       'instagram_link': instance.instagramLink,
+      'follower_count': instance.followerCount,
     };

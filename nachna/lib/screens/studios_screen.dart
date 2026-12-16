@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../models/studio.dart';
+import '../models/workshop.dart';
+import '../providers/city_provider.dart';
 import '../services/api_service.dart';
-import 'studio_detail_screen.dart';
-import '../utils/responsive_utils.dart';
+import '../theme/nachna_theme.dart';
+import '../utils/url_launcher_utils.dart';
 import '../widgets/cached_image.dart';
-import 'package:url_launcher/url_launcher.dart'; // Import url_launcher
-import 'dart:ui';
+import '../widgets/city_selector_pill.dart';
+import 'studio_detail_screen.dart';
 
 class StudiosScreen extends StatefulWidget {
   const StudiosScreen({super.key});
@@ -15,436 +19,374 @@ class StudiosScreen extends StatefulWidget {
 }
 
 class _StudiosScreenState extends State<StudiosScreen> {
-  late Future<List<Studio>> futureStudios;
+  final ApiService _apiService = ApiService();
+
+  String? _loadedCity;
+  bool _loading = true;
+  String? _error;
+  List<Studio> _studios = [];
+  Map<String, int> _workshopCounts = {};
 
   @override
-  void initState() {
-    super.initState();
-    futureStudios = ApiService().fetchStudios();
-  }
-
-  // Helper method to convert text to title case
-  String toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text.split(' ').map((word) {
-      if (word.isEmpty) return word;
-      return word[0].toUpperCase() + word.substring(1).toLowerCase();
-    }).join(' ');
-  }
-
-  // Helper method to handle Instagram linking
-  Future<void> _launchInstagram(String instagramUrl) async {
-    // Extract Instagram username from URL format: https://www.instagram.com/{username}/
-    String? username;
-    if (instagramUrl.contains('instagram.com/')) {
-      final parts = instagramUrl.split('instagram.com/');
-      if (parts.length > 1) {
-        // Remove trailing slash and any query parameters
-        username = parts[1].split('/')[0].split('?')[0];
-      }
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final city = context.watch<CityProvider>().selectedCity;
+    if (_loadedCity != city) {
+      _loadedCity = city;
+      _loadStudios(city);
     }
-    
-    if (username != null && username.isNotEmpty) {
-      final appUrl = 'instagram://user?username=$username';
-      final webUrl = 'https://instagram.com/$username';
+  }
 
-      if (await canLaunchUrl(Uri.parse(appUrl))) {
-        await launchUrl(Uri.parse(appUrl));
-      } else {
-        await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
-      }
-    } else {
-      // Fallback to original URL if username extraction fails
-      final webUrl = Uri.parse(instagramUrl);
-      if (await canLaunchUrl(webUrl)) {
-        await launchUrl(webUrl, mode: LaunchMode.externalApplication);
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Could not launch $instagramUrl'),
-              backgroundColor: Colors.red.withOpacity(0.8),
+  Future<void> _loadStudios(String city) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait<dynamic>([
+        _apiService.fetchStudios(city: city),
+        _apiService.fetchAllWorkshops(city: city).catchError(
+              (_) => CategorizedWorkshopResponse(thisWeek: [], postThisWeek: []),
             ),
-          );
+      ]);
+      if (!mounted || _loadedCity != city) return;
+
+      final studios = results[0] as List<Studio>;
+      final wsResp = results[1] as CategorizedWorkshopResponse;
+
+      final counts = <String, int>{};
+      for (final d in wsResp.thisWeek) {
+        for (final w in d.workshops) {
+          counts[w.studioId] = (counts[w.studioId] ?? 0) + 1;
         }
       }
+      for (final w in wsResp.postThisWeek) {
+        counts[w.studioId] = (counts[w.studioId] ?? 0) + 1;
+      }
+
+      studios.sort((a, b) => (counts[b.id] ?? 0).compareTo(counts[a.id] ?? 0));
+
+      setState(() {
+        _studios = studios;
+        _workshopCounts = counts;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || _loadedCity != city) return;
+      setState(() {
+        _error = 'Could not load studios right now.';
+        _loading = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final cityProvider = context.watch<CityProvider>();
+    final cityName = cityProvider.selectedCityName;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F), // Dark base with slight purple tint
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0A0A0F),
-              Color(0xFF1A1A2E),
-              Color(0xFF16213E),
-              Color(0xFF0F3460),
-            ],
-          ),
-        ),
+      backgroundColor: NachnaTheme.bg,
+      body: NachnaCanvas(
         child: SafeArea(
-          child: Column(
-            children: [
-              // Modern AppBar with glass effect
-              Container(
-                margin: ResponsiveUtils.paddingLarge(context),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.white.withOpacity(0.1),
-                      Colors.white.withOpacity(0.05),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
-                    width: ResponsiveUtils.borderWidthThin(context),
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        vertical: ResponsiveUtils.spacingXLarge(context), 
-                        horizontal: ResponsiveUtils.spacingXXLarge(context)
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: ResponsiveUtils.paddingSmall(context),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF00D4FF), Color(0xFF9D4EDD)],
+          bottom: false,
+          child: RefreshIndicator(
+            color: NachnaTheme.accent,
+            onRefresh: () => _loadStudios(cityProvider.selectedCity),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: const [
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: NachnaWordmark(fontSize: 23),
                               ),
                             ),
-                            child: Icon(
-                              Icons.business_rounded,
-                              color: Colors.white,
-                              size: ResponsiveUtils.iconSmall(context),
+                            SizedBox(width: 8),
+                            CitySelectorPill(),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: NachnaTheme.accent,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                          ),
-                          SizedBox(width: ResponsiveUtils.spacingLarge(context)),
-                          Text(
-                            'Studios',
-                            style: TextStyle(
-                              fontSize: ResponsiveUtils.h2(context),
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              letterSpacing: 1.2,
+                            const SizedBox(width: 7),
+                            Text(
+                              '${cityName.toUpperCase()} PARTNER STUDIOS',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.9,
+                                color: NachnaTheme.accent,
+                              ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Studios in $cityName',
+                          style: const TextStyle(
+                            fontSize: 27,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.7,
+                            color: NachnaTheme.ink,
                           ),
-                          const Spacer(),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _loading
+                              ? 'Loading partner studios...'
+                              : '${_studios.length} partner studio${_studios.length == 1 ? '' : 's'}',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            color: NachnaTheme.ink2,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-              // Studios Grid
-              Expanded(
-                child: FutureBuilder<List<Studio>>(
-                  future: futureStudios,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return Center(
-                        child: Container(
-                          padding: ResponsiveUtils.paddingXLarge(context),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.white.withOpacity(0.1),
-                                Colors.white.withOpacity(0.05),
-                              ],
-                            ),
-                          ),
-                          child: CircularProgressIndicator(
-                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00D4FF)),
-                            strokeWidth: 3,
-                          ),
-                        ),
-                      );
-                    } else if (snapshot.hasError) {
-                      return Center(
-                        child: Container(
-                          margin: ResponsiveUtils.paddingXLarge(context),
-                          padding: ResponsiveUtils.paddingXLarge(context),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.red.withOpacity(0.1),
-                                Colors.red.withOpacity(0.05),
-                              ],
-                            ),
-                            border: Border.all(color: Colors.red.withOpacity(0.3)),
-                          ),
-                          child: Text(
-                            'Error: ${snapshot.error}',
-                            style: TextStyle(
-                              color: Colors.redAccent, 
-                              fontSize: ResponsiveUtils.body1(context)
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      );
-                    } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                      return Center(
-                        child: Text(
-                          'No studios found.',
-                          style: TextStyle(
-                            color: Colors.white70, 
-                            fontSize: ResponsiveUtils.h3(context)
-                          ),
-                        ),
-                      );
-                    } else {
-                      return Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: ResponsiveUtils.spacingLarge(context)
-                        ),
-                        child: GridView.builder(
-                          physics: const BouncingScrollPhysics(),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: ResponsiveUtils.getGridColumns(context),
-                            crossAxisSpacing: ResponsiveUtils.spacingLarge(context),
-                            mainAxisSpacing: ResponsiveUtils.spacingLarge(context),
-                            childAspectRatio: ResponsiveUtils.getChildAspectRatio(context),
-                          ),
-                          itemCount: snapshot.data!.length,
-                          itemBuilder: (context, index) {
-                            final studio = snapshot.data![index];
-                            return _buildGlassyStudioCard(studio, context);
-                          },
-                        ),
-                      );
-                    }
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGlassyStudioCard(Studio studio, BuildContext context) {
-    // Calculate responsive values once to avoid MediaQuery in widget tree
-    final cardBorderRadius = ResponsiveUtils.cardBorderRadius(context);
-    final borderWidthThin = ResponsiveUtils.borderWidthThin(context);
-    final paddingLarge = ResponsiveUtils.paddingLarge(context);
-    final spacingLarge = ResponsiveUtils.spacingLarge(context);
-    final spacingSmall = ResponsiveUtils.spacingSmall(context);
-    final spacingXSmall = ResponsiveUtils.spacingXSmall(context);
-    final iconSmall = ResponsiveUtils.iconSmall(context);
-    final microSize = ResponsiveUtils.micro(context);
-    
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => StudioDetailScreen(studio: studio),
-          ),
-        );
-      },
-      child: Container(
-        width: ResponsiveUtils.artistCardWidth(context),
-        height: ResponsiveUtils.artistCardHeight(context),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(cardBorderRadius),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white.withOpacity(0.15),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.2),
-            width: borderWidthThin,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.3),
-              offset: const Offset(0, 8),
-              blurRadius: 24,
-            ),
-            BoxShadow(
-              color: const Color(0xFF00D4FF).withOpacity(0.1),
-              offset: const Offset(0, 4),
-              blurRadius: 12,
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(cardBorderRadius),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(
-              padding: paddingLarge,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(spacingLarge),
-                        gradient: LinearGradient(
-                          colors: [
-                            const Color(0xFF00D4FF).withOpacity(0.3),
-                            const Color(0xFF9D4EDD).withOpacity(0.3),
-                          ],
+                if (_loading)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 80),
+                        child: CircularProgressIndicator(
+                          color: NachnaTheme.accent,
+                          strokeWidth: 2.5,
                         ),
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(spacingLarge),
-                        child: Stack(
-                          children: [
-                            studio.id.isNotEmpty
-                                ? CachedImage.rectangular(
-                                    imageUrl: 'https://nachna.com/api/image/studio/${studio.id}',
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    borderRadius: 0,
-                                    fallbackText: studio.name,
-                                    fallbackGradientColors: [
-                                      const Color(0xFF00D4FF).withOpacity(0.7),
-                                      const Color(0xFF9D4EDD).withOpacity(0.7),
-                                    ],
-                                  )
-                                : _buildFallbackIcon(spacingLarge),
-                            // Instagram Icon (responsive size)
-                            Positioned(
-                              bottom: spacingSmall,
-                              right: spacingSmall,
-                              child: GestureDetector(
-                                onTap: () async {
-                                  await _launchInstagram(studio.instagramLink);
-                                },
+                    ),
+                  )
+                else if (_error != null)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _error!,
+                            style: const TextStyle(color: NachnaTheme.ink2),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed: () =>
+                                _loadStudios(cityProvider.selectedCity),
+                            child: const Text('Try Again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final studio = _studios[index];
+                          final count = _workshopCounts[studio.id] ?? 0;
+                          final area = NachnaTheme.studioArea(
+                            studio.id,
+                            apiArea: studio.area,
+                            fallback: cityName,
+                          );
+                          final accent = NachnaTheme.studioColor(studio.id);
+                          final logoUrl =
+                              studio.imageUrl?.isNotEmpty == true
+                                  ? studio.imageUrl
+                                  : 'https://nachna.com/api/image/studio/${studio.id}';
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Material(
+                              color: NachnaTheme.surface,
+                              borderRadius: BorderRadius.circular(16),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        StudioDetailScreen(studio: studio),
+                                  ),
+                                ),
                                 child: Container(
-                                  width: iconSmall * 1.3,
-                                  height: iconSmall * 1.3,
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(spacingSmall),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border:
+                                        Border.all(color: NachnaTheme.border),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withOpacity(0.3),
-                                        offset: Offset(0, spacingXSmall),
-                                        blurRadius: spacingSmall,
+                                        color: NachnaTheme.ink
+                                            .withOpacity(0.035),
+                                        blurRadius: 14,
+                                        offset: const Offset(0, 4),
                                       ),
                                     ],
                                   ),
                                   child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(spacingSmall),
-                                    child: Image.asset(
-                                      'instagram-icon.png',
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (context, error, stackTrace) {
-                                        // Fallback to gradient container with camera icon
-                                        return Container(
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(spacingSmall),
-                                            gradient: const LinearGradient(
-                                              colors: [Color(0xFFE4405F), Color(0xFFFCAF45)],
+                                    borderRadius: BorderRadius.circular(15),
+                                    child: IntrinsicHeight(
+                                      child: Row(
+                                        children: [
+                                          Container(width: 4, color: accent),
+                                          Expanded(
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(14),
+                                              child: Row(
+                                                children: [
+                                                  Container(
+                                                    width: 52,
+                                                    height: 52,
+                                                    padding:
+                                                        const EdgeInsets.all(6),
+                                                    decoration: BoxDecoration(
+                                                      color: NachnaTheme.surface,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              12),
+                                                      border: Border.all(
+                                                          color: NachnaTheme
+                                                              .border),
+                                                    ),
+                                                    child: CachedImage(
+                                                      imageUrl: logoUrl,
+                                                      width: 40,
+                                                      height: 40,
+                                                      fit: BoxFit.contain,
+                                                      placeholderIcon: Icons
+                                                          .business_rounded,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 14),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: [
+                                                        Text(
+                                                          NachnaTheme.titleCase(
+                                                              studio.name),
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 16,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            color:
+                                                                NachnaTheme.ink,
+                                                            letterSpacing: -0.2,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                        const SizedBox(
+                                                            height: 3),
+                                                        Text(
+                                                          '$area · $cityName',
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 13,
+                                                            color: NachnaTheme
+                                                                .ink2,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 5,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: count > 0
+                                                          ? NachnaTheme
+                                                              .accentSoft
+                                                          : NachnaTheme.subtle,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              999),
+                                                    ),
+                                                    child: Text(
+                                                      '$count live',
+                                                      style: TextStyle(
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: count > 0
+                                                            ? NachnaTheme.accent
+                                                            : NachnaTheme.ink3,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (studio.instagramLink
+                                                      .isNotEmpty) ...[
+                                                    const SizedBox(width: 6),
+                                                    IconButton(
+                                                      onPressed: () =>
+                                                          UrlLauncherUtils
+                                                              .launchInstagram(
+                                                        studio.instagramLink,
+                                                      ),
+                                                      icon: const Icon(
+                                                        Icons
+                                                            .open_in_new_rounded,
+                                                        size: 17,
+                                                        color: NachnaTheme.ink3,
+                                                      ),
+                                                      visualDensity:
+                                                          VisualDensity.compact,
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
                                             ),
                                           ),
-                                          child: Icon(
-                                            Icons.photo_camera,
-                                            color: Colors.white,
-                                            size: microSize * 1.2,
-                                          ),
-                                        );
-                                      },
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
+                          );
+                        },
+                        childCount: _studios.length,
                       ),
                     ),
                   ),
-                  SizedBox(height: ResponsiveUtils.spacingMedium(context)),
-                  Text(
-                    toTitleCase(studio.name),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: ResponsiveUtils.body2(context),
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: ResponsiveUtils.spacingSmall(context)),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: ResponsiveUtils.spacingXSmall(context), 
-                      vertical: ResponsiveUtils.spacingXSmall(context) * 0.5
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
-                      gradient: LinearGradient(
-                        colors: [
-                          const Color(0xFF00D4FF).withOpacity(0.2),
-                          const Color(0xFF9D4EDD).withOpacity(0.2),
-                        ],
-                      ),
-                    ),
-                    child: Text(
-                      'Tap to explore',
-                      style: TextStyle(
-                        color: const Color(0xFF00D4FF),
-                        fontSize: ResponsiveUtils.micro(context),
-                        fontWeight: FontWeight.w500,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
-
-  Widget _buildFallbackIcon(double borderRadius) {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(borderRadius),
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF00D4FF).withOpacity(0.3),
-            const Color(0xFF9D4EDD).withOpacity(0.3),
-          ],
-        ),
-      ),
-      child: Center(
-        child: Icon(
-          Icons.business_rounded,
-          size: (ResponsiveUtils.artistImageHeight(context) * 0.3).clamp(32.0, 56.0),
-          color: Colors.white70,
-        ),
-      ),
-    );
-  }
-} 
+}

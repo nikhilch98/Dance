@@ -136,16 +136,9 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
         padding: ResponsiveUtils.paddingXLarge(context),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white.withOpacity(0.15),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
+          color: const Color(0xFFFFFFFF),
           border: Border.all(
-            color: Colors.white.withOpacity(0.2),
+            color: const Color(0x1F111113),
             width: ResponsiveUtils.borderWidthThin(context),
           ),
         ),
@@ -161,7 +154,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(ResponsiveUtils.avatarSize(context)),
                     gradient: const LinearGradient(
-                      colors: [Color(0xFFFF006E), Color(0xFFDC2626)],
+                      colors: [Color(0xFFE11D48), Color(0xFFDC2626)],
                     ),
                   ),
                   child: Icon(
@@ -176,9 +169,9 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                 Text(
                   'Open Settings?',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: const Color(0xFF121116),
                     fontSize: ResponsiveUtils.h3(context),
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                   ),
                   textAlign: TextAlign.center,
                   maxLines: 1,
@@ -190,7 +183,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                 Text(
                   'To enable notifications, please open Settings and turn on notifications for Nachna.',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
+                    color: const Color(0xFF52505C),
                     fontSize: ResponsiveUtils.body2(context),
                     height: 1.4,
                   ),
@@ -217,7 +210,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                         child: Text(
                           'Later',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: const Color(0xFF52505C),
                             fontSize: ResponsiveUtils.body2(context),
                             fontWeight: FontWeight.w600,
                           ),
@@ -238,7 +231,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                           if (mounted) Navigator.of(context).pop(false);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00D4FF),
+                          backgroundColor: const Color(0xFFE11D48),
                           foregroundColor: Colors.white,
                           padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.spacingMedium(context)),
                           shape: RoundedRectangleBorder(
@@ -293,16 +286,9 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withOpacity(0.15),
-                        Colors.white.withOpacity(0.05),
-                      ],
-                    ),
+                    color: const Color(0xFFFFFFFF),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.2),
+                      color: const Color(0x1F111113),
                       width: ResponsiveUtils.borderWidthThin(context),
                     ),
                   ),
@@ -319,7 +305,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(ResponsiveUtils.avatarSize(context)),
                               gradient: const LinearGradient(
-                                colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
+                                colors: [Color(0xFFE11D48), Color(0xFFF97316)],
                               ),
                             ),
                             child: Icon(
@@ -335,10 +321,10 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                           Text(
                             'Stay Updated!',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: const Color(0xFF121116),
                               fontSize: ResponsiveUtils.h2(context),
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.2,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
                             ),
                             textAlign: TextAlign.center,
                             maxLines: 1,
@@ -351,7 +337,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                           Text(
                             'Get notified about new dance workshops, favorite artists, and exciting updates from Nachna.',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.85),
+                              color: const Color(0xFF52505C),
                               fontSize: ResponsiveUtils.body2(context),
                               height: 1.5,
                             ),
@@ -367,7 +353,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                             padding: ResponsiveUtils.paddingLarge(context),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-                              color: Colors.white.withOpacity(0.1),
+                              color: const Color(0xFFF2F0EB),
                             ),
                             child: Column(
                               children: [
@@ -399,7 +385,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                                 child: ElevatedButton(
                                   onPressed: _isRequesting ? null : _requestPermission,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF00D4FF),
+                                    backgroundColor: const Color(0xFFE11D48),
                                     foregroundColor: Colors.white,
                                     padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.spacingLarge(context)),
                                     shape: RoundedRectangleBorder(
@@ -440,7 +426,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
                                   child: Text(
                                     'Maybe Later',
                                     style: TextStyle(
-                                      color: Colors.white.withOpacity(0.7),
+                                      color: const Color(0xFF52505C),
                                       fontSize: ResponsiveUtils.body2(context),
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -469,7 +455,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
       children: [
         Icon(
           icon,
-          color: const Color(0xFF00D4FF),
+          color: const Color(0xFFE11D48),
           size: ResponsiveUtils.iconSmall(context),
         ),
         SizedBox(width: ResponsiveUtils.spacingMedium(context)),
@@ -477,7 +463,7 @@ class _NotificationPermissionDialogState extends State<NotificationPermissionDia
           child: Text(
             text,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.caption(context),
               fontWeight: FontWeight.w500,
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../theme/nachna_theme.dart';
 import 'deep_link_service.dart';
 
 /// Service for sharing content via various platforms (WhatsApp, Instagram, generic share).
@@ -116,8 +117,8 @@ class ShareService {
     required BuildContext context,
     required String text,
     required String instagramShareUrl,
-    String instagramTopColor = '#FF006E',
-    String instagramBottomColor = '#00D4FF',
+    String instagramTopColor = '#E11D48',
+    String instagramBottomColor = '#F97316',
   }) async {
     if (!context.mounted) return;
 
@@ -128,16 +129,7 @@ class ShareService {
         return Container(
           margin: const EdgeInsets.all(16),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              colors: [
-                Colors.black.withOpacity(0.55),
-                Colors.black.withOpacity(0.45),
-              ],
-            ),
-            border: Border.all(color: Colors.white.withOpacity(0.15), width: 1.0),
-          ),
+          decoration: NachnaTheme.cardDecoration(radius: 20),
           child: SafeArea(
             top: false,
             child: Column(
@@ -171,7 +163,7 @@ class ShareService {
                   ),
                   title: const Text(
                     'Share on WhatsApp',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: NachnaTheme.ink, fontWeight: FontWeight.w600),
                   ),
                   onTap: () async {
                     Navigator.of(ctx).pop();
@@ -179,7 +171,7 @@ class ShareService {
                   },
                 ),
 
-                const Divider(color: Colors.white24, height: 1),
+                const Divider(color: NachnaTheme.border, height: 1),
 
                 // Instagram Story option
                 ListTile(
@@ -188,13 +180,6 @@ class ShareService {
                     height: 28,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(6),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          offset: const Offset(0, 2),
-                          blurRadius: 6,
-                        ),
-                      ],
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(6),
@@ -222,7 +207,7 @@ class ShareService {
                   ),
                   title: const Text(
                     'Share to Instagram Story',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: NachnaTheme.ink, fontWeight: FontWeight.w600),
                   ),
                   onTap: () async {
                     Navigator.of(ctx).pop();
@@ -235,14 +220,14 @@ class ShareService {
                   },
                 ),
 
-                const Divider(color: Colors.white24, height: 1),
+                const Divider(color: NachnaTheme.border, height: 1),
 
                 // More options (native share)
                 ListTile(
-                  leading: const Icon(Icons.ios_share, color: Color(0xFF00D4FF)),
+                  leading: const Icon(Icons.ios_share, color: NachnaTheme.accent),
                   title: const Text(
                     'More...',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: NachnaTheme.ink, fontWeight: FontWeight.w600),
                   ),
                   onTap: () async {
                     Navigator.of(ctx).pop();

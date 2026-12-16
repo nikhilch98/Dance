@@ -123,7 +123,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
         context: context,
         barrierDismissible: false,
         builder: (context) => const Center(
-          child: CircularProgressIndicator(color: Color(0xFF00D4FF)),
+          child: CircularProgressIndicator(color: Color(0xFFE11D48)),
         ),
       );
 
@@ -173,17 +173,17 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: const Color(0xFFFAF9F6),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF0A0A0F),
-              const Color(0xFF1A1A2E),
-              const Color(0xFF16213E),
-              const Color(0xFF0F3460),
+              const Color(0xFFFAF9F6),
+              const Color(0xFFFAF9F6),
+              const Color(0xFFF5F3EE),
+              const Color(0xFFFAF9F6),
             ],
           ),
         ),
@@ -219,15 +219,15 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: Colors.white.withOpacity(0.1),
+                color: const Color(0xFFF2F0EB),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.2),
+                  color: const Color(0x1F111113),
                   width: 1,
                 ),
               ),
               child: Icon(
                 Icons.arrow_back_ios_new,
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 size: ResponsiveUtils.iconMedium(context),
               ),
             ),
@@ -237,7 +237,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             child: Text(
               'Use Rewards',
               style: TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 fontSize: ResponsiveUtils.h2(context),
                 fontWeight: FontWeight.bold,
               ),
@@ -254,14 +254,14 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           CircularProgressIndicator(
-            color: const Color(0xFF00D4FF),
+            color: const Color(0xFFE11D48),
             strokeWidth: 3,
           ),
           SizedBox(height: ResponsiveUtils.spacingLarge(context)),
           Text(
             'Loading reward options...',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.body1(context),
             ),
           ),
@@ -301,7 +301,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             Text(
               _errorMessage ?? 'Unknown error',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
+                color: const Color(0xFF52505C),
                 fontSize: ResponsiveUtils.body2(context),
               ),
               textAlign: TextAlign.center,
@@ -310,7 +310,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             ElevatedButton(
               onPressed: _proceedWithoutRedemption,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00D4FF),
+                backgroundColor: const Color(0xFFE11D48),
                 padding: EdgeInsets.symmetric(
                   vertical: ResponsiveUtils.spacingMedium(context),
                   horizontal: ResponsiveUtils.spacingXLarge(context),
@@ -373,14 +373,9 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
       padding: EdgeInsets.all(ResponsiveUtils.spacingLarge(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -390,7 +385,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
           Text(
             'Workshop Details',
             style: TextStyle(
-              color: const Color(0xFF00D4FF),
+              color: const Color(0xFFE11D48),
               fontSize: ResponsiveUtils.h3(context),
               fontWeight: FontWeight.bold,
             ),
@@ -405,7 +400,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             padding: EdgeInsets.all(ResponsiveUtils.spacingMedium(context)),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              color: const Color(0xFF00D4FF).withOpacity(0.2),
+              color: const Color(0xFFE11D48).withOpacity(0.2),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -428,7 +423,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
                         ? '₹${widget.workshop.currentPrice!.toStringAsFixed(0)}'
                         : widget.pricingInfo ?? '₹${widget.originalAmount.toStringAsFixed(0)}',
                     style: TextStyle(
-                      color: const Color(0xFF00D4FF),
+                      color: const Color(0xFFE11D48),
                       fontSize: ResponsiveUtils.h3(context),
                       fontWeight: FontWeight.bold,
                     ),
@@ -456,7 +451,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             child: Text(
               label,
               style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
+                color: const Color(0xFF52505C),
                 fontSize: ResponsiveUtils.body2(context),
               ),
               overflow: TextOverflow.ellipsis,
@@ -469,7 +464,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             child: Text(
               value,
               style: TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 fontSize: ResponsiveUtils.body2(context),
                 fontWeight: FontWeight.w500,
               ),
@@ -529,7 +524,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
                 child: Text(
                   'Available Balance',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: const Color(0xFF52505C),
                     fontSize: ResponsiveUtils.body1(context),
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -559,7 +554,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
                 child: Text(
                   'Max Redeemable',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: const Color(0xFF52505C),
                     fontSize: ResponsiveUtils.body2(context),
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -570,7 +565,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
                 child: Text(
                   '₹${workshopInfo.maxRedeemablePoints.toStringAsFixed(0)}',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: const Color(0xFF121116),
                     fontSize: ResponsiveUtils.body1(context),
                     fontWeight: FontWeight.w600,
                   ),
@@ -594,14 +589,9 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
       padding: EdgeInsets.all(ResponsiveUtils.spacingLarge(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -611,7 +601,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
           Text(
             'Select Reward Points to Use',
             style: TextStyle(
-              color: Colors.white,
+              color: const Color(0xFF121116),
               fontSize: ResponsiveUtils.h3(context),
               fontWeight: FontWeight.bold,
             ),
@@ -624,7 +614,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
                 child: Text(
                   '₹0',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: const Color(0xFF52505C),
                     fontSize: ResponsiveUtils.body2(context),
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -636,7 +626,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
                 child: Text(
                   '₹${_selectedRedemption.toStringAsFixed(0)}',
                   style: TextStyle(
-                    color: const Color(0xFF00D4FF),
+                    color: const Color(0xFFE11D48),
                     fontSize: ResponsiveUtils.h2(context),
                     fontWeight: FontWeight.bold,
                   ),
@@ -649,7 +639,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
                 child: Text(
                   '₹${maxRedeemable.toStringAsFixed(0)}',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: const Color(0xFF52505C),
                     fontSize: ResponsiveUtils.body2(context),
                   ),
                   textAlign: TextAlign.right,
@@ -662,10 +652,10 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
           SizedBox(height: ResponsiveUtils.spacingMedium(context)),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              activeTrackColor: const Color(0xFF00D4FF),
-              inactiveTrackColor: Colors.white.withOpacity(0.3),
-              thumbColor: const Color(0xFF00D4FF),
-              overlayColor: const Color(0xFF00D4FF).withOpacity(0.3),
+              activeTrackColor: const Color(0xFFE11D48),
+              inactiveTrackColor: const Color(0x1F111113),
+              thumbColor: const Color(0xFFE11D48),
+              overlayColor: const Color(0xFFE11D48).withOpacity(0.3),
               trackHeight: 6,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 12),
             ),
@@ -718,18 +708,18 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           color: isSelected 
-              ? const Color(0xFF00D4FF).withOpacity(0.3)
-              : Colors.white.withOpacity(0.1),
+              ? const Color(0xFFE11D48).withOpacity(0.3)
+              : const Color(0xFFF2F0EB),
           border: Border.all(
             color: isSelected 
-                ? const Color(0xFF00D4FF)
-                : Colors.white.withOpacity(0.3),
+                ? const Color(0xFFE11D48)
+                : const Color(0x1F111113),
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? const Color(0xFF00D4FF) : Colors.white,
+            color: isSelected ? const Color(0xFFE11D48) : const Color(0xFF121116),
             fontSize: ResponsiveUtils.body2(context),
             fontWeight: FontWeight.w600,
           ),
@@ -753,15 +743,10 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
       padding: EdgeInsets.all(ResponsiveUtils.spacingLarge(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF8B5CF6).withOpacity(0.2),
-            const Color(0xFF7C3AED).withOpacity(0.1),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: const Color(0xFF8B5CF6).withOpacity(0.3),
-          width: 1.5,
+          color: const Color(0x1F111113),
+          width: 1,
         ),
       ),
       child: Column(
@@ -770,14 +755,14 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             children: [
               Icon(
                 Icons.receipt_long,
-                color: const Color(0xFF8B5CF6),
+                color: const Color(0xFFE11D48),
                 size: ResponsiveUtils.iconMedium(context),
               ),
               SizedBox(width: ResponsiveUtils.spacingSmall(context)),
               Text(
                 'Payment Summary',
                 style: TextStyle(
-                  color: const Color(0xFF8B5CF6),
+                  color: const Color(0xFF121116),
                   fontSize: ResponsiveUtils.h3(context),
                   fontWeight: FontWeight.bold,
                 ),
@@ -794,7 +779,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
               '- ${calculation["formatted_discount"]}',
               color: const Color(0xFF10B981),
             ),
-            Divider(color: Colors.white.withOpacity(0.3)),
+            Divider(color: const Color(0x1F111113)),
           ],
           _buildSummaryRow(
             'Final Amount',
@@ -830,7 +815,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             child: Text(
               label,
               style: TextStyle(
-                color: color ?? (isTotal ? Colors.white : Colors.white.withOpacity(0.7)),
+                color: color ?? (isTotal ? const Color(0xFF121116) : const Color(0xFF52505C)),
                 fontSize: isSubtext
                     ? ResponsiveUtils.body2(context)
                     : isTotal
@@ -847,7 +832,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             child: Text(
               value,
               style: TextStyle(
-                color: color ?? (isTotal ? const Color(0xFF8B5CF6) : Colors.white),
+                color: color ?? (isTotal ? const Color(0xFFE11D48) : const Color(0xFF121116)),
                 fontSize: isSubtext
                     ? ResponsiveUtils.body2(context)
                     : isTotal
@@ -873,7 +858,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
           child: ElevatedButton(
             onPressed: _proceedWithRedemption,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00D4FF),
+              backgroundColor: const Color(0xFFE11D48),
               padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.spacingLarge(context)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -911,7 +896,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(
-                  color: Colors.white.withOpacity(0.3),
+                  color: const Color(0x1F111113),
                   width: 1,
                 ),
               ),
@@ -919,7 +904,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
             child: Text(
               'Skip Rewards',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.8),
+                color: const Color(0xFF52505C),
                 fontSize: ResponsiveUtils.body1(context),
                 fontWeight: FontWeight.w600,
               ),
@@ -958,7 +943,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
           Text(
             _redemptionCalculation?.message ?? 'No reward points available for this workshop',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.body1(context),
             ),
             textAlign: TextAlign.center,
@@ -974,7 +959,7 @@ class _RewardsRedemptionScreenState extends State<RewardsRedemptionScreen>
       child: ElevatedButton(
         onPressed: _proceedWithoutRedemption,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF00D4FF),
+          backgroundColor: const Color(0xFFE11D48),
           padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.spacingLarge(context)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

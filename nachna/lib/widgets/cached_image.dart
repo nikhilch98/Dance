@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../theme/nachna_theme.dart';
 
 /// A wrapper widget around CachedNetworkImage with shimmer loading effect
 /// and gradient fallback for errors. Supports circular and rectangular variants.
@@ -14,6 +15,7 @@ class CachedImage extends StatelessWidget {
   final List<Color>? fallbackGradientColors;
   final Widget? customPlaceholder;
   final Widget? customErrorWidget;
+  final IconData? placeholderIcon;
 
   const CachedImage({
     super.key,
@@ -27,6 +29,7 @@ class CachedImage extends StatelessWidget {
     this.fallbackGradientColors,
     this.customPlaceholder,
     this.customErrorWidget,
+    this.placeholderIcon,
   });
 
   /// Creates a circular avatar variant
@@ -127,9 +130,10 @@ class CachedImage extends StatelessWidget {
   Widget _buildErrorWidget() {
     final colors = fallbackGradientColors ??
         [
-          const Color(0xFF00D4FF),
-          const Color(0xFF9C27B0),
+          NachnaTheme.subtle,
+          NachnaTheme.subtleHover,
         ];
+    final isDefaultSubtle = fallbackGradientColors == null;
 
     final content = Container(
       width: width,
@@ -148,7 +152,7 @@ class CachedImage extends StatelessWidget {
               child: Text(
                 _getInitials(fallbackText!),
                 style: TextStyle(
-                  color: Colors.white,
+                  color: isDefaultSubtle ? NachnaTheme.ink2 : Colors.white,
                   fontSize: _calculateFontSize(),
                   fontWeight: FontWeight.bold,
                 ),
@@ -156,8 +160,10 @@ class CachedImage extends StatelessWidget {
             )
           : Center(
               child: Icon(
-                Icons.image_not_supported_outlined,
-                color: Colors.white.withOpacity(0.7),
+                placeholderIcon ?? Icons.person_rounded,
+                color: isDefaultSubtle
+                    ? NachnaTheme.ink3
+                    : Colors.white.withOpacity(0.8),
                 size: _calculateIconSize(),
               ),
             ),
@@ -253,9 +259,9 @@ class _ShimmerPlaceholderState extends State<_ShimmerPlaceholder>
                   _animation.value - 1, 0), // Moving gradient for shimmer
               end: Alignment(_animation.value + 1, 0),
               colors: [
-                Colors.white.withOpacity(0.05),
-                Colors.white.withOpacity(0.15),
-                Colors.white.withOpacity(0.05),
+                NachnaTheme.subtle,
+                NachnaTheme.subtleHover,
+                NachnaTheme.subtle,
               ],
               stops: const [0.0, 0.5, 1.0],
             ),

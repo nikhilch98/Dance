@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../models/artist.dart';
+import '../models/city.dart';
 import '../models/studio.dart';
 import '../models/workshop.dart';
 import '../models/reel.dart';
@@ -117,16 +118,64 @@ class ApiService {
     throw Exception('Request failed after $retries attempts');
   }
 
-  /// Fetches all dance studios from the API.
-  ///
-  /// Returns a list of [Studio] objects sorted by the server.
-  /// Throws an exception on network errors or non-200 responses.
-  Future<List<Studio>> fetchStudios() async {
+  /// Fetches active and coming-soon cities from the API.
+  Future<CitiesResponse> fetchCities() async {
     try {
       final response = await _executeWithRetry(
         () => _httpClient
             .get(
-              Uri.parse('$baseUrl/api/studios?version=v2'),
+              Uri.parse('$baseUrl/api/cities'),
+              headers: HttpClientService.getHeaders(),
+            )
+            .timeout(requestTimeout),
+      );
+      if (response.statusCode == 200) {
+        return CitiesResponse.fromJson(
+          json.decode(response.body) as Map<String, dynamic>,
+        );
+      }
+      throw Exception('Failed to load cities: ${response.statusCode}');
+    } catch (e) {
+      ErrorHandler.logError(e, context: 'ApiService.fetchCities');
+      rethrow;
+    }
+  }
+
+  /// Silently detects the user's city via Cloudflare GeoIP headers or optional GPS coords.
+  Future<LocationDetectResponse> detectLocation({
+    double? lat,
+    double? lng,
+  }) async {
+    try {
+      final uri = (lat != null && lng != null)
+          ? Uri.parse('$baseUrl/api/location/detect?lat=$lat&lng=$lng')
+          : Uri.parse('$baseUrl/api/location/detect');
+      final response = await _httpClient
+          .get(uri, headers: HttpClientService.getHeaders())
+          .timeout(requestTimeout);
+      if (response.statusCode == 200) {
+        return LocationDetectResponse.fromJson(
+          json.decode(response.body) as Map<String, dynamic>,
+        );
+      }
+      throw Exception('Failed to detect location: ${response.statusCode}');
+    } catch (e) {
+      ErrorHandler.logError(e, context: 'ApiService.detectLocation');
+      rethrow;
+    }
+  }
+
+  /// Fetches dance studios from the API, optionally filtered by city slug.
+  Future<List<Studio>> fetchStudios({String? city}) async {
+    try {
+      String url = '$baseUrl/api/studios?version=v2';
+      if (city != null && city.isNotEmpty) {
+        url += '&city=${Uri.encodeQueryComponent(city)}';
+      }
+      final response = await _executeWithRetry(
+        () => _httpClient
+            .get(
+              Uri.parse(url),
               headers: HttpClientService.getHeaders(),
             )
             .timeout(requestTimeout),
@@ -144,15 +193,15 @@ class ApiService {
     }
   }
 
-  /// Fetches all artists from the API.
-  ///
-  /// [hasWorkshops] - If provided, filters artists by whether they have workshops.
-  /// Returns a list of [Artist] objects.
-  Future<List<Artist>> fetchArtists({bool? hasWorkshops}) async {
+  /// Fetches artists from the API, optionally filtered by active workshops & city.
+  Future<List<Artist>> fetchArtists({bool? hasWorkshops, String? city}) async {
     try {
       String url = '$baseUrl/api/artists?version=v2';
       if (hasWorkshops != null) {
         url += '&has_workshops=$hasWorkshops';
+      }
+      if (city != null && city.isNotEmpty) {
+        url += '&city=${Uri.encodeQueryComponent(city)}';
       }
 
       final response = await _executeWithRetry(
@@ -176,16 +225,17 @@ class ApiService {
     }
   }
 
-  /// Fetches all workshops categorized by time period.
-  ///
-  /// Returns a [CategorizedWorkshopResponse] containing workshops
-  /// organized into "this week" and "upcoming" categories.
-  Future<CategorizedWorkshopResponse> fetchAllWorkshops() async {
+  /// Fetches workshops categorized by time period, optionally filtered by city.
+  Future<CategorizedWorkshopResponse> fetchAllWorkshops({String? city}) async {
     try {
+      String url = '$baseUrl/api/workshops?version=v2';
+      if (city != null && city.isNotEmpty) {
+        url += '&city=${Uri.encodeQueryComponent(city)}';
+      }
       final response = await _executeWithRetry(
         () => _httpClient
             .get(
-              Uri.parse('$baseUrl/api/workshops?version=v2'),
+              Uri.parse(url),
               headers: HttpClientService.getHeaders(),
             )
             .timeout(requestTimeout),

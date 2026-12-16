@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/reel.dart';
 import '../services/api_service.dart';
-import '../utils/responsive_utils.dart';
+import '../theme/nachna_theme.dart';
 import '../utils/payment_link_utils.dart';
+import '../widgets/cached_image.dart';
 import '../widgets/reel_player_widget.dart';
 import 'artist_detail_screen.dart';
 
-/// Screen that displays choreography reels in a vertical scrollable format.
-/// Similar to Instagram/TikTok reels experience with filtering capabilities.
-/// 
-/// Loads native videos from the database via /api/reels/videos endpoint.
+/// Vertical choreography reels feed adhering to the warm-white editorial Nachna theme.
 class ReelsScreen extends StatefulWidget {
   const ReelsScreen({super.key});
 
@@ -25,7 +22,6 @@ class _ReelsScreenState extends State<ReelsScreen> {
   List<Reel> allReels = [];
   List<Reel> displayedReels = [];
 
-  // State variables for filters
   List<String> availableDates = [];
   List<String> availableInstructors = [];
   List<String> availableStudios = [];
@@ -34,10 +30,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
   List<String> selectedInstructors = [];
   List<String> selectedStudios = [];
 
-  // PageView controller
   late PageController _pageController;
   int _currentIndex = 0;
-  
 
   @override
   void initState() {
@@ -48,26 +42,18 @@ class _ReelsScreenState extends State<ReelsScreen> {
 
   Future<List<Reel>> _loadReels() async {
     final apiService = ApiService();
-    
-    // Fetch reels from the API
-    // Uses same filtering as "All Workshops" - only workshops from current week onwards
-    // with completed video processing
     final reelsResponse = await apiService.fetchReels(
       limit: 100,
       videoOnly: true,
     );
-    
+
     allReels = reelsResponse.reels;
-    
-    // Initialize filters from API reels
     _initializeFiltersFromApiReels(reelsResponse.reels);
     _applyFilters();
-    
     return reelsResponse.reels;
   }
-  
+
   void _initializeFiltersFromApiReels(List<Reel> reels) {
-    // Extract unique values from API reels
     availableDates = reels
         .where((r) => r.date != null && r.date!.isNotEmpty && r.date != 'TBA')
         .map((r) => r.date!)
@@ -76,7 +62,10 @@ class _ReelsScreenState extends State<ReelsScreen> {
       ..sort();
 
     availableInstructors = reels
-        .where((r) => r.artistName != null && r.artistName!.isNotEmpty && r.artistName != 'TBA')
+        .where((r) =>
+            r.artistName != null &&
+            r.artistName!.isNotEmpty &&
+            r.artistName != 'TBA')
         .map((r) => r.artistName!)
         .toSet()
         .toList()
@@ -91,22 +80,25 @@ class _ReelsScreenState extends State<ReelsScreen> {
   }
 
   void _applyFilters() {
+    if (!mounted) return;
     setState(() {
       displayedReels = allReels.where((reel) {
-        // Date filter
-        if (selectedDates.isNotEmpty && (reel.date == null || !selectedDates.contains(reel.date!))) {
+        if (selectedDates.isNotEmpty &&
+            (reel.date == null || !selectedDates.contains(reel.date!))) {
           return false;
         }
-        // Instructor filter
-        if (selectedInstructors.isNotEmpty && (reel.artistName == null || !selectedInstructors.contains(reel.artistName!))) {
+        if (selectedInstructors.isNotEmpty &&
+            (reel.artistName == null ||
+                !selectedInstructors.contains(reel.artistName!))) {
           return false;
         }
-        // Studio filter
-        if (selectedStudios.isNotEmpty && !selectedStudios.contains(reel.studioName)) {
+        if (selectedStudios.isNotEmpty &&
+            !selectedStudios.contains(reel.studioName)) {
           return false;
         }
         return true;
       }).toList();
+      _currentIndex = 0;
     });
   }
 
@@ -115,14 +107,17 @@ class _ReelsScreenState extends State<ReelsScreen> {
       selectedDates.clear();
       selectedInstructors.clear();
       selectedStudios.clear();
-      _applyFilters();
     });
+    _applyFilters();
   }
 
   bool get hasActiveFilters =>
       selectedDates.isNotEmpty ||
       selectedInstructors.isNotEmpty ||
       selectedStudios.isNotEmpty;
+
+  int get activeFilterCount =>
+      selectedDates.length + selectedInstructors.length + selectedStudios.length;
 
   @override
   void dispose() {
@@ -133,396 +128,350 @@ class _ReelsScreenState extends State<ReelsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
-      body: FutureBuilder<List<Reel>>(
-        future: futureReels,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return _buildLoadingState();
-          }
-
-          if (snapshot.hasError) {
-            return _buildErrorState(snapshot.error.toString());
-          }
-
-          if (displayedReels.isEmpty) {
-            return _buildEmptyState();
-          }
-
-          return Stack(
+      backgroundColor: NachnaTheme.bg,
+      body: NachnaCanvas(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
             children: [
-              // Full screen PageView for reels
-              PageView.builder(
-                controller: _pageController,
-                scrollDirection: Axis.vertical,
-                itemCount: displayedReels.length,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentIndex = index;
-                  });
-                },
-                itemBuilder: (context, index) {
-                  return _buildReelPage(displayedReels[index], index);
-                },
-              ),
+              _buildHeader(),
+              Expanded(
+                child: FutureBuilder<List<Reel>>(
+                  future: futureReels,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return _buildLoadingState();
+                    }
+                    if (snapshot.hasError) {
+                      return _buildErrorState(snapshot.error.toString());
+                    }
+                    if (displayedReels.isEmpty) {
+                      return _buildEmptyState();
+                    }
 
-              // Top gradient overlay for filter button
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
+                    return PageView.builder(
+                      controller: _pageController,
+                      scrollDirection: Axis.vertical,
+                      itemCount: displayedReels.length,
+                      onPageChanged: (index) {
+                        setState(() => _currentIndex = index);
+                      },
+                      itemBuilder: (context, index) =>
+                          _buildReelPage(displayedReels[index], index),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+      child: Row(
+        children: [
+          const Text(
+            'Reels',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              color: NachnaTheme.ink,
+              letterSpacing: -0.9,
+            ),
+          ),
+          if (displayedReels.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: NachnaTheme.surfaceSubtle,
+                borderRadius: BorderRadius.circular(NachnaTheme.radiusPill),
+                border: Border.all(color: NachnaTheme.border),
+              ),
+              child: Text(
+                '${_currentIndex + 1} / ${displayedReels.length}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: NachnaTheme.ink2,
+                ),
+              ),
+            ),
+          ],
+          const Spacer(),
+          if (allReels.isNotEmpty)
+            GestureDetector(
+              onTap: _showFilterSheet,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                color: hasActiveFilters
+                    ? NachnaTheme.ink
+                    : NachnaTheme.surface,
+                borderRadius: BorderRadius.circular(NachnaTheme.radiusPill),
+                border: Border.all(
+                  color: hasActiveFilters
+                      ? NachnaTheme.ink
+                      : NachnaTheme.border,
+                ),
+                boxShadow: hasActiveFilters ? null : NachnaTheme.softShadow,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.tune_rounded,
+                    size: 16,
+                    color: hasActiveFilters ? Colors.white : NachnaTheme.ink,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Filter',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: hasActiveFilters ? Colors.white : NachnaTheme.ink,
+                    ),
+                  ),
+                  if (hasActiveFilters) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: NachnaTheme.accent,
+                        borderRadius:
+                            BorderRadius.circular(NachnaTheme.radiusPill),
+                      ),
+                      child: Text(
+                        '$activeFilterCount',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReelPage(Reel reel, int index) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 2, 16, bottomInset + 84),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          color: NachnaTheme.ink,
+          border: Border.all(color: NachnaTheme.border),
+          boxShadow: NachnaTheme.elevatedShadow,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ReelPlayerWidget(reel: reel),
+
+            // Subtle bottom scrim so the floating warm card pops cleanly
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 180,
+              child: IgnorePointer(
                 child: Container(
-                  height: 120,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
                       colors: [
-                        Colors.black.withOpacity(0.6),
+                        NachnaTheme.ink.withOpacity(0.55),
                         Colors.transparent,
                       ],
                     ),
                   ),
                 ),
               ),
-
-              // Header with filter button
-              SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: ResponsiveUtils.spacingLarge(context),
-                    vertical: ResponsiveUtils.spacingMedium(context),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Title
-                      Row(
-                        children: [
-                          ShaderMask(
-                            shaderCallback: (bounds) => const LinearGradient(
-                              colors: [Color(0xFFE1306C), Color(0xFFC13584)],
-                            ).createShader(bounds),
-                            child: Icon(
-                              Icons.slow_motion_video_rounded,
-                              color: Colors.white,
-                              size: ResponsiveUtils.iconLarge(context),
-                            ),
-                          ),
-                          SizedBox(width: ResponsiveUtils.spacingSmall(context)),
-                          Text(
-                            'Reels',
-                            style: TextStyle(
-                              fontSize: ResponsiveUtils.h2(context),
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      // Filter button
-                      GestureDetector(
-                        onTap: _showFilterSheet,
-                        child: Container(
-                          padding: ResponsiveUtils.paddingSmall(context),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            gradient: LinearGradient(
-                              colors: hasActiveFilters
-                                  ? [const Color(0xFFE1306C), const Color(0xFFC13584)]
-                                  : [
-                                      Colors.white.withOpacity(0.15),
-                                      Colors.white.withOpacity(0.05),
-                                    ],
-                            ),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.2),
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.filter_list_rounded,
-                                color: Colors.white,
-                                size: ResponsiveUtils.iconSmall(context),
-                              ),
-                              if (hasActiveFilters) ...[
-                                SizedBox(width: ResponsiveUtils.spacingXSmall(context)),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    '${selectedDates.length + selectedInstructors.length + selectedStudios.length}',
-                                    style: TextStyle(
-                                      fontSize: ResponsiveUtils.micro(context),
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFFE1306C),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Reel counter indicator
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 60,
-                right: ResponsiveUtils.spacingLarge(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${_currentIndex + 1}/${displayedReels.length}',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
-                      fontSize: ResponsiveUtils.caption(context),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildReelPage(Reel reel, int index) {
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-    const navBarHeight = 56.0; // Bottom nav bar height
-    
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // Video player - full screen
-        ReelPlayerWidget(reel: reel),
-
-        // Bottom gradient for text readability
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: 180,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [
-                  Colors.black.withOpacity(0.85),
-                  Colors.black.withOpacity(0.5),
-                  Colors.transparent,
-                ],
-              ),
             ),
-          ),
-        ),
 
-        // Bottom info card
-        Positioned(
-          bottom: bottomPadding + navBarHeight + 4,
-          left: ResponsiveUtils.spacingMedium(context),
-          right: ResponsiveUtils.spacingMedium(context),
-          child: Container(
-            padding: EdgeInsets.all(ResponsiveUtils.spacingMedium(context)),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withOpacity(0.15),
-                  Colors.white.withOpacity(0.05),
-                ],
-              ),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.2),
-                width: 1,
-              ),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+            // Editorial warm-white info card
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 12,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: NachnaTheme.surface.withOpacity(0.96),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: NachnaTheme.border),
+                  boxShadow: NachnaTheme.elevatedShadow,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Header Row: Artist Name + Instagram icons + Date Badge
+                    // Row 1: Artist + Instagram + Date pill
                     Row(
                       children: [
-                        // Artist Name (tappable) + Instagram icons
-                        Expanded(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.max,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Flexible(
-                                fit: FlexFit.loose,
-                                child: GestureDetector(
-                                  onTap: () => _navigateToArtist(reel),
-                                  child: Text(
-                                    _toTitleCase(reel.artistName ?? 'Unknown Artist'),
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: ResponsiveUtils.body2(context),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: ResponsiveUtils.spacingXSmall(context)),
-                              _buildArtistInstagramIcons(reel),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: ResponsiveUtils.spacingSmall(context)),
-                        // Date Badge
-                        if (reel.date != null && reel.date!.isNotEmpty && reel.date != 'TBA')
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: ResponsiveUtils.spacingSmall(context),
-                              vertical: ResponsiveUtils.spacingXSmall(context),
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-                              ),
-                            ),
-                            child: Text(
-                              reel.date!,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: ResponsiveUtils.micro(context) * 0.9,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    
-                    SizedBox(height: ResponsiveUtils.spacingSmall(context)),
-                    
-                    // Main Content Row: Avatar + Details + Register Button
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Artist Avatar (tappable)
                         GestureDetector(
                           onTap: () => _navigateToArtist(reel),
                           child: _buildArtistAvatars(reel),
                         ),
-                        
-                        SizedBox(width: ResponsiveUtils.spacingSmall(context)),
-                        
-                        // Workshop Details
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Song Name
-                              if (reel.songName != null && reel.songName!.isNotEmpty && reel.songName != 'TBA')
-                                Text(
-                                  _toTitleCase(reel.songName!),
-                                  style: TextStyle(
-                                    color: const Color(0xFF00D4FF),
-                                    fontSize: ResponsiveUtils.caption(context),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              
-                              SizedBox(height: ResponsiveUtils.spacingXSmall(context) * 0.5),
-                              
-                              // Studio
                               Row(
                                 children: [
-                                  Icon(
-                                    Icons.business_rounded,
-                                    color: Colors.white.withOpacity(0.7),
-                                    size: ResponsiveUtils.iconXSmall(context),
+                                  Flexible(
+                                    child: GestureDetector(
+                                      onTap: () => _navigateToArtist(reel),
+                                      child: Text(
+                                        NachnaTheme.titleCase(
+                                            reel.artistName ?? 'Choreographer'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: NachnaTheme.ink,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                  SizedBox(width: ResponsiveUtils.spacingXSmall(context) * 0.7),
+                                  const SizedBox(width: 6),
+                                  _buildArtistInstagramIcons(reel),
+                                ],
+                              ),
+                              if (reel.songName != null &&
+                                  reel.songName!.isNotEmpty &&
+                                  reel.songName != 'TBA')
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    NachnaTheme.titleCase(reel.songName!),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: NachnaTheme.accent,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (reel.date != null &&
+                            reel.date!.isNotEmpty &&
+                            reel.date != 'TBA') ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: NachnaTheme.surfaceSubtle,
+                              borderRadius:
+                                  BorderRadius.circular(NachnaTheme.radiusPill),
+                              border: Border.all(color: NachnaTheme.border),
+                            ),
+                            child: Text(
+                              reel.date!,
+                              style: const TextStyle(
+                                color: NachnaTheme.ink,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+
+                    const SizedBox(height: 10),
+                    Container(height: 1, color: NachnaTheme.border),
+                    const SizedBox(height: 10),
+
+                    // Row 2: Studio, Time, Price + Register CTA
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.storefront_outlined,
+                                    size: 13,
+                                    color: NachnaTheme.ink2,
+                                  ),
+                                  const SizedBox(width: 5),
                                   Expanded(
                                     child: Text(
-                                      _toTitleCase(reel.studioName),
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.8),
-                                        fontSize: ResponsiveUtils.micro(context),
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      NachnaTheme.titleCase(reel.studioName),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: NachnaTheme.ink2,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
-                              
-                              SizedBox(height: ResponsiveUtils.spacingXSmall(context) * 0.5),
-                              
-                              // Time & Price Row
+                              const SizedBox(height: 3),
                               Row(
                                 children: [
-                                  // Time
-                                  if (reel.time != null && reel.time!.isNotEmpty && reel.time != 'TBA') ...[
-                                    Icon(
-                                      Icons.access_time_rounded,
-                                      color: Colors.white.withOpacity(0.7),
-                                      size: ResponsiveUtils.iconXSmall(context),
+                                  if (reel.time != null &&
+                                      reel.time!.isNotEmpty &&
+                                      reel.time != 'TBA') ...[
+                                    const Icon(
+                                      Icons.schedule_rounded,
+                                      size: 13,
+                                      color: NachnaTheme.ink3,
                                     ),
-                                    SizedBox(width: ResponsiveUtils.spacingXSmall(context) * 0.7),
-                                    Text(
-                                      reel.time!,
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.8),
-                                        fontSize: ResponsiveUtils.micro(context),
-                                        fontWeight: FontWeight.w500,
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        reel.time!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: NachnaTheme.ink3,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
                                   ],
-                                  // Price
-                                  if (reel.pricingInfo != null && reel.pricingInfo!.isNotEmpty) ...[
-                                    if (reel.time != null && reel.time!.isNotEmpty && reel.time != 'TBA')
-                                      SizedBox(width: ResponsiveUtils.spacingSmall(context)),
+                                  if (_formattedPrice(reel) != null) ...[
+                                    if (reel.time != null &&
+                                        reel.time!.isNotEmpty &&
+                                        reel.time != 'TBA')
+                                      const SizedBox(width: 8),
                                     Text(
-                                      '₹${reel.pricingInfo}',
-                                      style: TextStyle(
-                                        color: const Color(0xFF10B981),
-                                        fontSize: ResponsiveUtils.micro(context),
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ] else if (reel.currentPrice != null) ...[
-                                    if (reel.time != null && reel.time!.isNotEmpty && reel.time != 'TBA')
-                                      SizedBox(width: ResponsiveUtils.spacingSmall(context)),
-                                    Text(
-                                      '₹${reel.currentPrice!.toInt()}',
-                                      style: TextStyle(
-                                        color: const Color(0xFF10B981),
-                                        fontSize: ResponsiveUtils.micro(context),
-                                        fontWeight: FontWeight.w600,
+                                      _formattedPrice(reel)!,
+                                      style: const TextStyle(
+                                        color: NachnaTheme.emerald,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                   ],
@@ -531,10 +480,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                             ],
                           ),
                         ),
-                        
-                        SizedBox(width: ResponsiveUtils.spacingSmall(context)),
-                        
-                        // Register Button
+                        const SizedBox(width: 10),
                         _buildRegisterButton(reel),
                       ],
                     ),
@@ -542,99 +488,81 @@ class _ReelsScreenState extends State<ReelsScreen> {
                 ),
               ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
-  
-  String _toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text.split(' ').map((word) {
-      if (word.isEmpty) return word;
-      return word[0].toUpperCase() + word.substring(1).toLowerCase();
-    }).join(' ');
+
+  String? _formattedPrice(Reel reel) {
+    if (reel.pricingInfo != null && reel.pricingInfo!.isNotEmpty) {
+      return NachnaTheme.formatPrice(reel.currentPrice, reel.pricingInfo);
+    }
+    if (reel.currentPrice != null) {
+      return '₹${reel.currentPrice!.toInt()}';
+    }
+    return null;
   }
-  
+
   Widget _buildArtistAvatars(Reel reel) {
     final avatarUrls = reel.artistImageUrls ?? [];
     final displayCount = avatarUrls.length.clamp(0, 3);
-    
+
     if (displayCount == 0) {
       return Container(
-        width: ResponsiveUtils.iconLarge(context),
-        height: ResponsiveUtils.iconLarge(context),
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: const LinearGradient(
-            colors: [Color(0xFFE1306C), Color(0xFFC13584)],
-          ),
-          border: Border.all(color: Colors.white, width: 2),
+          color: NachnaTheme.accentSoft,
+          border: Border.all(color: NachnaTheme.border),
         ),
-        child: Icon(
+        child: const Icon(
           Icons.person_rounded,
-          color: Colors.white,
-          size: ResponsiveUtils.iconSmall(context),
+          color: NachnaTheme.accent,
+          size: 20,
         ),
       );
     }
 
     if (displayCount == 1) {
-      return Container(
-        width: ResponsiveUtils.iconLarge(context),
-        height: ResponsiveUtils.iconLarge(context),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
-          image: avatarUrls[0] != null
-              ? DecorationImage(
-                  image: NetworkImage(avatarUrls[0]!),
-                  fit: BoxFit.cover,
-                )
-              : null,
-          gradient: avatarUrls[0] == null
-              ? const LinearGradient(colors: [Color(0xFFE1306C), Color(0xFFC13584)])
-              : null,
-        ),
-        child: avatarUrls[0] == null
-            ? Icon(Icons.person_rounded, color: Colors.white, size: ResponsiveUtils.iconSmall(context))
-            : null,
+      return CachedImage.circular(
+        imageUrl: avatarUrls[0],
+        size: 40,
+        fallbackText: reel.artistName,
+        fallbackGradientColors: const [NachnaTheme.accent, NachnaTheme.accent2],
       );
     }
 
-    // Multiple avatars - overlapping
-    final avatarSize = ResponsiveUtils.iconLarge(context) * 0.8;
+    const avatarSize = 34.0;
     return SizedBox(
-      width: avatarSize + (displayCount - 1) * 12.0,
+      width: avatarSize + (displayCount - 1) * 14.0,
       height: avatarSize,
       child: Stack(
         children: List.generate(displayCount, (index) {
-          final url = avatarUrls[index];
           return Positioned(
-            left: index * 12.0,
+            left: index * 14.0,
             child: Container(
-              width: avatarSize,
-              height: avatarSize,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
-                image: url != null
-                    ? DecorationImage(image: NetworkImage(url), fit: BoxFit.cover)
-                    : null,
-                gradient: url == null
-                    ? const LinearGradient(colors: [Color(0xFFE1306C), Color(0xFFC13584)])
-                    : null,
+                border: Border.all(color: NachnaTheme.surface, width: 2),
               ),
-              child: url == null
-                  ? Icon(Icons.person_rounded, color: Colors.white, size: avatarSize * 0.5)
-                  : null,
+              child: CachedImage.circular(
+                imageUrl: avatarUrls[index],
+                size: avatarSize - 4,
+                fallbackText: reel.artistName,
+                fallbackGradientColors: const [
+                  NachnaTheme.accent,
+                  NachnaTheme.accent2,
+                ],
+              ),
             ),
           );
         }),
       ),
     );
   }
-  
+
   Widget _buildArtistInstagramIcons(Reel reel) {
     final links = (reel.artistInstagramLinks ?? [])
         .where((e) => (e ?? '').isNotEmpty)
@@ -643,54 +571,49 @@ class _ReelsScreenState extends State<ReelsScreen> {
 
     if (links.isEmpty) return const SizedBox.shrink();
 
-    const maxIcons = 3;
+    const maxIcons = 2;
     final showCount = links.length > maxIcons ? maxIcons : links.length;
 
-    List<Widget> icons = List.generate(showCount, (i) {
-      return Padding(
-        padding: EdgeInsets.only(left: i == 0 ? 0 : ResponsiveUtils.spacingXSmall(context)),
-        child: GestureDetector(
-          onTap: () => _launchInstagramProfile(links[i]),
-          child: SizedBox(
-            width: ResponsiveUtils.iconSmall(context),
-            height: ResponsiveUtils.iconSmall(context),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                gradient: const LinearGradient(colors: [Color(0xFFE4405F), Color(0xFFFCAF45)]),
-              ),
-              child: Center(
-                child: Icon(
-                  Icons.camera_alt_rounded,
-                  color: Colors.white,
-                  size: ResponsiveUtils.iconXSmall(context) * 0.9,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (int i = 0; i < showCount; i++)
+          Padding(
+            padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
+            child: GestureDetector(
+              onTap: () => _launchInstagramProfile(links[i]),
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: NachnaTheme.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: NachnaTheme.border),
+                ),
+                child: const Icon(
+                  Icons.camera_alt_outlined,
+                  color: NachnaTheme.ink2,
+                  size: 13,
                 ),
               ),
             ),
           ),
-        ),
-      );
-    });
-
-    if (links.length > maxIcons) {
-      icons.add(
-        Padding(
-          padding: EdgeInsets.only(left: ResponsiveUtils.spacingXSmall(context)),
-          child: Text(
-            '+${links.length - maxIcons}',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: ResponsiveUtils.micro(context),
-              fontWeight: FontWeight.w600,
+        if (links.length > maxIcons)
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              '+${links.length - maxIcons}',
+              style: const TextStyle(
+                color: NachnaTheme.ink3,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
-      );
-    }
-
-    return Row(mainAxisSize: MainAxisSize.min, children: icons);
+      ],
+    );
   }
-  
+
   Future<void> _launchInstagramProfile(String instagramUrl) async {
     try {
       String? username;
@@ -707,7 +630,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
         if (await canLaunchUrl(Uri.parse(appUrl))) {
           await launchUrl(Uri.parse(appUrl));
         } else {
-          await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+          await launchUrl(Uri.parse(webUrl),
+              mode: LaunchMode.externalApplication);
         }
       } else {
         final uri = Uri.parse(instagramUrl);
@@ -717,55 +641,32 @@ class _ReelsScreenState extends State<ReelsScreen> {
       }
     } catch (_) {}
   }
-  
+
   Widget _buildRegisterButton(Reel reel) {
     final isNachna = reel.paymentLinkType?.toLowerCase() == 'nachna';
     final hasPaymentLink = (reel.paymentLink?.isNotEmpty ?? false) || isNachna;
-    
-    if (!hasPaymentLink) {
-      return const SizedBox.shrink();
-    }
-    
-    return SizedBox(
-      width: isNachna
-          ? (ResponsiveUtils.isSmallScreen(context) ? 85 : 95)
-          : (ResponsiveUtils.isSmallScreen(context) ? 60 : 65),
-      height: ResponsiveUtils.iconLarge(context),
-      child: GestureDetector(
-        onTap: () => _handleBooking(reel),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
-            gradient: isNachna
-                ? const LinearGradient(colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)])
-                : const LinearGradient(colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)]),
-            boxShadow: [
-              BoxShadow(
-                color: isNachna
-                    ? const Color(0xFF00D4FF).withOpacity(0.3)
-                    : const Color(0xFF3B82F6).withOpacity(0.3),
-                offset: const Offset(0, 2),
-                blurRadius: 6,
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              isNachna ? 'Register with nachna' : 'Register',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: ResponsiveUtils.micro(context) * 0.85,
-                fontWeight: FontWeight.w600,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-            ),
+
+    if (!hasPaymentLink) return const SizedBox.shrink();
+
+    return GestureDetector(
+      onTap: () => _handleBooking(reel),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: isNachna ? NachnaTheme.accent : NachnaTheme.ink,
+        ),
+        child: Text(
+          isNachna ? 'Book Now' : 'Register',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
     );
   }
-
 
   void _showFilterSheet() {
     showModalBottomSheet(
@@ -780,188 +681,131 @@ class _ReelsScreenState extends State<ReelsScreen> {
     return StatefulBuilder(
       builder: (context, setSheetState) {
         return Container(
-          height: ResponsiveUtils.screenHeight(context) * 0.7,
-          decoration: BoxDecoration(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                const Color(0xFF1A1A2E),
-                const Color(0xFF0A0A0F),
-              ],
-            ),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.1),
-              width: 1,
-            ),
+          height: MediaQuery.of(context).size.height * 0.72,
+          decoration: const BoxDecoration(
+            color: NachnaTheme.bg,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(ResponsiveUtils.spacingLarge(context))),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Column(
-                children: [
-                  // Handle bar
-                  Container(
-                    margin: EdgeInsets.only(top: ResponsiveUtils.spacingSmall(context)),
-                    width: ResponsiveUtils.spacingLarge(context) * 2,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(2),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: NachnaTheme.borderStrong,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 16, 12),
+                child: Row(
+                  children: [
+                    const Text(
+                      'Filter Reels',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: NachnaTheme.ink,
+                        letterSpacing: -0.4,
+                      ),
                     ),
-                  ),
-
-                  // Header
-                  Padding(
-                    padding: ResponsiveUtils.paddingLarge(context),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: EdgeInsets.all(ResponsiveUtils.spacingSmall(context)),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFFE1306C), Color(0xFFC13584)],
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.filter_list_rounded,
-                                color: Colors.white,
-                                size: ResponsiveUtils.iconSmall(context),
-                              ),
-                            ),
-                            SizedBox(width: ResponsiveUtils.spacingSmall(context)),
-                            Text(
-                              'Filter Reels',
-                              style: TextStyle(
-                                fontSize: ResponsiveUtils.h3(context),
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (hasActiveFilters)
-                          TextButton(
-                            onPressed: () {
-                              setSheetState(() {
-                                selectedDates.clear();
-                                selectedInstructors.clear();
-                                selectedStudios.clear();
-                              });
-                            },
-                            child: const Text(
-                              'Reset All',
-                              style: TextStyle(
-                                color: Color(0xFFE1306C),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  // Filter sections
-                  Expanded(
-                    child: ListView(
-                      padding: ResponsiveUtils.paddingLarge(context),
-                      children: [
-                        _buildFilterSection(
-                          title: 'Date',
-                          icon: Icons.calendar_today_rounded,
-                          options: availableDates,
-                          selected: selectedDates,
-                          accentColor: const Color(0xFF00D4FF),
-                          onChanged: (newSelected) {
-                            setSheetState(() {
-                              selectedDates = newSelected;
-                            });
-                          },
-                        ),
-                        SizedBox(height: ResponsiveUtils.spacingLarge(context)),
-                        _buildFilterSection(
-                          title: 'Artist',
-                          icon: Icons.person_rounded,
-                          options: availableInstructors,
-                          selected: selectedInstructors,
-                          accentColor: const Color(0xFFE1306C),
-                          onChanged: (newSelected) {
-                            setSheetState(() {
-                              selectedInstructors = newSelected;
-                            });
-                          },
-                        ),
-                        SizedBox(height: ResponsiveUtils.spacingLarge(context)),
-                        _buildFilterSection(
-                          title: 'Studio',
-                          icon: Icons.business_rounded,
-                          options: availableStudios,
-                          selected: selectedStudios,
-                          accentColor: const Color(0xFF8B5CF6),
-                          onChanged: (newSelected) {
-                            setSheetState(() {
-                              selectedStudios = newSelected;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Apply button
-                  Padding(
-                    padding: EdgeInsets.only(
-                      left: ResponsiveUtils.spacingLarge(context),
-                      right: ResponsiveUtils.spacingLarge(context),
-                      bottom: ResponsiveUtils.spacingLarge(context) + MediaQuery.of(context).padding.bottom,
-                    ),
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.pop(context);
-                        _applyFilters();
-                        // Reset to first page
-                        if (_pageController.hasClients && displayedReels.isNotEmpty) {
-                          _pageController.jumpToPage(0);
-                        }
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.spacingMedium(context)),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFE1306C), Color(0xFFC13584)],
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFE1306C).withOpacity(0.4),
-                              offset: const Offset(0, 4),
-                              blurRadius: ResponsiveUtils.spacingMedium(context),
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Apply Filters',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: ResponsiveUtils.body1(context),
-                              fontWeight: FontWeight.bold,
-                            ),
+                    const Spacer(),
+                    if (hasActiveFilters)
+                      TextButton(
+                        onPressed: () {
+                          setSheetState(() {
+                            selectedDates.clear();
+                            selectedInstructors.clear();
+                            selectedStudios.clear();
+                          });
+                        },
+                        child: const Text(
+                          'Reset All',
+                          style: TextStyle(
+                            color: NachnaTheme.accent,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
+                  ],
+                ),
+              ),
+              Container(height: 1, color: NachnaTheme.border),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    _buildFilterSection(
+                      title: 'Date',
+                      icon: Icons.calendar_today_outlined,
+                      options: availableDates,
+                      selected: selectedDates,
+                      onChanged: (v) => setSheetState(() => selectedDates = v),
+                    ),
+                    const SizedBox(height: 22),
+                    _buildFilterSection(
+                      title: 'Choreographer',
+                      icon: Icons.person_outline_rounded,
+                      options: availableInstructors,
+                      selected: selectedInstructors,
+                      onChanged: (v) =>
+                          setSheetState(() => selectedInstructors = v),
+                    ),
+                    const SizedBox(height: 22),
+                    _buildFilterSection(
+                      title: 'Studio',
+                      icon: Icons.storefront_outlined,
+                      options: availableStudios,
+                      selected: selectedStudios,
+                      onChanged: (v) =>
+                          setSheetState(() => selectedStudios = v),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  16 + MediaQuery.of(context).padding.bottom,
+                ),
+                decoration: const BoxDecoration(
+                  color: NachnaTheme.surface,
+                  border: Border(top: BorderSide(color: NachnaTheme.border)),
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _applyFilters();
+                      if (_pageController.hasClients &&
+                          displayedReels.isNotEmpty) {
+                        _pageController.jumpToPage(0);
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: NachnaTheme.ink,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text(
+                      'Apply Filters',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         );
       },
@@ -973,7 +817,6 @@ class _ReelsScreenState extends State<ReelsScreen> {
     required IconData icon,
     required List<String> options,
     required List<String> selected,
-    required Color accentColor,
     required Function(List<String>) onChanged,
   }) {
     return Column(
@@ -981,77 +824,70 @@ class _ReelsScreenState extends State<ReelsScreen> {
       children: [
         Row(
           children: [
-            Icon(icon, color: accentColor, size: ResponsiveUtils.iconSmall(context)),
-            SizedBox(width: ResponsiveUtils.spacingSmall(context)),
+            Icon(icon, color: NachnaTheme.ink2, size: 17),
+            const SizedBox(width: 7),
             Text(
               title,
-              style: TextStyle(
-                fontSize: ResponsiveUtils.body1(context),
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: NachnaTheme.ink,
               ),
             ),
             if (selected.isNotEmpty) ...[
-              SizedBox(width: ResponsiveUtils.spacingSmall(context)),
+              const SizedBox(width: 8),
               Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: ResponsiveUtils.spacingSmall(context),
-                  vertical: ResponsiveUtils.spacingXSmall(context) * 0.5,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
+                  color: NachnaTheme.accentSoft,
+                  borderRadius: BorderRadius.circular(NachnaTheme.radiusPill),
                 ),
                 child: Text(
                   '${selected.length}',
-                  style: TextStyle(
-                    fontSize: ResponsiveUtils.micro(context),
-                    fontWeight: FontWeight.bold,
-                    color: accentColor,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: NachnaTheme.accent,
                   ),
                 ),
               ),
             ],
           ],
         ),
-        SizedBox(height: ResponsiveUtils.spacingSmall(context)),
+        const SizedBox(height: 10),
         Wrap(
-          spacing: ResponsiveUtils.spacingSmall(context),
-          runSpacing: ResponsiveUtils.spacingSmall(context),
+          spacing: 8,
+          runSpacing: 8,
           children: options.map((option) {
             final isSelected = selected.contains(option);
             return GestureDetector(
               onTap: () {
-                final newSelected = List<String>.from(selected);
+                final next = List<String>.from(selected);
                 if (isSelected) {
-                  newSelected.remove(option);
+                  next.remove(option);
                 } else {
-                  newSelected.add(option);
+                  next.add(option);
                 }
-                onChanged(newSelected);
+                onChanged(next);
               },
               child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: ResponsiveUtils.spacingSmall(context),
-                  vertical: ResponsiveUtils.spacingSmall(context),
-                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-                  gradient: isSelected
-                      ? LinearGradient(colors: [accentColor, accentColor.withOpacity(0.8)])
-                      : null,
-                  color: isSelected ? null : Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(NachnaTheme.radiusPill),
+                  color: isSelected
+                      ? NachnaTheme.ink
+                      : NachnaTheme.surface,
                   border: Border.all(
-                    color: isSelected ? accentColor : Colors.white.withOpacity(0.2),
-                    width: 1,
+                    color: isSelected ? NachnaTheme.ink : NachnaTheme.border,
                   ),
                 ),
                 child: Text(
                   option,
                   style: TextStyle(
-                    fontSize: ResponsiveUtils.caption(context),
-                    color: Colors.white,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    fontSize: 13,
+                    color: isSelected ? Colors.white : NachnaTheme.ink2,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
               ),
@@ -1063,142 +899,85 @@ class _ReelsScreenState extends State<ReelsScreen> {
   }
 
   Widget _buildLoadingState() {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0A0A0F),
-            Color(0xFF1A1A2E),
-            Color(0xFF16213E),
-            Color(0xFF0F3460),
-          ],
-        ),
-      ),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: ResponsiveUtils.iconLarge(context) * 2,
-              height: ResponsiveUtils.iconLarge(context) * 2,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [
-                    const Color(0xFFE1306C).withOpacity(0.3),
-                    const Color(0xFFC13584).withOpacity(0.3),
-                  ],
-                ),
-              ),
-              child: const Center(
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
-                ),
-              ),
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(
+            color: NachnaTheme.accent,
+            strokeWidth: 2.5,
+          ),
+          SizedBox(height: 14),
+          Text(
+            'Loading reels...',
+            style: TextStyle(
+              color: NachnaTheme.ink2,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
             ),
-            SizedBox(height: ResponsiveUtils.spacingLarge(context)),
-            Text(
-              'Loading Reels...',
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
-                fontSize: ResponsiveUtils.body1(context),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildErrorState(String error) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0A0A0F),
-            Color(0xFF1A1A2E),
-            Color(0xFF16213E),
-            Color(0xFF0F3460),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: NachnaTheme.accentSoft,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                color: NachnaTheme.accent,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Unable to load reels',
+              style: TextStyle(
+                color: NachnaTheme.ink,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              error,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: NachnaTheme.ink2,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton(
+              onPressed: () => setState(() => futureReels = _loadReels()),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NachnaTheme.ink,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'Try Again',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
           ],
-        ),
-      ),
-      child: Center(
-        child: Padding(
-          padding: ResponsiveUtils.paddingXLarge(context),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: ResponsiveUtils.iconLarge(context) * 2,
-                height: ResponsiveUtils.iconLarge(context) * 2,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.red.withOpacity(0.3),
-                      Colors.red.shade800.withOpacity(0.3),
-                    ],
-                  ),
-                ),
-                child: Icon(
-                  Icons.error_outline_rounded,
-                  color: Colors.white,
-                  size: ResponsiveUtils.iconLarge(context),
-                ),
-              ),
-              SizedBox(height: ResponsiveUtils.spacingLarge(context)),
-              Text(
-                'Unable to load reels',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: ResponsiveUtils.h3(context),
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: ResponsiveUtils.spacingSmall(context)),
-              Text(
-                error,
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.6),
-                  fontSize: ResponsiveUtils.body2(context),
-                ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: ResponsiveUtils.spacingLarge(context)),
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    futureReels = _loadReels();
-                  });
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: ResponsiveUtils.spacingLarge(context),
-                    vertical: ResponsiveUtils.spacingSmall(context),
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                    ),
-                  ),
-                  child: Text(
-                    'Try Again',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: ResponsiveUtils.body2(context),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -1206,131 +985,69 @@ class _ReelsScreenState extends State<ReelsScreen> {
 
   Widget _buildEmptyState() {
     final hasFilters = hasActiveFilters;
-    
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0A0A0F),
-            Color(0xFF1A1A2E),
-            Color(0xFF16213E),
-            Color(0xFF0F3460),
-          ],
-        ),
-      ),
-      child: SafeArea(
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 0, 28, 96),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Header
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.spacingLarge(context),
-                vertical: ResponsiveUtils.spacingMedium(context),
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: NachnaTheme.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: NachnaTheme.border),
               ),
-              child: Row(
-                children: [
-                  ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Color(0xFFE1306C), Color(0xFFC13584)],
-                    ).createShader(bounds),
-                    child: Icon(
-                      Icons.slow_motion_video_rounded,
-                      color: Colors.white,
-                      size: ResponsiveUtils.iconLarge(context),
-                    ),
-                  ),
-                  SizedBox(width: ResponsiveUtils.spacingSmall(context)),
-                  Text(
-                    'Reels',
-                    style: TextStyle(
-                      fontSize: ResponsiveUtils.h2(context),
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ],
+              child: Icon(
+                hasFilters
+                    ? Icons.filter_list_off_rounded
+                    : Icons.play_circle_outline_rounded,
+                color: NachnaTheme.accent,
+                size: 32,
               ),
             ),
-            
-            Expanded(
-              child: Center(
-                child: Padding(
-                  padding: ResponsiveUtils.paddingXLarge(context),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: ResponsiveUtils.iconLarge(context) * 2.5,
-                        height: ResponsiveUtils.iconLarge(context) * 2.5,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [
-                              const Color(0xFFE1306C).withOpacity(0.2),
-                              const Color(0xFFC13584).withOpacity(0.2),
-                            ],
-                          ),
-                        ),
-                        child: Icon(
-                          hasFilters ? Icons.filter_list_off_rounded : Icons.slow_motion_video_rounded,
-                          color: Colors.white.withOpacity(0.5),
-                          size: ResponsiveUtils.iconLarge(context) * 1.3,
-                        ),
-                      ),
-                      SizedBox(height: ResponsiveUtils.spacingLarge(context)),
-                      Text(
-                        hasFilters ? 'No matching reels' : 'No choreography videos yet',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: ResponsiveUtils.h3(context),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: ResponsiveUtils.spacingSmall(context)),
-                      Text(
-                        hasFilters
-                            ? 'Try adjusting your filters to see more reels'
-                            : 'Check back soon for new dance choreography videos!',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.6),
-                          fontSize: ResponsiveUtils.body2(context),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      if (hasFilters) ...[
-                        SizedBox(height: ResponsiveUtils.spacingLarge(context)),
-                        GestureDetector(
-                          onTap: _resetFilters,
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: ResponsiveUtils.spacingLarge(context),
-                              vertical: ResponsiveUtils.spacingSmall(context),
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFE1306C), Color(0xFFC13584)],
-                              ),
-                            ),
-                            child: Text(
-                              'Clear Filters',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: ResponsiveUtils.body2(context),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+            const SizedBox(height: 18),
+            Text(
+              hasFilters ? 'No matching reels' : 'No choreography reels yet',
+              style: const TextStyle(
+                color: NachnaTheme.ink,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              hasFilters
+                  ? 'Try adjusting or clearing your filters.'
+                  : 'Check back soon for new workshop choreography videos.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: NachnaTheme.ink2,
+                fontSize: 13.5,
+              ),
+            ),
+            if (hasFilters) ...[
+              const SizedBox(height: 18),
+              ElevatedButton(
+                onPressed: _resetFilters,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: NachnaTheme.ink,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
+                child: const Text(
+                  'Clear Filters',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -1341,14 +1058,14 @@ class _ReelsScreenState extends State<ReelsScreen> {
     if (reel.artistIdList != null && reel.artistIdList!.isNotEmpty) {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (context) => ArtistDetailScreen(artistId: reel.artistIdList!.first),
+          builder: (context) =>
+              ArtistDetailScreen(artistId: reel.artistIdList!.first),
         ),
       );
     }
   }
 
   void _handleBooking(Reel reel) {
-    // Create workshop details for booking
     final workshopDetails = {
       'song': reel.songName,
       'artist': reel.artistName,

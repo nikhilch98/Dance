@@ -1,17 +1,18 @@
-import 'package:flutter/material.dart';
-import 'dart:ui';
 import 'dart:async';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/artist.dart';
 import '../models/search.dart';
-import '../services/search_service.dart';
-import '../screens/artist_detail_screen.dart';
 import '../models/workshop.dart';
-import '../utils/responsive_utils.dart';
-import '../utils/payment_link_utils.dart';
+import '../screens/artist_detail_screen.dart';
+import '../services/search_service.dart';
+import '../theme/nachna_theme.dart';
 import '../utils/error_handler.dart';
 import '../widgets/cached_image.dart';
+import '../widgets/city_selector_pill.dart';
+import '../widgets/workshop_detail_modal.dart';
+import '../widgets/workshop_timeline_card.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -20,31 +21,23 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> with TickerProviderStateMixin {
+class _SearchScreenState extends State<SearchScreen>
+    with TickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
   final SearchService _searchService = SearchService();
-  
+
   TabController? _tabController;
   Timer? _debounceTimer;
-  
-  // Search results
+
   List<SearchArtistResult> _artistResults = [];
   List<WorkshopListItem> _workshopResults = [];
   List<SearchUserResult> _userResults = [];
-  
-  // Loading states
+  List<String> _recentSearches = [];
+  List<String> _tabLabels = [];
+
   bool _isSearching = false;
   String _currentQuery = '';
-  bool _showTabs = false;
   bool _showResults = false;
-  
-  // Recent searches
-  List<String> _recentSearches = [];
-  
-  // Search focus
-  FocusNode _searchFocusNode = FocusNode();
-  
-
 
   @override
   void initState() {
@@ -58,28 +51,27 @@ class _SearchScreenState extends State<SearchScreen> with TickerProviderStateMix
     _searchController.dispose();
     _tabController?.dispose();
     _debounceTimer?.cancel();
-    _searchFocusNode.dispose();
     super.dispose();
   }
 
   void _onSearchChanged() {
     final query = _searchController.text.trim();
-    
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    
+
     if (query.isEmpty) {
       setState(() {
-        _showTabs = false;
         _showResults = false;
-        _artistResults.clear();
-        _workshopResults.clear();
-        _userResults.clear();
         _isSearching = false;
+        _currentQuery = '';
+        _artistResults = [];
+        _workshopResults = [];
+        _userResults = [];
+        _tabLabels = [];
       });
       return;
     }
-    
-    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+
+    _debounceTimer = Timer(const Duration(milliseconds: 420), () {
       if (query != _currentQuery) {
         _currentQuery = query;
         _performSearch(query);
@@ -90,41 +82,24 @@ class _SearchScreenState extends State<SearchScreen> with TickerProviderStateMix
   Future<void> _loadRecentSearches() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final searches = prefs.getStringList('recent_searches') ?? [];
-      setState(() {
-        _recentSearches = searches;
-      });
+      final saved = prefs.getStringList('recent_searches') ?? [];
+      if (mounted) setState(() => _recentSearches = saved);
     } catch (e) {
-      // Log error but don't show to user - recent searches are non-critical
       ErrorHandler.logError(e, context: 'SearchScreen._loadRecentSearches');
-      // Ensure we have an empty list on error
-      setState(() {
-        _recentSearches = [];
-      });
     }
   }
 
   Future<void> _saveRecentSearch(String query) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-
-      // Remove if already exists
       _recentSearches.remove(query);
-
-      // Add to the beginning
       _recentSearches.insert(0, query);
-
-      // Keep only last 10 searches
-      if (_recentSearches.length > 10) {
-        _recentSearches = _recentSearches.take(10).toList();
+      if (_recentSearches.length > 8) {
+        _recentSearches = _recentSearches.take(8).toList();
       }
-
       await prefs.setStringList('recent_searches', _recentSearches);
-      setState(() {});
-    } catch (e) {
-      // Log error but don't show to user - saving recent searches is non-critical
-      ErrorHandler.logError(e, context: 'SearchScreen._saveRecentSearch');
-    }
+      if (mounted) setState(() {});
+    } catch (_) {}
   }
 
   Future<void> _removeRecentSearch(String query) async {
@@ -132,28 +107,14 @@ class _SearchScreenState extends State<SearchScreen> with TickerProviderStateMix
       final prefs = await SharedPreferences.getInstance();
       _recentSearches.remove(query);
       await prefs.setStringList('recent_searches', _recentSearches);
-      setState(() {});
-    } catch (e) {
-      // Log error but don't show to user - removing recent search is non-critical
-      ErrorHandler.logError(e, context: 'SearchScreen._removeRecentSearch');
-    }
-  }
-
-  void _performSearchFromRecent(String query) {
-    _searchController.text = query;
-    _currentQuery = query;
-    _performSearch(query);
-    _saveRecentSearch(query);
+      if (mounted) setState(() {});
+    } catch (_) {}
   }
 
   Future<void> _performSearch(String query) async {
     if (query.length < 2) {
       setState(() {
-        _artistResults.clear();
-        _workshopResults.clear();
-        _userResults.clear();
         _isSearching = false;
-        _showTabs = false;
         _showResults = false;
       });
       return;
@@ -165,85 +126,194 @@ class _SearchScreenState extends State<SearchScreen> with TickerProviderStateMix
     });
 
     try {
-      // Perform all searches in parallel
-      final results = await Future.wait([
-        _searchService.searchArtists(query),
-        _searchService.searchWorkshops(query),
-        _searchService.searchUsers(query),
+      final results = await Future.wait<dynamic>([
+        _searchService.searchWorkshops(query).catchError((_) => <WorkshopListItem>[]),
+        _searchService.searchArtists(query).catchError((_) => <SearchArtistResult>[]),
+        _searchService.searchUsers(query).catchError((_) => <SearchUserResult>[]),
       ]);
 
-      final artistResults = results[0] as List<SearchArtistResult>;
-      final workshopResults = results[1] as List<WorkshopListItem>;
-      final userResults = results[2] as List<SearchUserResult>;
+      if (!mounted) return;
 
-      // Save recent search only if we got results
-      if (artistResults.isNotEmpty || workshopResults.isNotEmpty || userResults.isNotEmpty) {
+      final workshops = results[0] as List<WorkshopListItem>;
+      final artists = results[1] as List<SearchArtistResult>;
+      final users = results[2] as List<SearchUserResult>;
+
+      if (workshops.isNotEmpty || artists.isNotEmpty || users.isNotEmpty) {
         _saveRecentSearch(query);
       }
 
-      // Determine which tabs to show based on results
-      final availableTabs = <String>[];
-      if (artistResults.isNotEmpty) availableTabs.add('Artists');
-      if (workshopResults.isNotEmpty) availableTabs.add('Workshops');
-      if (userResults.isNotEmpty) availableTabs.add('Users');
+      final labels = <String>[];
+      if (workshops.isNotEmpty) labels.add('Workshops (${workshops.length})');
+      if (artists.isNotEmpty) labels.add('Artists (${artists.length})');
+      if (users.isNotEmpty) labels.add('Dancers (${users.length})');
 
-      // Create tab controller only if we have tabs to show
       _tabController?.dispose();
-      _tabController = availableTabs.isNotEmpty 
-          ? TabController(length: availableTabs.length, vsync: this)
+      _tabController = labels.isNotEmpty
+          ? TabController(length: labels.length, vsync: this)
           : null;
 
       setState(() {
-        _artistResults = artistResults;
-        _workshopResults = workshopResults;
-        _userResults = userResults;
+        _workshopResults = workshops;
+        _artistResults = artists;
+        _userResults = users;
+        _tabLabels = labels;
         _isSearching = false;
-        _showTabs = availableTabs.isNotEmpty;
       });
     } catch (e) {
-      setState(() {
-        _isSearching = false;
-        _showTabs = false;
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Search failed: ${e.toString()}'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        );
-      }
+      if (!mounted) return;
+      setState(() => _isSearching = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Search failed: $e')),
+      );
     }
+  }
+
+  void _openWorkshop(WorkshopListItem w) {
+    final session = WorkshopSession(
+      uuid: w.uuid,
+      date: w.date,
+      time: w.time,
+      song: w.song,
+      studioId: w.studioId,
+      city: w.city,
+      artist: w.by,
+      artistIdList: w.artistIdList,
+      artistImageUrls: w.artistImageUrls,
+      artistInstagramLinks: w.artistInstagramLinks,
+      paymentLink: w.paymentLink,
+      paymentLinkType: w.paymentLinkType,
+      pricingInfo: w.pricingInfo,
+      currentPrice: w.currentPrice,
+      timestampEpoch: w.timestampEpoch,
+      eventType: w.eventType,
+      choreoInstaLink: w.choreoInstaLink,
+    );
+    WorkshopDetailModal.show(
+      context,
+      workshop: session,
+      studioName: w.studioName,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
-      body: GestureDetector(
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF0A0A0F),
-                Color(0xFF1A1A2E),
-                Color(0xFF16213E),
-                Color(0xFF0F3460),
-              ],
-            ),
-          ),
+      backgroundColor: NachnaTheme.bg,
+      body: NachnaCanvas(
+        child: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
           child: SafeArea(
+            bottom: false,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildHeader(),
-                _buildSearchBar(),
-                if (_showTabs && _tabController != null) _buildTabBar(),
-                Expanded(child: _buildMainContent()),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: const [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: NachnaWordmark(fontSize: 23),
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          CitySelectorPill(),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Search',
+                        style: TextStyle(
+                          fontSize: 27,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.7,
+                          color: NachnaTheme.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        decoration: BoxDecoration(
+                          color: NachnaTheme.surface,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: NachnaTheme.borderStrong),
+                          boxShadow: [
+                            BoxShadow(
+                              color: NachnaTheme.ink.withOpacity(0.04),
+                              blurRadius: 12,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            color: NachnaTheme.ink,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Songs, choreographers, or dancers...',
+                            hintStyle: const TextStyle(
+                              color: NachnaTheme.ink3,
+                              fontSize: 14,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              size: 19,
+                              color: NachnaTheme.ink3,
+                            ),
+                            suffixIcon: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 17,
+                                      color: NachnaTheme.ink2,
+                                    ),
+                                    onPressed: () => _searchController.clear(),
+                                  )
+                                : null,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 11),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_tabLabels.isNotEmpty && _tabController != null)
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: NachnaTheme.border),
+                      ),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      isScrollable: true,
+                      tabAlignment: TabAlignment.start,
+                      labelColor: NachnaTheme.ink,
+                      unselectedLabelColor: NachnaTheme.ink3,
+                      indicatorColor: NachnaTheme.accent,
+                      indicatorWeight: 2.5,
+                      labelStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      tabs: _tabLabels.map((l) => Tab(text: l)).toList(),
+                    ),
+                  ),
+                Expanded(child: _buildBody()),
               ],
             ),
           ),
@@ -252,1247 +322,300 @@ class _SearchScreenState extends State<SearchScreen> with TickerProviderStateMix
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: ResponsiveUtils.paddingLarge(context),
-      child: Text(
-        'Search',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: ResponsiveUtils.h1(context),
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.2,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBar() {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: ResponsiveUtils.spacingLarge(context)),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.15),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.2),
-            width: ResponsiveUtils.borderWidthThin(context),
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: TextField(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: ResponsiveUtils.body1(context),
-              ),
-              decoration: InputDecoration(
-                hintText: 'Search artists, workshops, or users...',
-                hintStyle: TextStyle(
-                  color: Colors.white.withOpacity(0.5),
-                  fontSize: ResponsiveUtils.body1(context),
-                ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: const Color(0xFF00D4FF),
-                  size: ResponsiveUtils.iconMedium(context),
-                ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? GestureDetector(
-                        onTap: () {
-                          _searchController.clear();
-                          setState(() {
-                            _artistResults.clear();
-                            _workshopResults.clear();
-                            _userResults.clear();
-                            _currentQuery = '';
-                          });
-                        },
-                        child: Icon(
-                          Icons.clear,
-                          color: Colors.white.withOpacity(0.7),
-                          size: ResponsiveUtils.iconSmall(context),
-                        ),
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: ResponsiveUtils.spacingLarge(context),
-                  vertical: ResponsiveUtils.spacingLarge(context),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTabBar() {
-    final availableTabs = <Widget>[];
-    
-    if (_artistResults.isNotEmpty) {
-      availableTabs.add(
-        Tab(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.people_rounded, size: 18),
-              const SizedBox(width: 6),
-              const Flexible(
-                child: Text(
-                  'Artists',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${_artistResults.length}',
-                  style: const TextStyle(fontSize: 10),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    
-    if (_workshopResults.isNotEmpty) {
-      availableTabs.add(
-        Tab(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.event_rounded, size: 18),
-              const SizedBox(width: 6),
-              const Flexible(
-                child: Text(
-                  'Workshops',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${_workshopResults.length}',
-                  style: const TextStyle(fontSize: 10),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    
-    if (_userResults.isNotEmpty) {
-      availableTabs.add(
-        Tab(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.person_rounded, size: 18),
-              const SizedBox(width: 6),
-              const Flexible(
-                child: Text(
-                  'Users',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${_userResults.length}',
-                  style: const TextStyle(fontSize: 10),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: ResponsiveUtils.paddingLarge(context),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.1),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.2),
-            width: ResponsiveUtils.borderWidthThin(context),
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: TabBar(
-              controller: _tabController,
-              indicator: BoxDecoration(
-                borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                ),
-              ),
-              indicatorSize: TabBarIndicatorSize.tab,
-              indicatorPadding: EdgeInsets.all(ResponsiveUtils.spacingXSmall(context)),
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white.withOpacity(0.7),
-              labelStyle: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: ResponsiveUtils.body2(context),
-              ),
-              unselectedLabelStyle: TextStyle(
-                fontWeight: FontWeight.normal,
-                fontSize: ResponsiveUtils.body2(context),
-              ),
-              tabs: availableTabs,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMainContent() {
+  Widget _buildBody() {
     if (_isSearching) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF00D4FF)),
+          color: NachnaTheme.accent,
+          strokeWidth: 2.5,
         ),
       );
     }
 
-    // Show recent searches when search bar is empty
-    if (_currentQuery.isEmpty) {
-      return _buildRecentSearches();
-    }
-
-    // Show no results if search was performed but no results
-    if (_showResults && !_showTabs) {
-      return _buildEmptyState('No results found for "$_currentQuery"');
-    }
-
-    // Show tabs with results
-    if (_showTabs && _tabController != null) {
-      return _buildDynamicTabBarView();
-    }
-
-    return _buildEmptyState('Start typing to search...');
-  }
-
-  Widget _buildRecentSearches() {
-    if (_recentSearches.isEmpty) {
-      return _buildEmptyState('No recent searches');
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: ResponsiveUtils.paddingLarge(context),
-          child: Text(
-            'Recent Searches',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: ResponsiveUtils.h2(context),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: EdgeInsets.symmetric(horizontal: ResponsiveUtils.spacingLarge(context)),
-            itemCount: _recentSearches.length,
-            itemBuilder: (context, index) {
-              final search = _recentSearches[index];
-              return _buildRecentSearchItem(search);
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRecentSearchItem(String search) {
-    return GestureDetector(
-      onTap: () => _performSearchFromRecent(search),
-      child: Container(
-        margin: EdgeInsets.only(bottom: ResponsiveUtils.spacingSmall(context)),
-        padding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.spacingLarge(context), 
-          vertical: ResponsiveUtils.spacingMedium(context)
-        ),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.1),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.1),
-            width: ResponsiveUtils.borderWidthThin(context),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.history,
-              color: Colors.white.withOpacity(0.7),
-              size: ResponsiveUtils.iconSmall(context),
-            ),
-            SizedBox(width: ResponsiveUtils.spacingMedium(context)),
-            Expanded(
-              child: Text(
-                search,
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.9),
-                  fontSize: ResponsiveUtils.body1(context),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            GestureDetector(
-              onTap: () => _removeRecentSearch(search),
-              child: Icon(
-                Icons.close,
-                color: Colors.white.withOpacity(0.5),
-                size: ResponsiveUtils.iconSmall(context),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDynamicTabBarView() {
-    final availableViews = <Widget>[];
-    
-    if (_artistResults.isNotEmpty) {
-      availableViews.add(_buildArtistsList());
-    }
-    if (_workshopResults.isNotEmpty) {
-      availableViews.add(_buildWorkshopsList());
-    }
-    if (_userResults.isNotEmpty) {
-      availableViews.add(_buildUsersList());
-    }
-
-    return TabBarView(
-      controller: _tabController,
-      children: availableViews,
-    );
-  }
-
-
-
-  Widget _buildEmptyState(String message) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    if (!_showResults) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
         children: [
-          Icon(
-            Icons.search,
-            size: ResponsiveUtils.iconXLarge(context) * 2,
-            color: Colors.white.withOpacity(0.3),
-          ),
-          SizedBox(height: ResponsiveUtils.spacingLarge(context)),
-          Text(
-            message,
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
-              fontSize: ResponsiveUtils.body1(context),
+          if (_recentSearches.isNotEmpty) ...[
+            const Text(
+              'RECENT SEARCHES',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: NachnaTheme.ink3,
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildArtistsList() {
-    if (_artistResults.isEmpty) {
-      return _buildEmptyState('No artists found');
-    }
-
-    return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: ResponsiveUtils.spacingLarge(context)),
-      itemCount: _artistResults.length,
-      itemBuilder: (context, index) {
-        final artist = _artistResults[index];
-        return _buildArtistCard(artist);
-      },
-    );
-  }
-
-  Widget _buildWorkshopsList() {
-    if (_workshopResults.isEmpty) {
-      return _buildEmptyState('No workshops found');
-    }
-
-    return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: ResponsiveUtils.spacingLarge(context)),
-      itemCount: _workshopResults.length,
-      itemBuilder: (context, index) {
-        final workshop = _workshopResults[index];
-        return _buildWorkshopCard(workshop);
-      },
-    );
-  }
-
-  Widget _buildUsersList() {
-    if (_userResults.isEmpty) {
-      return _buildEmptyState('No users found');
-    }
-
-    return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: ResponsiveUtils.spacingLarge(context)),
-      itemCount: _userResults.length,
-      itemBuilder: (context, index) {
-        final user = _userResults[index];
-        return _buildUserCard(user);
-      },
-    );
-  }
-
-  Widget _buildArtistCard(SearchArtistResult artist) {
-    return GestureDetector(
-      onTap: () {
-        // Navigate to artist detail screen
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ArtistDetailScreen(artistId: artist.id),
-          ),
-        );
-      },
-      child: Container(
-        margin: EdgeInsets.only(bottom: ResponsiveUtils.spacingMedium(context)),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.15),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.2),
-            width: ResponsiveUtils.borderWidthThin(context),
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Padding(
-              padding: ResponsiveUtils.paddingLarge(context),
-              child: Row(
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _recentSearches.map((q) {
+                return InputChip(
+                  label: Text(
+                    q,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: NachnaTheme.ink,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  backgroundColor: NachnaTheme.surface,
+                  side: const BorderSide(color: NachnaTheme.border),
+                  deleteIconColor: NachnaTheme.ink3,
+                  onPressed: () {
+                    _searchController.text = q;
+                    _currentQuery = q;
+                    _performSearch(q);
+                  },
+                  onDeleted: () => _removeRecentSearch(q),
+                );
+              }).toList(),
+            ),
+          ] else
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Artist Image
-                  Container(
-                    width: ResponsiveUtils.avatarSize(context),
-                    height: ResponsiveUtils.avatarSize(context),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: artist.imageUrl != null
-                          ? null
-                          : const LinearGradient(
-                              colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                            ),
-                    ),
-                    child: artist.imageUrl != null
-                        ? CachedImage.circular(
-                            imageUrl: 'https://nachna.com/api/proxy-image/?url=${Uri.encodeComponent(artist.imageUrl!)}',
-                            size: ResponsiveUtils.avatarSize(context),
-                            fallbackText: artist.name,
-                            fallbackGradientColors: const [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                          )
-                        : Icon(
-                            Icons.person,
-                            color: Colors.white,
-                            size: ResponsiveUtils.iconMedium(context),
-                          ),
-                  ),
-                  SizedBox(width: ResponsiveUtils.spacingLarge(context)),
-                  // Artist Info
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          artist.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: ResponsiveUtils.h3(context),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: ResponsiveUtils.spacingXSmall(context)),
-                        Text(
-                          '@${artist.id}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
-                            fontSize: ResponsiveUtils.caption(context),
-                          ),
-                        ),
-                      ],
+                  const Text(
+                    'POPULAR SEARCHES',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: NachnaTheme.ink3,
                     ),
                   ),
-                  // Instagram Icon
-                  GestureDetector(
-                    onTap: () async {
-                      // Prevent artist detail screen navigation when tapping Instagram icon
-                      await _launchInstagram(artist.instagramLink);
-                    },
-                    child: Image.asset(
-                      'instagram-icon.png',
-                      width: ResponsiveUtils.iconMedium(context),
-                      height: ResponsiveUtils.iconMedium(context),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        // Fallback to camera icon
-                        return Icon(
-                          Icons.camera_alt_rounded,
-                          color: Colors.white,
-                          size: ResponsiveUtils.iconMedium(context),
-                        );
-                      },
-                    ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      'Dharmik',
+                      'Vins',
+                      'Dance Inn',
+                      'Manifest',
+                      'RTribe',
+                      'Good Move',
+                      'Aanchal',
+                      'Cherry',
+                    ].map((term) {
+                      return GestureDetector(
+                        onTap: () {
+                          _searchController.text = term;
+                          _currentQuery = term;
+                          _performSearch(term);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: NachnaTheme.surface,
+                            borderRadius:
+                                BorderRadius.circular(NachnaTheme.radiusPill),
+                            border: Border.all(color: NachnaTheme.border),
+                            boxShadow: NachnaTheme.softShadow,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.trending_up_rounded,
+                                size: 14,
+                                color: NachnaTheme.accent,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                term,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: NachnaTheme.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ],
               ),
             ),
+        ],
+      );
+    }
+
+    if (_tabLabels.isEmpty || _tabController == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'No results for "$_currentQuery"',
+            style: const TextStyle(fontSize: 15, color: NachnaTheme.ink2),
           ),
         ),
-      ),
+      );
+    }
+
+    final views = <Widget>[];
+    if (_workshopResults.isNotEmpty) views.add(_buildWorkshopList());
+    if (_artistResults.isNotEmpty) views.add(_buildArtistList());
+    if (_userResults.isNotEmpty) views.add(_buildUserList());
+
+    return TabBarView(controller: _tabController, children: views);
+  }
+
+  Widget _buildWorkshopList() {
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+      itemCount: _workshopResults.length,
+      itemBuilder: (context, idx) {
+        final w = _workshopResults[idx];
+        final artistImg = (w.artistImageUrls?.isNotEmpty == true &&
+                (w.artistImageUrls!.first?.isNotEmpty ?? false))
+            ? w.artistImageUrls!.first
+            : (w.artistIdList?.isNotEmpty == true
+                ? 'https://nachna.com/api/image/artist/${w.artistIdList!.first}'
+                : null);
+        return WorkshopTimelineCard(
+          song: NachnaTheme.titleCase(w.song ?? 'Choreography Session'),
+          artist: NachnaTheme.titleCase(w.by ?? 'Guest Choreographer'),
+          time: '${w.date ?? ''} · ${w.time ?? 'TBA'}',
+          studioId: w.studioId,
+          studioName: w.studioName,
+          area: NachnaTheme.studioArea(
+            w.studioId,
+            fallback: NachnaTheme.cityDisplayName(w.city),
+          ),
+          priceLabel: NachnaTheme.formatPrice(w.currentPrice, w.pricingInfo),
+          tierCount:
+              NachnaTheme.parsePriceTiers(w.currentPrice, w.pricingInfo).length,
+          hasEarlyBird: NachnaTheme.hasEarlyBird(w.pricingInfo),
+          hasChoreoReel: w.choreoInstaLink?.isNotEmpty ?? false,
+          artistImageUrl: artistImg,
+          onTap: () => _openWorkshop(w),
+        );
+      },
     );
   }
 
-  Widget _buildWorkshopCard(WorkshopListItem workshop) {
-    // Workshop is already in the correct format from the API
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.12),
-            Colors.white.withOpacity(0.06),
-          ],
-        ),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.15),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            offset: const Offset(0, 2),
-            blurRadius: 8,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Header Row with Artist Name and Date Badge
-                Row(
-                  children: [
-                    // Artist Name (Main Title)
-                    Expanded(
-                      child: Text(
-                        workshop.by?.isNotEmpty == true && workshop.by != 'TBA' 
-                            ? toTitleCase(workshop.by!) 
-                            : 'Dance Workshop',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+  Widget _buildArtistList() {
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+      itemCount: _artistResults.length,
+      itemBuilder: (context, idx) {
+        final a = _artistResults[idx];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: NachnaTheme.surface,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ArtistDetailScreen(
+                    artist: Artist(
+                      id: a.id,
+                      name: a.name,
+                      imageUrl: a.imageUrl,
+                      instagramLink: a.instagramLink,
                     ),
-                    
-                    // Date Badge (aligned with artist name)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-                        ),
-                      ),
-                      child: Text(
-                        workshop.date ?? 'TBA',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                
-                const SizedBox(height: 8),
-                
-                // Main Content Row with register button
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: NachnaTheme.cardDecoration(radius: 14),
+                child: Row(
                   children: [
-                    // Artist Avatars (using actual images from search results)
-                    _buildArtistAvatars(workshop),
-                    
-                    const SizedBox(width: 10),
-                    
-                    // Workshop Details
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: CachedImage(
+                        imageUrl: a.imageUrl?.isNotEmpty == true
+                            ? a.imageUrl
+                            : 'https://nachna.com/api/image/artist/${a.id}',
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        placeholderIcon: Icons.person_rounded,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Song Name
-                          if (workshop.song?.isNotEmpty == true && workshop.song != 'TBA')
-                            Text(
-                              toTitleCase(workshop.song!),
-                              style: const TextStyle(
-                                color: Color(0xFF00D4FF),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          Text(
+                            NachnaTheme.titleCase(a.name),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: NachnaTheme.ink,
                             ),
-                          
-                          const SizedBox(height: 2),
-                          
-                          // Studio
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.business_rounded,
-                                color: Colors.white.withOpacity(0.7),
-                                size: 12,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  toTitleCase(workshop.studioName),
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.8),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
                           ),
-                          
-                          const SizedBox(height: 2),
-                          
-                          // Time
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.access_time_rounded,
-                                color: Colors.white.withOpacity(0.7),
-                                size: 12,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  workshop.time ?? 'TBA',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.8),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            '@${a.id}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: NachnaTheme.ink3,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    
-                    const SizedBox(width: 8),
-                    
-                    // Video Play Icon (if choreo link is available)
-                    if (workshop.choreoInstaLink != null && workshop.choreoInstaLink!.isNotEmpty) ...[
-                      GestureDetector(
-                        onTap: () async {
-                          final uri = Uri.parse(workshop.choreoInstaLink!);
-                          if (await canLaunchUrl(uri)) {
-                            await launchUrl(uri, mode: LaunchMode.externalApplication);
-                          } else {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Text('Could not open Instagram link'),
-                                  backgroundColor: Colors.red.withOpacity(0.8),
-                                ),
-                              );
-                            }
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFE1306C), Color(0xFFC13584)],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFE1306C).withOpacity(0.3),
-                                offset: const Offset(0, 2),
-                                blurRadius: 6,
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.play_arrow_rounded,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    
-                    // Register Button
-                    GestureDetector(
-                      onTap: () async {
-                        // Ensure workshop UUID or timestamp is available before proceeding
-                        final workshopIdentifier = workshop.uuid?.isNotEmpty == true
-                            ? workshop.uuid!
-                            : workshop.timestampEpoch?.toString();
-
-                        if (workshopIdentifier == null || workshopIdentifier.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: const Text('Workshop information not available'),
-                              backgroundColor: Colors.red.withOpacity(0.8),
-                            ),
-                          );
-                          return;
-                        }
-                        
-                        await PaymentLinkUtils.launchPaymentLink(
-                          paymentLink: workshop.paymentLink,
-                          paymentLinkType: workshop.paymentLinkType,
-                          context: context,
-                          workshopDetails: {
-                            'song': workshop.song,
-                            'artist': workshop.by,
-                            'studio': workshop.studioName,
-                            'date': workshop.date,
-                            'time': workshop.time,
-                            'pricing': workshop.pricingInfo,
-                          },
-                          workshopUuid: workshopIdentifier,
-                          workshop: WorkshopSession(
-                            uuid: workshop.uuid,
-                            date: workshop.date,
-                            time: workshop.time,
-                            song: workshop.song,
-                            studioId: workshop.studioId,
-                            artist: workshop.by,
-                            artistIdList: workshop.artistIdList,
-                            artistImageUrls: workshop.artistImageUrls,
-                            artistInstagramLinks: workshop.artistInstagramLinks,
-                            paymentLink: workshop.paymentLink,
-                            paymentLinkType: workshop.paymentLinkType,
-                            pricingInfo: workshop.pricingInfo,
-                            currentPrice: workshop.currentPrice,
-                            timestampEpoch: workshop.timestampEpoch,
-                            eventType: workshop.eventType,
-                            choreoInstaLink: workshop.choreoInstaLink,
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          gradient: workshop.paymentLinkType?.toLowerCase() == 'nachna'
-                            ? const LinearGradient(
-                                colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                              )
-                            : const LinearGradient(
-                                colors: [Color(0xFF10B981), Color(0xFF059669)],
-                              ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: workshop.paymentLinkType?.toLowerCase() == 'nachna'
-                                ? const Color(0xFF00D4FF).withOpacity(0.3)
-                                : const Color(0xFF10B981).withOpacity(0.3),
-                              offset: const Offset(0, 2),
-                              blurRadius: 4,
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          workshop.paymentLinkType?.toLowerCase() == 'nachna'
-                            ? 'Register with nachna'
-                            : 'Register',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: NachnaTheme.ink3,
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUserCard(SearchUserResult user) {
-    return Container(
-      margin: EdgeInsets.only(bottom: ResponsiveUtils.spacingMedium(context)),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.2),
-          width: ResponsiveUtils.borderWidthThin(context),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF10B981).withOpacity(0.1),
-            blurRadius: ResponsiveUtils.spacingSmall(context),
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Padding(
-            padding: ResponsiveUtils.paddingLarge(context),
-            child: Row(
-              children: [
-                // User Profile Picture with enhanced styling
-                Container(
-                  width: ResponsiveUtils.avatarSize(context),
-                  height: ResponsiveUtils.avatarSize(context),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: user.profilePictureUrl != null
-                        ? null
-                        : const LinearGradient(
-                            colors: [Color(0xFF10B981), Color(0xFF059669)],
-                          ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF10B981).withOpacity(0.3),
-                        blurRadius: ResponsiveUtils.spacingSmall(context),
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                  child: CachedImage.circular(
-                    imageUrl: 'https://nachna.com/api/image/user/${user.userId}',
-                    size: ResponsiveUtils.avatarSize(context),
-                    fallbackText: user.name,
-                    fallbackGradientColors: const [Color(0xFF10B981), Color(0xFF059669)],
-                  ),
-                ),
-                SizedBox(width: ResponsiveUtils.spacingLarge(context)),
-                // User Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: ResponsiveUtils.h3(context),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: ResponsiveUtils.spacingXSmall(context)),
-                      Text(
-                        'Joined ${_formatDate(user.createdAt)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
-                          fontSize: ResponsiveUtils.caption(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // User Badge Icon
-                Container(
-                  padding: EdgeInsets.all(ResponsiveUtils.spacingSmall(context)),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF10B981), Color(0xFF059669)],
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.person_rounded,
-                    color: Colors.white,
-                    size: ResponsiveUtils.iconSmall(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUserAvatar(String name) {
-    return Container(
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [Color(0xFF10B981), Color(0xFF059669)],
-        ),
-      ),
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: ResponsiveUtils.h3(context),
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
-
-
-
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final difference = now.difference(date);
-
-    if (difference.inDays < 1) {
-      return 'today';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays} days ago';
-    } else if (difference.inDays < 30) {
-      final weeks = (difference.inDays / 7).floor();
-      return '$weeks week${weeks > 1 ? 's' : ''} ago';
-    } else if (difference.inDays < 365) {
-      final months = (difference.inDays / 30).floor();
-      return '$months month${months > 1 ? 's' : ''} ago';
-    } else {
-      final years = (difference.inDays / 365).floor();
-      return '$years year${years > 1 ? 's' : ''} ago';
-    }
-  }
-
-  // Helper method to handle Instagram linking
-  Future<void> _launchInstagram(String instagramUrl) async {
-    try {
-      // Extract Instagram username from URL format: https://www.instagram.com/{username}/
-      String? username;
-      if (instagramUrl.contains('instagram.com/')) {
-        final parts = instagramUrl.split('instagram.com/');
-        if (parts.length > 1) {
-          // Remove trailing slash and any query parameters
-          username = parts[1].split('/')[0].split('?')[0];
-        }
-      }
-      
-      if (username != null && username.isNotEmpty) {
-        final appUrl = 'instagram://user?username=$username';
-        final webUrl = 'https://instagram.com/$username';
-
-        if (await canLaunchUrl(Uri.parse(appUrl))) {
-          await launchUrl(Uri.parse(appUrl));
-        } else {
-          await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
-        }
-      } else {
-        // Fallback to original URL if username extraction fails
-        final webUrl = Uri.parse(instagramUrl);
-        if (await canLaunchUrl(webUrl)) {
-          await launchUrl(webUrl, mode: LaunchMode.externalApplication);
-        } else {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Could not launch $instagramUrl'),
-                backgroundColor: Colors.red.withOpacity(0.8),
               ),
-            );
-          }
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error opening Instagram: $e'),
-            backgroundColor: Colors.red.withOpacity(0.8),
+            ),
           ),
         );
-      }
-    }
+      },
+    );
   }
 
-  // Helper method to convert text to title case
-  String toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text.split(' ').map((word) {
-      if (word.isEmpty) return word;
-      return word[0].toUpperCase() + word.substring(1).toLowerCase();
-    }).join(' ');
-  }
-
-  // Helper method to build artist avatars
-  Widget _buildArtistAvatars(WorkshopListItem workshop) {
-    final artistImageUrls = workshop.artistImageUrls ?? [];
-    final validImageUrls = artistImageUrls.where((url) => url != null && url.isNotEmpty).toList();
-    
-    // If no valid images or only one artist, show single avatar
-    if (validImageUrls.length <= 1) {
-      return Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          gradient: validImageUrls.isEmpty
-              ? const LinearGradient(
-                  colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                )
-              : null,
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00D4FF).withOpacity(0.2),
-              blurRadius: 6,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: validImageUrls.isNotEmpty
-            ? CachedImage.rectangular(
-                imageUrl: 'https://nachna.com/api/proxy-image/?url=${Uri.encodeComponent(validImageUrls[0]!)}',
-                width: 42,
-                height: 42,
-                borderRadius: 10,
-                fallbackText: workshop.by,
-                fallbackGradientColors: const [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-              )
-            : _buildDefaultAvatar(workshop.by),
-      );
-    }
-    
-    // Multiple artists - show overlapping avatars
-    final maxAvatars = validImageUrls.length > 3 ? 3 : validImageUrls.length;
-    const avatarSize = 36.0;
-    const overlapOffset = 24.0;
-    
-    return SizedBox(
-      width: avatarSize + (maxAvatars - 1) * overlapOffset,
-      height: 42,
-      child: Stack(
-        children: [
-          for (int i = 0; i < maxAvatars; i++)
-            Positioned(
-              left: i * overlapOffset,
-              child: Container(
-                width: avatarSize,
-                height: avatarSize,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.white,
-                    width: 2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF00D4FF).withOpacity(0.2),
-                      blurRadius: 4,
-                      spreadRadius: 1,
-                    ),
-                  ],
+  Widget _buildUserList() {
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+      itemCount: _userResults.length,
+      itemBuilder: (context, idx) {
+        final u = _userResults[idx];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: NachnaTheme.cardDecoration(radius: 14),
+            child: Row(
+              children: [
+                CachedImage.circular(
+                  imageUrl: u.profilePictureUrl,
+                  size: 46,
+                  fallbackText: u.name,
                 ),
-                child: CachedImage.rectangular(
-                  imageUrl: 'https://nachna.com/api/proxy-image/?url=${Uri.encodeComponent(validImageUrls[i]!)}',
-                  width: avatarSize,
-                  height: avatarSize,
-                  borderRadius: 6,
-                  fallbackText: workshop.by,
-                  fallbackGradientColors: _getAvatarGradientColors(i),
-                ),
-              ),
-            ),
-          // Show count if more than 3 artists
-          if (validImageUrls.length > 3)
-            Positioned(
-              right: 0,
-              child: Container(
-                width: avatarSize,
-                height: avatarSize,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  color: const Color(0xFF1A1A2E).withOpacity(0.9),
-                  border: Border.all(
-                    color: Colors.white,
-                    width: 2,
-                  ),
-                ),
-                child: Center(
+                const SizedBox(width: 12),
+                Expanded(
                   child: Text(
-                    '+${validImageUrls.length - 2}',
+                    u.name,
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: NachnaTheme.ink,
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDefaultAvatar(String? instructorName) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-        ),
-      ),
-      child: Center(
-        child: Text(
-          instructorName?.isNotEmpty == true 
-              ? instructorName![0].toUpperCase() 
-              : '?',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
           ),
-        ),
-      ),
+        );
+      },
     );
   }
-
-  List<Color> _getAvatarGradientColors(int index) {
-    final colors = [
-      [const Color(0xFF00D4FF), const Color(0xFF9C27B0)],
-      [const Color(0xFFFF006E), const Color(0xFF8338EC)],
-      [const Color(0xFF06FFA5), const Color(0xFF00D4FF)],
-    ];
-    return colors[index % colors.length];
-  }
-
-  Widget _buildSmallDefaultAvatar(String? instructorName, int index) {
-    final colors = _getAvatarGradientColors(index);
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        gradient: LinearGradient(
-          colors: colors,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          instructorName?.isNotEmpty == true 
-              ? instructorName![0].toUpperCase() 
-              : '?',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
-} 
+}

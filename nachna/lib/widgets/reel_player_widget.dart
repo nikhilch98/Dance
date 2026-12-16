@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import '../models/reel.dart';
-import '../utils/responsive_utils.dart';
+import '../theme/nachna_theme.dart';
 
-/// Widget that displays a Reel video using native video playback.
-/// Clean, full-screen display without controls - tap to play/pause.
+/// Native choreography reel video player — tap to play/pause.
 class ReelPlayerWidget extends StatefulWidget {
   final Reel reel;
   final VoidCallback? onLoadComplete;
@@ -61,17 +60,16 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
 
     try {
       final videoUrl = widget.reel.videoUrl!;
-      
+
       _videoController = VideoPlayerController.networkUrl(
         Uri.parse(videoUrl),
         httpHeaders: {'Accept': 'video/mp4'},
       );
 
       await _videoController!.initialize();
-      
+
       if (!mounted) return;
 
-      // Set looping and auto-play
       _videoController!.setLooping(true);
       if (widget.autoPlay) {
         _videoController!.play();
@@ -83,7 +81,8 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
 
       widget.onLoadComplete?.call();
     } catch (e) {
-      print('Video initialization error: $e');
+      debugPrint('Video initialization error: $e');
+      if (!mounted) return;
       setState(() {
         _hasError = true;
         _errorMessage = 'Failed to load video';
@@ -95,7 +94,7 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
 
   void _togglePlayPause() {
     if (_videoController == null) return;
-    
+
     setState(() {
       if (_videoController!.value.isPlaying) {
         _videoController!.pause();
@@ -105,8 +104,7 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
         _showPlayIcon = false;
       }
     });
-    
-    // Auto-hide play icon after delay
+
     if (!_videoController!.value.isPlaying) {
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted && !_videoController!.value.isPlaying) {
@@ -122,9 +120,7 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       }
-    } catch (e) {
-      // Silently fail
-    }
+    } catch (_) {}
   }
 
   void _retry() {
@@ -140,54 +136,49 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
 
   @override
   Widget build(BuildContext context) {
-    if (_hasError) {
-      return _buildErrorState();
-    }
-
-    if (_isLoading || _videoController == null || !_videoController!.value.isInitialized) {
+    if (_hasError) return _buildErrorState();
+    if (_isLoading ||
+        _videoController == null ||
+        !_videoController!.value.isInitialized) {
       return _buildLoadingState();
     }
-
     return _buildVideoPlayer();
   }
 
   Widget _buildVideoPlayer() {
     final videoAspect = _videoController!.value.aspectRatio;
-    
+
     return GestureDetector(
       onTap: _togglePlayPause,
       child: Container(
-        color: Colors.black,
+        color: NachnaTheme.ink,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Video - centered and fitted
             Center(
               child: AspectRatio(
                 aspectRatio: videoAspect,
                 child: VideoPlayer(_videoController!),
               ),
             ),
-            
-            // Play/Pause indicator (shown on tap)
             if (_showPlayIcon || !_videoController!.value.isPlaying)
               Center(
                 child: AnimatedOpacity(
                   opacity: _showPlayIcon ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 200),
                   child: Container(
-                    width: ResponsiveUtils.iconLarge(context) * 1.8,
-                    height: ResponsiveUtils.iconLarge(context) * 1.8,
+                    width: 60,
+                    height: 60,
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
+                      color: NachnaTheme.ink.withOpacity(0.65),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      _videoController!.value.isPlaying 
-                          ? Icons.pause_rounded 
+                      _videoController!.value.isPlaying
+                          ? Icons.pause_rounded
                           : Icons.play_arrow_rounded,
                       color: Colors.white,
-                      size: ResponsiveUtils.iconLarge(context),
+                      size: 32,
                     ),
                   ),
                 ),
@@ -200,29 +191,11 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
 
   Widget _buildLoadingState() {
     return Container(
-      color: Colors.black,
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: ResponsiveUtils.iconLarge(context) * 1.3,
-              height: ResponsiveUtils.iconLarge(context) * 1.3,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [Color(0xFFE1306C), Color(0xFFC13584)],
-                ),
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(ResponsiveUtils.spacingSmall(context)),
-                child: const CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
-                ),
-              ),
-            ),
-          ],
+      color: NachnaTheme.surfaceSubtle,
+      child: const Center(
+        child: CircularProgressIndicator(
+          color: NachnaTheme.accent,
+          strokeWidth: 2.5,
         ),
       ),
     );
@@ -230,25 +203,36 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
 
   Widget _buildErrorState() {
     return Container(
-      color: Colors.black,
+      color: NachnaTheme.surfaceSubtle,
+      padding: const EdgeInsets.all(24),
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline_rounded,
-              color: Colors.white.withOpacity(0.5),
-              size: ResponsiveUtils.iconLarge(context) * 1.2,
-            ),
-            SizedBox(height: ResponsiveUtils.spacingMedium(context)),
-            Text(
-              _errorMessage ?? 'Unable to load video',
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
-                fontSize: ResponsiveUtils.body2(context),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: NachnaTheme.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: NachnaTheme.border),
+              ),
+              child: const Icon(
+                Icons.videocam_off_outlined,
+                color: NachnaTheme.ink2,
+                size: 26,
               ),
             ),
-            SizedBox(height: ResponsiveUtils.spacingLarge(context)),
+            const SizedBox(height: 14),
+            Text(
+              _errorMessage ?? 'Unable to load video',
+              style: const TextStyle(
+                color: NachnaTheme.ink,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -257,9 +241,9 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
                   label: 'Retry',
                   onTap: _retry,
                 ),
-                SizedBox(width: ResponsiveUtils.spacingSmall(context)),
+                const SizedBox(width: 10),
                 _buildActionChip(
-                  icon: Icons.camera_alt_rounded,
+                  icon: Icons.open_in_new_rounded,
                   label: 'Instagram',
                   onTap: _openInInstagram,
                   isPrimary: true,
@@ -281,31 +265,29 @@ class _ReelPlayerWidgetState extends State<ReelPlayerWidget> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.spacingMedium(context),
-          vertical: ResponsiveUtils.spacingSmall(context),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-          gradient: isPrimary 
-              ? const LinearGradient(colors: [Color(0xFFE1306C), Color(0xFFC13584)])
-              : null,
-          color: isPrimary ? null : Colors.white.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(NachnaTheme.radiusPill),
+          color: isPrimary ? NachnaTheme.accent : NachnaTheme.surface,
           border: Border.all(
-            color: Colors.white.withOpacity(0.2),
+            color: isPrimary ? NachnaTheme.accent : NachnaTheme.border,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: Colors.white, size: ResponsiveUtils.iconSmall(context)),
-            SizedBox(width: ResponsiveUtils.spacingXSmall(context)),
+            Icon(
+              icon,
+              color: isPrimary ? Colors.white : NachnaTheme.ink,
+              size: 16,
+            ),
+            const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                color: Colors.white,
-                fontSize: ResponsiveUtils.caption(context),
-                fontWeight: FontWeight.w500,
+                color: isPrimary ? Colors.white : NachnaTheme.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],

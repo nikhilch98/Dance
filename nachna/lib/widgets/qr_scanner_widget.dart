@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../models/qr_verification.dart';
 import '../services/admin_service.dart';
+import '../theme/nachna_theme.dart';
 
 class QRScannerWidget extends StatefulWidget {
   const QRScannerWidget({super.key});
@@ -51,152 +52,129 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              const Color(0xFF0A0A0F),
-              const Color(0xFF1A1A2E),
-              const Color(0xFF16213E),
-              const Color(0xFF0F3460),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: <Widget>[
-              // QR Scanner Area with Controls
-              Expanded(
-                flex: 5,
-                child: Container(
-                  margin: const EdgeInsets.all(16),
-                  child: Stack(
-                    children: [
-                      // Camera View
-                      Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.3),
-                            width: 2,
-                          ),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: GestureDetector(
-                            onLongPress: () async {
-                              await _performAutoFocus();
-                            },
-                            onTap: () async {
-                              // Tap to focus at point
-                              await _performAutoFocus();
-                            },
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                MobileScanner(
-                                  controller: controller,
-                                  onDetect: _onDetect,
-                                ),
-                                Center(
-                                  child: Container(
-                                    width: MediaQuery.of(context).size.width * 0.6,
-                                    height: MediaQuery.of(context).size.width * 0.6,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: const Color(0xFF00D4FF),
-                                        width: 4,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      
-                      // Compact Control Buttons on the Right
-                      Positioned(
-                        top: 16,
-                        right: 16,
-                        child: Column(
-                          children: [
-                            _buildCompactControlButton(
-                              icon: Icons.flash_on,
-                              onPressed: () async {
-                                await controller.toggleTorch();
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                            _buildCompactControlButton(
-                              icon: _isScanning ? Icons.pause : Icons.play_arrow,
-                              onPressed: _toggleScanning,
-                            ),
-                            const SizedBox(height: 12),
-                            _buildCompactControlButton(
-                              icon: Icons.flip_camera_ios,
-                              onPressed: () async {
-                                await controller.switchCamera();
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      
-                      // Instructions overlay at bottom
-                      Positioned(
-                        bottom: 16,
-                        left: 16,
-                        right: 16,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.7),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Tap or long press to focus • Camera auto-focuses on QR codes',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+    final bottomInset = MediaQuery.of(context).padding.bottom;
 
-              // Results Area - Fixed Height
-              Container(
-                height: MediaQuery.of(context).size.height * 0.35,
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [                    
-                      // Verification Status
-                      if (_isVerifying)
-                        _buildVerificationLoading()
-                      else if (_verificationResult != null)
-                        _buildVerificationResult()
-                      else
-                        _buildScanningInstructions(),
-                    ],
-                  ),
+    return Scaffold(
+      backgroundColor: NachnaTheme.bg,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: <Widget>[
+            // Camera scanner area
+            Expanded(
+              flex: 5,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  color: NachnaTheme.ink,
+                  border: Border.all(color: NachnaTheme.border, width: 1.5),
+                  boxShadow: NachnaTheme.elevatedShadow,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  children: [
+                    GestureDetector(
+                      onLongPress: _performAutoFocus,
+                      onTap: _performAutoFocus,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          MobileScanner(
+                            controller: controller,
+                            onDetect: _onDetect,
+                          ),
+                          Center(
+                            child: Container(
+                              width: MediaQuery.of(context).size.width * 0.58,
+                              height: MediaQuery.of(context).size.width * 0.58,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: NachnaTheme.accent,
+                                  width: 3.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Controls
+                    Positioned(
+                      top: 14,
+                      right: 14,
+                      child: Column(
+                        children: [
+                          _buildCompactControlButton(
+                            icon: Icons.flash_on_rounded,
+                            onPressed: () async => controller.toggleTorch(),
+                          ),
+                          const SizedBox(height: 10),
+                          _buildCompactControlButton(
+                            icon: _isScanning
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            onPressed: _toggleScanning,
+                          ),
+                          const SizedBox(height: 10),
+                          _buildCompactControlButton(
+                            icon: Icons.flip_camera_ios_rounded,
+                            onPressed: () async => controller.switchCamera(),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Hint pill
+                    Positioned(
+                      bottom: 14,
+                      left: 14,
+                      right: 14,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 8, horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: NachnaTheme.surface.withOpacity(0.94),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: NachnaTheme.border),
+                        ),
+                        child: const Text(
+                          'Tap to focus • Align attendee QR inside the frame',
+                          style: TextStyle(
+                            color: NachnaTheme.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+
+            // Results area
+            Expanded(
+              flex: 4,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, bottomInset + 92),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_isVerifying)
+                      _buildVerificationLoading()
+                    else if (_verificationResult != null)
+                      _buildVerificationResult()
+                    else
+                      _buildScanningInstructions(),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -209,138 +187,86 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
     return GestureDetector(
       onTap: onPressed,
       child: Container(
-        width: 48,
-        height: 48,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: Colors.black.withOpacity(0.6),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.3),
-            width: 1,
-          ),
+          color: NachnaTheme.surface.withOpacity(0.92),
+          border: Border.all(color: NachnaTheme.border),
+          boxShadow: NachnaTheme.softShadow,
         ),
-        child: Icon(
-          icon,
-          color: Colors.white.withOpacity(0.9),
-          size: 20,
-        ),
+        child: Icon(icon, color: NachnaTheme.ink, size: 20),
       ),
     );
   }
 
   void _showFocusIndicator() {
     if (_disposed || !mounted) return;
-    
-    // Show a brief focus indicator animation
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
+        content: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.center_focus_strong,
-              color: Colors.white,
-              size: 16,
-            ),
-            const SizedBox(width: 8),
-            const Text(
+            Icon(Icons.center_focus_strong, color: Colors.white, size: 16),
+            SizedBox(width: 8),
+            Text(
               'Camera auto-focused',
-              style: TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(color: Colors.white, fontSize: 13.5),
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF00D4FF),
+        backgroundColor: NachnaTheme.ink,
         duration: const Duration(milliseconds: 800),
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.only(bottom: 100, left: 20, right: 20),
-      ),
-    );
-  }
-
-  Widget _buildControlButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.15),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.2),
-            width: 1,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: const Color(0xFF00D4FF),
-              size: 24,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
 
   Widget _buildScanningInstructions() {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.1),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.2),
-          width: 1,
-        ),
+        color: NachnaTheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: NachnaTheme.border),
+        boxShadow: NachnaTheme.softShadow,
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.qr_code_scanner,
-            color: const Color(0xFF00D4FF),
-            size: 48,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Scan Nachna QR Code',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: NachnaTheme.accentSoft,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.qr_code_scanner_rounded,
+              color: NachnaTheme.accent,
+              size: 28,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Position the QR code within the scan area to verify registration',
+          const SizedBox(height: 12),
+          const Text(
+            'Scan Nachna QR Pass',
+            style: TextStyle(
+              color: NachnaTheme.ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Position the attendee QR code inside the frame to verify their workshop pass.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
-              fontSize: 14,
+              color: NachnaTheme.ink2,
+              fontSize: 13,
+              height: 1.4,
             ),
           ),
         ],
@@ -350,32 +276,27 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
 
   Widget _buildVerificationLoading() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            Colors.orange.withOpacity(0.2),
-            Colors.orange.withOpacity(0.1),
-          ],
-        ),
-        border: Border.all(
-          color: Colors.orange.withOpacity(0.3),
-          width: 1,
-        ),
+        color: NachnaTheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: NachnaTheme.border),
+        boxShadow: NachnaTheme.softShadow,
       ),
-      child: Column(
+      child: const Column(
         children: [
           CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.orange),
+            valueColor: AlwaysStoppedAnimation<Color>(NachnaTheme.accent),
+            strokeWidth: 2.5,
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
-            'Verifying QR Code...',
+            'Verifying QR code...',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              color: NachnaTheme.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -388,63 +309,65 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
     final isValid = result.valid;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: isValid
-            ? [
-                Colors.green.withOpacity(0.2),
-                Colors.green.withOpacity(0.1),
-              ]
-            : [
-                Colors.red.withOpacity(0.2),
-                Colors.red.withOpacity(0.1),
-              ],
-        ),
+        color: NachnaTheme.surface,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isValid
-            ? Colors.green.withOpacity(0.3)
-            : Colors.red.withOpacity(0.3),
-          width: 1,
+              ? NachnaTheme.emerald.withOpacity(0.45)
+              : NachnaTheme.accent.withOpacity(0.45),
+          width: 1.5,
         ),
+        boxShadow: NachnaTheme.softShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                isValid ? Icons.verified : Icons.error,
-                color: isValid ? Colors.green : Colors.red,
-                size: 24,
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: isValid
+                      ? NachnaTheme.emeraldSoft
+                      : NachnaTheme.accentSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isValid ? Icons.verified_rounded : Icons.error_outline_rounded,
+                  color: isValid ? NachnaTheme.emerald : NachnaTheme.accent,
+                  size: 20,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Text(
                 isValid ? 'Valid Registration' : 'Invalid QR Code',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                style: const TextStyle(
+                  color: NachnaTheme.ink,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
-
-          const SizedBox(height: 16),
-
-          // Action buttons
+          const SizedBox(height: 14),
           if (isValid && result.registrationData != null)
             Row(
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => _markAttendance(result.registrationData!),
-                    icon: const Icon(Icons.check_circle, size: 18),
-                    label: const Text('Mark Attendance'),
+                    icon: const Icon(Icons.check_circle_outline, size: 17),
+                    label: const Text(
+                      'Mark Attendance',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
+                      backgroundColor: NachnaTheme.emerald,
                       foregroundColor: Colors.white,
+                      elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -452,19 +375,23 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _resetScanner,
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFF00D4FF), width: 1),
-                      foregroundColor: const Color(0xFF00D4FF),
+                      side: const BorderSide(color: NachnaTheme.border),
+                      foregroundColor: NachnaTheme.ink,
+                      backgroundColor: NachnaTheme.surfaceSubtle,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text('Scan Another'),
+                    child: const Text(
+                      'Scan Another',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
               ],
@@ -475,19 +402,20 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
               child: ElevatedButton(
                 onPressed: _resetScanner,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00D4FF),
+                  backgroundColor: NachnaTheme.ink,
                   foregroundColor: Colors.white,
+                  elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: Text('Scan Another'),
+                child: const Text(
+                  'Scan Another',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ),
-
-          const SizedBox(height: 16),
-
           if (isValid && result.registrationData != null)
             ..._buildRegistrationDetails(result.registrationData!)
           else if (!isValid)
@@ -495,9 +423,10 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                 result.error ?? 'Unknown error',
-                style: TextStyle(
-                  color: Colors.red.shade300,
-                  fontSize: 14,
+                style: const TextStyle(
+                  color: NachnaTheme.accent,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -508,7 +437,9 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
 
   List<Widget> _buildRegistrationDetails(RegistrationData data) {
     return [
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
+      Container(height: 1, color: NachnaTheme.border),
+      const SizedBox(height: 10),
       _buildDetailRow('Order ID', data.formattedOrderId),
       _buildDetailRow('User', data.registration.userName),
       _buildDetailRow('Phone', data.registration.maskedPhone),
@@ -531,13 +462,13 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            width: 96,
             child: Text(
               '$label:',
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+              style: const TextStyle(
+                color: NachnaTheme.ink3,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -545,9 +476,9 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
             child: Text(
               value,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+                color: NachnaTheme.ink,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -570,11 +501,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
 
   void _toggleScanning() {
     if (_disposed) return;
-
-    setState(() {
-      _isScanning = !_isScanning;
-    });
-
+    setState(() => _isScanning = !_isScanning);
     if (_isScanning) {
       controller.start();
     } else {
@@ -584,7 +511,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
 
   void _verifyQRCode(String qrData) async {
     if (_disposed) return;
-    
+
     setState(() {
       _isVerifying = true;
       _isScanning = false;
@@ -624,70 +551,66 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
   void _markAttendance(RegistrationData registrationData) async {
     if (_disposed) return;
 
-    setState(() {
-      _isVerifying = true;
-    });
+    setState(() => _isVerifying = true);
 
     try {
-      final result = await AdminService.markAttendance(registrationData.orderId);
+      await AdminService.markAttendance(registrationData.orderId);
 
       if (!_disposed && mounted) {
-        // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Row(
+            content: const Row(
               children: [
-                const Icon(Icons.check_circle, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                const Text(
+                Icon(Icons.check_circle, color: Colors.white, size: 20),
+                SizedBox(width: 8),
+                Text(
                   'Attendance marked successfully!',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: NachnaTheme.emerald,
             behavior: SnackBarBehavior.floating,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             duration: const Duration(seconds: 3),
           ),
         );
-
-        // Reset scanner after successful attendance marking
         _resetScanner();
       }
     } catch (e) {
       if (!_disposed && mounted) {
-        // Extract the actual error message without "Exception:" prefix
         String errorMessage = e.toString();
         if (errorMessage.startsWith('Exception: ')) {
           errorMessage = errorMessage.substring('Exception: '.length);
         }
-
-        // Show error message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.error, color: Colors.white, size: 20),
+                const Icon(Icons.error_outline, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     errorMessage,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: NachnaTheme.accent,
             behavior: SnackBarBehavior.floating,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             duration: const Duration(seconds: 4),
           ),
         );
       }
     } finally {
       if (!_disposed && mounted) {
-        setState(() {
-          _isVerifying = false;
-        });
+        setState(() => _isVerifying = false);
       }
     }
   }
@@ -700,7 +623,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
       await controller.start();
       _showFocusIndicator();
     } catch (e) {
-      print('Error performing auto focus: $e');
+      debugPrint('Error performing auto focus: $e');
     }
   }
 
@@ -711,7 +634,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
     try {
       controller.dispose();
     } catch (e) {
-      print('Error disposing camera controller: $e');
+      debugPrint('Error disposing camera controller: $e');
     }
     super.dispose();
   }

@@ -82,7 +82,7 @@ dependencies:
   permission_handler: ^11.3.1
 
   # QR Code scanning
-  mobile_scanner: ^6.0.2
+  mobile_scanner: ^7.1.0
 
   # Native video player for Reels tab
   video_player: ^2.9.2
@@ -117,8 +117,8 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # To add assets to your application, add an assets section, like this:
   assets:
+    - logo.png
     - instagram-icon.png
     - whatsapp-icon.png
 

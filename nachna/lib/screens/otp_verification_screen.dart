@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../theme/nachna_theme.dart';
 import '../utils/responsive_utils.dart';
 import './mobile_input_screen.dart';
 
@@ -62,6 +62,13 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
     
     _animationController.forward();
 
+    // Listen to focus changes so active digit box border updates cleanly
+    for (final node in _focusNodes) {
+      node.addListener(() {
+        if (mounted) setState(() {});
+      });
+    }
+
     // Auto focus on first field
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNodes[0].requestFocus();
@@ -101,21 +108,10 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
     final screenWidth = screenSize.width;
     
     return Scaffold(
+      backgroundColor: NachnaTheme.bg,
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF0A0A0F),
-                Color(0xFF1A1A2E),
-                Color(0xFF16213E),
-                Color(0xFF0F3460),
-              ],
-            ),
-          ),
+        child: NachnaCanvas(
           child: SafeArea(
             child: AnimatedBuilder(
               animation: _animationController,
@@ -173,9 +169,9 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
                 height: ResponsiveUtils.iconLarge(context),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context) * 0.6),
-                  color: Colors.white.withOpacity(0.1),
+                  color: const Color(0xFFF2F0EB),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
+                    color: const Color(0x1F111113),
                     width: ResponsiveUtils.borderWidthThin(context),
                   ),
                 ),
@@ -192,7 +188,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
                     },
                     child: Icon(
                       Icons.arrow_back_ios_rounded,
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                       size: ResponsiveUtils.iconSmall(context),
                     ),
                   ),
@@ -203,28 +199,17 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
           
           SizedBox(height: ResponsiveUtils.spacingXLarge(context)),
           
-          // Logo/Icon
+          // Style 2 Nachna Brand Emblem
           Container(
-            width: ResponsiveUtils.avatarSizeLarge(context),
-            height: ResponsiveUtils.avatarSizeLarge(context),
+            width: 82,
+            height: 82,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00D4FF).withOpacity(0.3),
-                  blurRadius: 15,
-                  spreadRadius: 3,
-                ),
-              ],
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: NachnaTheme.border),
+              boxShadow: NachnaTheme.elevatedShadow,
             ),
-            child: Icon(
-              Icons.sms_outlined,
-              size: ResponsiveUtils.iconXLarge(context),
-              color: Colors.white,
-            ),
+            clipBehavior: Clip.antiAlias,
+            child: Image.asset('logo.png', fit: BoxFit.cover),
           ),
           
           SizedBox(height: ResponsiveUtils.spacingLarge(context)),
@@ -235,9 +220,9 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: ResponsiveUtils.h1(context),
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              letterSpacing: 1.2,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF121116),
+              letterSpacing: -0.5,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -251,7 +236,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
             text: TextSpan(
               style: TextStyle(
                 fontSize: ResponsiveUtils.body2(context),
-                color: Colors.white.withOpacity(0.7),
+                color: const Color(0xFF52505C),
               ),
               children: [
                 const TextSpan(text: 'We sent a 6-digit code to\n'),
@@ -259,7 +244,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
                   text: '+91 ${widget.mobileNumber}',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF00D4FF),
+                    color: const Color(0xFFE11D48),
                     fontSize: ResponsiveUtils.body1(context),
                   ),
                 ),
@@ -272,90 +257,88 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
   }
 
   Widget _buildOTPFields(double screenHeight, double screenWidth) {
-    return Container(
-      padding: ResponsiveUtils.paddingLarge(context),
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: (screenWidth * 0.05).clamp(16.0, 24.0),
+        vertical: 12,
+      ),
       child: AutofillGroup(
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: List.generate(6, (index) {
-            return Flexible(
+            return Expanded(
               child: Container(
-                constraints: BoxConstraints(
-                  maxWidth: ResponsiveUtils.screenWidth(context) * 0.12,
-                  minWidth: 40,
-                ),
-                height: ResponsiveUtils.buttonHeight(context),
-                margin: EdgeInsets.symmetric(
-                  horizontal: ResponsiveUtils.spacingXSmall(context),
+                height: ResponsiveUtils.buttonHeight(context).clamp(50.0, 60.0),
+                margin: EdgeInsets.only(
+                  left: index == 0 ? 0 : 4,
+                  right: index == 5 ? 0 : 4,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context) * 0.75),
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.white.withOpacity(0.15),
-                      Colors.white.withOpacity(0.05),
-                    ],
-                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  color: NachnaTheme.surface,
                   border: Border.all(
                     color: _focusNodes[index].hasFocus
-                        ? const Color(0xFF00D4FF)
-                        : Colors.white.withOpacity(0.2),
-                    width: ResponsiveUtils.borderWidthMedium(context),
+                        ? NachnaTheme.accent
+                        : NachnaTheme.borderStrong,
+                    width: _focusNodes[index].hasFocus ? 2 : 1,
                   ),
+                  boxShadow: NachnaTheme.softShadow,
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context) * 0.75),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Center(
-                      child: TextFormField(
-                        controller: _otpControllers[index],
-                        focusNode: _focusNodes[index],
-                        keyboardType: TextInputType.number,
-                        autofillHints: index == 0 ? [AutofillHints.oneTimeCode] : null,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          // Allow longer input for auto-fill on first field, limit others to 1
-                          if (index != 0) LengthLimitingTextInputFormatter(1),
-                        ],
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: ResponsiveUtils.body1(context),
-                          fontWeight: FontWeight.bold,
-                        ),
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        onChanged: (value) {
-                          if (value.isNotEmpty) {
-                            // Check if this is a paste operation or auto-fill (more than 1 digit)
-                            if (value.length > 1) {
-                              _handleAutoFillOTP(value, index);
-                              return;
-                            }
-                            
-                            // Single digit input - move to next field
-                            if (index < 5) {
-                              _focusNodes[index + 1].requestFocus();
-                            } else {
-                              // Last field, dismiss keyboard and auto-verify
-                              FocusScope.of(context).unfocus();
-                              _autoVerifyIfComplete();
-                            }
-                          }
-                        },
-                        onTap: () {
-                          // Clear current field when tapped for manual input
-                          _otpControllers[index].clear();
-                          // Also clear any extra characters in first field from auto-fill
-                          if (index == 0 && _otpControllers[0].text.length > 1) {
-                            _otpControllers[0].clear();
-                          }
-                        },
-                      ),
+                child: Center(
+                  child: TextFormField(
+                    controller: _otpControllers[index],
+                    focusNode: _focusNodes[index],
+                    keyboardType: TextInputType.number,
+                    autofillHints: index == 0 ? [AutofillHints.oneTimeCode] : null,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      // Allow longer input for auto-fill on first field, limit others to 1
+                      if (index != 0) LengthLimitingTextInputFormatter(1),
+                    ],
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: NachnaTheme.ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
                     ),
+                    decoration: const InputDecoration(
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    onChanged: (value) {
+                      setState(() {});
+                      if (value.isNotEmpty) {
+                        // Check if this is a paste operation or auto-fill (more than 1 digit)
+                        if (value.length > 1) {
+                          _handleAutoFillOTP(value, index);
+                          return;
+                        }
+                        
+                        // Single digit input - move to next field
+                        if (index < 5) {
+                          _focusNodes[index + 1].requestFocus();
+                        } else {
+                          // Last field, dismiss keyboard and auto-verify
+                          FocusScope.of(context).unfocus();
+                          _autoVerifyIfComplete();
+                        }
+                      } else if (index > 0) {
+                        _focusNodes[index - 1].requestFocus();
+                      }
+                    },
+                    onTap: () {
+                      // Clear current field when tapped for manual input
+                      _otpControllers[index].clear();
+                      // Also clear any extra characters in first field from auto-fill
+                      if (index == 0 && _otpControllers[0].text.length > 1) {
+                        _otpControllers[0].clear();
+                      }
+                      setState(() {});
+                    },
                   ),
                 ),
               ),
@@ -373,37 +356,20 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
         builder: (context, authProvider, child) {
           final isLoading = _isVerifying || authProvider.isLoading;
           final isComplete = _otpControllers.every((controller) => controller.text.isNotEmpty);
+          final isDisabled = !isComplete || isLoading;
           
           return Container(
             width: double.infinity,
             height: ResponsiveUtils.buttonHeight(context),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-              gradient: (!isComplete || isLoading)
-                  ? LinearGradient(
-                      colors: [
-                        Colors.grey.withOpacity(0.5),
-                        Colors.grey.withOpacity(0.3),
-                      ],
-                    )
-                  : const LinearGradient(
-                      colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
-                    ),
-              boxShadow: (!isComplete || isLoading)
-                  ? []
-                  : [
-                      BoxShadow(
-                        color: const Color(0xFF00D4FF).withOpacity(0.3),
-                        blurRadius: 15,
-                        spreadRadius: 2,
-                      ),
-                    ],
+              borderRadius: BorderRadius.circular(16),
+              color: isDisabled ? const Color(0xFFE9E6DF) : NachnaTheme.ink,
             ),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                onTap: (!isComplete || isLoading) ? null : _verifyOTP,
+                borderRadius: BorderRadius.circular(16),
+                onTap: isDisabled ? null : _verifyOTP,
                 child: Container(
                   alignment: Alignment.center,
                   child: isLoading
@@ -416,12 +382,12 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
                           ),
                         )
                       : Text(
-                          'Login',
+                          'Verify & Continue',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: isDisabled ? NachnaTheme.ink3 : Colors.white,
                             fontSize: ResponsiveUtils.body1(context),
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -447,7 +413,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
             "Didn't receive the code?",
             style: TextStyle(
               fontSize: ResponsiveUtils.body2(context),
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -459,13 +425,13 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen>
               style: TextStyle(
                 fontSize: ResponsiveUtils.body2(context),
                 color: _canResend 
-                    ? const Color(0xFF00D4FF) 
-                    : Colors.white.withOpacity(0.5),
+                    ? const Color(0xFFE11D48) 
+                    : const Color(0xFF83808E),
                 fontWeight: FontWeight.w600,
                 decoration: _canResend 
                     ? TextDecoration.underline 
                     : TextDecoration.none,
-                decorationColor: const Color(0xFF00D4FF),
+                decorationColor: const Color(0xFFE11D48),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

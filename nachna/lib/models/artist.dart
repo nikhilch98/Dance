@@ -10,12 +10,15 @@ class Artist {
   final String? imageUrl;
   @JsonKey(name: 'instagram_link')
   final String instagramLink;
+  @JsonKey(name: 'follower_count')
+  final int? followerCount;
 
   Artist({
     required this.id,
     required this.name,
     this.imageUrl,
     required this.instagramLink,
+    this.followerCount,
   });
 
   factory Artist.fromJson(Map<String, dynamic> json) => _$ArtistFromJson(json);

@@ -10,12 +10,16 @@ class Studio {
   final String? imageUrl;
   @JsonKey(name: 'instagram_link')
   final String instagramLink;
+  final String city;
+  final String? area;
 
   Studio({
     required this.id,
     required this.name,
     this.imageUrl,
     required this.instagramLink,
+    this.city = 'bengaluru',
+    this.area,
   });
 
   factory Studio.fromJson(Map<String, dynamic> json) => _$StudioFromJson(json);

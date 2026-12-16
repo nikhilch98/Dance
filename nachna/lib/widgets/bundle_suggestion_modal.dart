@@ -130,14 +130,9 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.white.withOpacity(0.15),
-                    Colors.white.withOpacity(0.05),
-                  ],
-                ),
+                color: const Color(0xFFFFFFFF),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.2),
+                  color: const Color(0x1F111113),
                   width: 1,
                 ),
               ),
@@ -145,7 +140,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF00D4FF)),
+                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE11D48)),
                   ),
                   SizedBox(height: 16),
                   Text(
@@ -256,24 +251,16 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
               constraints: const BoxConstraints(maxWidth: 400),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(0.15),
-                    Colors.white.withOpacity(0.08),
-                    Colors.white.withOpacity(0.05),
-                  ],
-                ),
+                color: const Color(0xFFFFFFFF),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.2),
-                  width: 1.5,
+                  color: const Color(0x1F111113),
+                  width: 1,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF00D4FF).withOpacity(0.3),
-                    blurRadius: 20,
-                    spreadRadius: 2,
+                    color: const Color(0xFF121116).withOpacity(0.12),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
                   ),
                 ],
               ),
@@ -293,10 +280,10 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                           child: Text(
                             'Great Choice! 🎯',
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.2,
+                              color: Color(0xFF121116),
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -306,7 +293,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                           onPressed: _isProcessing ? null : () => Navigator.of(context).pop(),
                           icon: Icon(
                             Icons.close,
-                            color: Colors.white.withOpacity(0.7),
+                            color: const Color(0xFF52505C),
                             size: 24,
                           ),
                           padding: EdgeInsets.zero,
@@ -322,7 +309,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                     child: Text(
                       'Save money by purchasing the complete bundle',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: const Color(0xFF52505C),
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
@@ -382,7 +369,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                 Text(
                                   'You Save ₹${savingsRupees.toStringAsFixed(0)}',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.9),
+                                    color: const Color(0xFF52505C),
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -398,9 +385,9 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              color: Colors.white.withOpacity(0.05),
+                              color: const Color(0xFFF2F0EB),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.1),
+                                color: const Color(0xFFF2F0EB),
                               ),
                             ),
                             child: Column(
@@ -410,7 +397,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                     Text(
                                       bundleName,
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: const Color(0xFF121116),
                                         fontSize: 18,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -419,7 +406,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF00D4FF).withOpacity(0.2),
+                                        color: const Color(0xFFE11D48).withOpacity(0.2),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Row(
@@ -427,7 +414,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                           Text(
                                             '$workshopCount',
                                             style: const TextStyle(
-                                              color: Color(0xFF00D4FF),
+                                              color: Color(0xFFE11D48),
                                               fontSize: 12,
                                               fontWeight: FontWeight.bold,
                                             ),
@@ -436,7 +423,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                           Text(
                                             'workshops',
                                             style: TextStyle(
-                                              color: Colors.white.withOpacity(0.8),
+                                              color: const Color(0xFF52505C),
                                               fontSize: 12,
                                             ),
                                           ),
@@ -455,7 +442,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                   Text(
                                     description,
                                     style: TextStyle(
-                                      color: Colors.white.withOpacity(0.7),
+                                      color: const Color(0xFF52505C),
                                       fontSize: 14,
                                     ),
                                   ),
@@ -471,9 +458,9 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              color: Colors.white.withOpacity(0.05),
+                              color: const Color(0xFFF2F0EB),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.1),
+                                color: const Color(0xFFF2F0EB),
                               ),
                             ),
                             child: Column(
@@ -484,14 +471,14 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                     Text(
                                       'Individual Purchase',
                                       style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
+                                        color: const Color(0xFF52505C),
                                         fontSize: 14,
                                       ),
                                     ),
                                     Text(
                                       '₹${individualTotalPrice.toStringAsFixed(0)}',
                                       style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
+                                        color: const Color(0xFF52505C),
                                         fontSize: 14,
                                         decoration: TextDecoration.lineThrough,
                                       ),
@@ -505,7 +492,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                     const Text(
                                       'Bundle Purchase',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: const Color(0xFF121116),
                                         fontSize: 16,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -572,7 +559,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                       side: BorderSide(
-                                        color: Colors.white.withOpacity(0.3),
+                                        color: const Color(0x1F111113),
                                         width: 1,
                                       ),
                                     ),
@@ -583,7 +570,7 @@ class _BundleSuggestionModalState extends State<BundleSuggestionModal>
                                       Text(
                                         'Continue Individual Purchase',
                                         style: TextStyle(
-                                          color: Colors.white.withOpacity(0.9),
+                                          color: const Color(0xFF52505C),
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                         ),

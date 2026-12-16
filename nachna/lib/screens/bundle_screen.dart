@@ -83,14 +83,9 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(
-                colors: [
-                  Colors.white.withOpacity(0.15),
-                  Colors.white.withOpacity(0.05),
-                ],
-              ),
+              color: const Color(0xFFFFFFFF),
               border: Border.all(
-                color: Colors.white.withOpacity(0.2),
+                color: const Color(0x1F111113),
                 width: 1,
               ),
             ),
@@ -98,7 +93,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
               mainAxisSize: MainAxisSize.min,
               children: [
                 CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF00D4FF)),
+                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE11D48)),
                 ),
                 SizedBox(height: 16),
                 Text(
@@ -175,10 +170,10 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF0A0A0F),
-              Color(0xFF1A1A2E),
-              Color(0xFF16213E),
-              Color(0xFF0F3460),
+              Color(0xFFFAF9F6),
+              Color(0xFFFAF9F6),
+              Color(0xFFF5F3EE),
+              Color(0xFFFAF9F6),
             ],
           ),
         ),
@@ -215,7 +210,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             onPressed: () => Navigator.of(context).pop(),
             icon: Icon(
               Icons.arrow_back,
-              color: Colors.white.withOpacity(0.8),
+              color: const Color(0xFF52505C),
               size: 24,
             ),
             padding: EdgeInsets.zero,
@@ -226,7 +221,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             child: Text(
               'Workshop Bundles',
               style: TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.2,
@@ -244,13 +239,13 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF00D4FF)),
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE11D48)),
           ),
           const SizedBox(height: 16),
           Text(
             'Loading bundles...',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: 16,
             ),
           ),
@@ -275,7 +270,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             Text(
               'Failed to load bundles',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.9),
+                color: const Color(0xFF52505C),
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
               ),
@@ -284,7 +279,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             Text(
               _errorMessage ?? 'Please try again later',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.6),
+                color: const Color(0xFF83808E),
                 fontSize: 14,
               ),
               textAlign: TextAlign.center,
@@ -293,7 +288,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             ElevatedButton(
               onPressed: _loadBundles,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00D4FF),
+                backgroundColor: const Color(0xFFE11D48),
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -323,14 +318,14 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             children: [
               Icon(
                 Icons.inventory_2_outlined,
-                color: Colors.white.withOpacity(0.5),
+                color: const Color(0xFF83808E),
                 size: 48,
               ),
               const SizedBox(height: 16),
               Text(
                 'No bundles available',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: const Color(0xFF52505C),
                   fontSize: 16,
                 ),
               ),
@@ -342,8 +337,8 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
 
     return RefreshIndicator(
       onRefresh: _loadBundles,
-      color: const Color(0xFF00D4FF),
-      backgroundColor: Colors.white.withOpacity(0.1),
+      color: const Color(0xFFE11D48),
+      backgroundColor: const Color(0xFFF2F0EB),
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         itemCount: _bundles.length,
@@ -370,7 +365,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
                   child: Text(
                     bundle.name,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -380,7 +375,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
+                      colors: [Color(0xFFE11D48), Color(0xFFF97316)],
                     ),
                     borderRadius: BorderRadius.circular(20),
                   ),
@@ -402,7 +397,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF00D4FF).withOpacity(0.2),
+                color: const Color(0xFFE11D48).withOpacity(0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -411,7 +406,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
                   Text(
                     '${bundle.workshopCount}',
                     style: const TextStyle(
-                      color: Color(0xFF00D4FF),
+                      color: Color(0xFFE11D48),
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
@@ -420,7 +415,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
                   Text(
                     'workshops',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
+                      color: const Color(0xFF52505C),
                       fontSize: 14,
                     ),
                   ),
@@ -437,7 +432,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
               Text(
                 bundle.description,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: const Color(0xFF52505C),
                   fontSize: 14,
                   height: 1.4,
                 ),
@@ -449,10 +444,10 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: const Color(0xFFF2F0EB),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.1),
+                  color: const Color(0xFFF2F0EB),
                 ),
               ),
               child: Column(
@@ -488,14 +483,14 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
                           Text(
                             'Individual Total',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.6),
+                              color: const Color(0xFF83808E),
                               fontSize: 12,
                             ),
                           ),
                           Text(
                             bundle.formattedIndividualTotalPrice,
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.6),
+                              color: const Color(0xFF83808E),
                               fontSize: 14,
                               decoration: TextDecoration.lineThrough,
                             ),
@@ -508,7 +503,7 @@ class _BundleScreenState extends State<BundleScreen> with TickerProviderStateMix
                           Text(
                             'Bundle Price',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
+                              color: const Color(0xFF52505C),
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),

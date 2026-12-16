@@ -3,7 +3,7 @@ import UIKit
 import UserNotifications
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var notificationChannel: FlutterMethodChannel?
   private var deviceTokenString: String?
   private var permissionStatusObserver: NSObjectProtocol?
@@ -12,45 +12,57 @@ import UserNotifications
   // Deduplicate rapid duplicate deep link deliveries from iOS
   private var lastDeepLinkUrl: String?
   private var lastDeepLinkAt: Date?
+  private var pendingDeepLinkUrl: String?
   
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    
-    // Register Flutter plugins
-    GeneratedPluginRegistrant.register(with: self)
-    
-    // Setup method channel for notifications
-    guard let controller = window?.rootViewController as? FlutterViewController else {
-      fatalError("rootViewController is not type FlutterViewController")
-    }
-    
-    notificationChannel = FlutterMethodChannel(
-      name: "nachna/notifications",
-      binaryMessenger: controller.binaryMessenger
-    )
-    
-    notificationChannel?.setMethodCallHandler { [weak self] (call, result) in
-      self?.handleMethodCall(call: call, result: result)
-    }
-    
-    // Setup notification handling
+    // Setup notification handling (delegate + remote notification checks)
     setupNotifications(application: application, launchOptions: launchOptions)
     
     // Monitor app lifecycle for permission changes
     setupPermissionStatusMonitoring()
     
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    // Register Flutter plugins
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    let messenger = engineBridge.applicationRegistrar.messenger()
+
+    // Setup method channel for notifications
+    notificationChannel = FlutterMethodChannel(
+      name: "nachna/notifications",
+      binaryMessenger: messenger
+    )
+    notificationChannel?.setMethodCallHandler { [weak self] (call, result) in
+      self?.handleMethodCall(call: call, result: result)
+    }
+
     // Set up deep link method channel
-    deepLinkChannel = FlutterMethodChannel(name: "nachna/deep_links", binaryMessenger: controller.binaryMessenger)
-    
+    deepLinkChannel = FlutterMethodChannel(
+      name: "nachna/deep_links",
+      binaryMessenger: messenger
+    )
     setupDeepLinkMethodChannel()
 
     // Set up Instagram share method channel
-    instagramShareChannel = FlutterMethodChannel(name: "nachna/instagram_share", binaryMessenger: controller.binaryMessenger)
+    instagramShareChannel = FlutterMethodChannel(
+      name: "nachna/instagram_share",
+      binaryMessenger: messenger
+    )
     setupInstagramShareMethodChannel()
-    
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+
+    // Flush any cold-start deep link that arrived before the engine initialized
+    if let pending = pendingDeepLinkUrl {
+      pendingDeepLinkUrl = nil
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        self?.deepLinkChannel?.invokeMethod("handleDeepLink", arguments: pending)
+      }
+    }
   }
   
   private func setupPermissionStatusMonitoring() {
@@ -492,7 +504,7 @@ import UserNotifications
     return true
   }
   
-  private func handleDeepLink(url: URL) {
+  func handleDeepLink(url: URL) {
     let incoming = url.absoluteString
     let now = Date()
     
@@ -514,8 +526,13 @@ import UserNotifications
     lastDeepLinkUrl = incoming
     lastDeepLinkAt = now
     
-    print("🔗 iOS AppDelegate: Sending deep link to Flutter: \(incoming)")
-    deepLinkChannel?.invokeMethod("handleDeepLink", arguments: incoming)
+    if let channel = deepLinkChannel {
+      print("🔗 iOS AppDelegate: Sending deep link to Flutter: \(incoming)")
+      channel.invokeMethod("handleDeepLink", arguments: incoming)
+    } else {
+      print("🔗 iOS AppDelegate: Engine not ready yet, queuing deep link: \(incoming)")
+      pendingDeepLinkUrl = incoming
+    }
   }
 
   private func setupInstagramShareMethodChannel() {

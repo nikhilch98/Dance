@@ -13,6 +13,7 @@ class WorkshopListItem {
   final String studioId;
   @JsonKey(name: 'studio_name')
   final String studioName;
+  final String city;
   @JsonKey(name: 'updated_at')
   final double updatedAt;
   final String? by;
@@ -42,6 +43,7 @@ class WorkshopListItem {
     this.paymentLinkType,
     required this.studioId,
     required this.studioName,
+    this.city = 'bengaluru',
     required this.updatedAt,
     this.by,
     this.song,
@@ -69,6 +71,7 @@ class WorkshopSession {
   final String? song;
   @JsonKey(name: 'studio_id')
   final String? studioId;
+  final String city;
   final String? artist;
   @JsonKey(name: 'artist_id_list')
   final List<String>? artistIdList;
@@ -100,6 +103,7 @@ class WorkshopSession {
     this.time,
     this.song,
     this.studioId,
+    this.city = 'bengaluru',
     this.artist,
     this.artistIdList,
     this.artistImageUrls,

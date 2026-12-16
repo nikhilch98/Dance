@@ -13,6 +13,7 @@ WorkshopListItem _$WorkshopListItemFromJson(Map<String, dynamic> json) =>
       paymentLinkType: json['payment_link_type'] as String?,
       studioId: json['studio_id'] as String,
       studioName: json['studio_name'] as String,
+      city: (json['city'] as String?) ?? 'bengaluru',
       updatedAt: (json['updated_at'] as num).toDouble(),
       by: json['by'] as String?,
       song: json['song'] as String?,
@@ -41,6 +42,7 @@ Map<String, dynamic> _$WorkshopListItemToJson(WorkshopListItem instance) =>
       'payment_link_type': instance.paymentLinkType,
       'studio_id': instance.studioId,
       'studio_name': instance.studioName,
+      'city': instance.city,
       'updated_at': instance.updatedAt,
       'by': instance.by,
       'song': instance.song,
@@ -63,6 +65,7 @@ WorkshopSession _$WorkshopSessionFromJson(Map<String, dynamic> json) =>
       time: json['time'] as String?,
       song: json['song'] as String?,
       studioId: json['studio_id'] as String?,
+      city: (json['city'] as String?) ?? 'bengaluru',
       artist: json['artist'] as String?,
       artistIdList: (json['artist_id_list'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -89,6 +92,7 @@ Map<String, dynamic> _$WorkshopSessionToJson(WorkshopSession instance) =>
       'time': instance.time,
       'song': instance.song,
       'studio_id': instance.studioId,
+      'city': instance.city,
       'artist': instance.artist,
       'artist_id_list': instance.artistIdList,
       'artist_image_urls': instance.artistImageUrls,

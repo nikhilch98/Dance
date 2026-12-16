@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'dart:ui';
 import '../providers/reaction_provider.dart';
 import '../models/reaction.dart';
+import '../theme/nachna_theme.dart';
 
 class ArtistReactionButtons extends StatelessWidget {
   final String artistId;
@@ -10,11 +10,11 @@ class ArtistReactionButtons extends StatelessWidget {
   final Color? primaryColor;
 
   const ArtistReactionButtons({
-    Key? key,
+    super.key,
     required this.artistId,
     this.isCompact = false,
     this.primaryColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +22,7 @@ class ArtistReactionButtons extends StatelessWidget {
       builder: (context, reactionProvider, child) {
         final isLiked = reactionProvider.isArtistLiked(artistId);
         final isNotified = reactionProvider.isArtistNotified(artistId);
-        final effectiveColor = primaryColor ?? const Color(0xFFFF006E);
+        final effectiveColor = primaryColor ?? NachnaTheme.accent;
 
         if (isCompact) {
           return Row(
@@ -30,17 +30,19 @@ class ArtistReactionButtons extends StatelessWidget {
             children: [
               _buildCompactButton(
                 context,
-                icon: Icons.favorite,
+                icon: isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                 isActive: isLiked,
                 color: effectiveColor,
                 onTap: () => _handleReaction(context, reactionProvider, ReactionType.LIKE),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               _buildCompactButton(
                 context,
-                icon: Icons.notifications,
+                icon: isNotified
+                    ? Icons.notifications_active_rounded
+                    : Icons.notifications_none_rounded,
                 isActive: isNotified,
-                color: const Color(0xFF8338EC),
+                color: NachnaTheme.accent2,
                 onTap: () => _handleReaction(context, reactionProvider, ReactionType.NOTIFY),
               ),
             ],
@@ -48,51 +50,31 @@ class ArtistReactionButtons extends StatelessWidget {
         }
 
         return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              colors: [
-                Colors.white.withOpacity(0.15),
-                Colors.white.withOpacity(0.05),
-              ],
-            ),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.2),
-              width: 1.5,
-            ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildReactionButton(
-                    context,
-                    icon: Icons.favorite,
-                    label: 'Like',
-                    isActive: isLiked,
-                    color: effectiveColor,
-                    onTap: () => _handleReaction(context, reactionProvider, ReactionType.LIKE),
-                  ),
-                  Container(
-                    height: 40,
-                    width: 1,
-                    color: Colors.white.withOpacity(0.2),
-                  ),
-                  _buildReactionButton(
-                    context,
-                    icon: Icons.notifications,
-                    label: 'Notify',
-                    isActive: isNotified,
-                    color: const Color(0xFF8338EC),
-                    onTap: () => _handleReaction(context, reactionProvider, ReactionType.NOTIFY),
-                  ),
-                ],
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: NachnaTheme.cardDecoration(radius: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildReactionButton(
+                context,
+                icon: isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                label: isLiked ? 'Liked' : 'Like',
+                isActive: isLiked,
+                color: effectiveColor,
+                onTap: () => _handleReaction(context, reactionProvider, ReactionType.LIKE),
               ),
-            ),
+              Container(height: 32, width: 1, color: NachnaTheme.border),
+              _buildReactionButton(
+                context,
+                icon: isNotified
+                    ? Icons.notifications_active_rounded
+                    : Icons.notifications_none_rounded,
+                label: isNotified ? 'Alerts On' : 'Get Alerts',
+                isActive: isNotified,
+                color: NachnaTheme.accent2,
+                onTap: () => _handleReaction(context, reactionProvider, ReactionType.NOTIFY),
+              ),
+            ],
           ),
         );
       },
@@ -107,25 +89,22 @@ class ArtistReactionButtons extends StatelessWidget {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              color: isActive ? color : Colors.white.withOpacity(0.6),
-              size: 24,
-            ),
+            Icon(icon, color: isActive ? color : NachnaTheme.ink2, size: 22),
             const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(
-                color: isActive ? color : Colors.white.withOpacity(0.6),
+                color: isActive ? color : NachnaTheme.ink2,
                 fontSize: 12,
-                fontWeight: FontWeight.w500,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
               ),
             ),
           ],
@@ -144,58 +123,37 @@ class ArtistReactionButtons extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(6),
+        width: 34,
+        height: 34,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          color: isActive 
-            ? color.withOpacity(0.2) 
-            : Colors.white.withOpacity(0.1),
+          color: isActive ? color.withOpacity(0.12) : NachnaTheme.subtle,
+          shape: BoxShape.circle,
           border: Border.all(
-            color: isActive 
-              ? color.withOpacity(0.5) 
-              : Colors.white.withOpacity(0.2),
+            color: isActive ? color.withOpacity(0.35) : NachnaTheme.border,
           ),
         ),
         child: Icon(
           icon,
-          color: isActive ? color : Colors.white.withOpacity(0.6),
+          color: isActive ? color : NachnaTheme.ink2,
           size: 16,
         ),
       ),
     );
   }
 
-  void _handleReaction(BuildContext context, ReactionProvider reactionProvider, ReactionType reactionType) async {
+  Future<void> _handleReaction(
+    BuildContext context,
+    ReactionProvider reactionProvider,
+    ReactionType reactionType,
+  ) async {
     try {
       await reactionProvider.toggleArtistReaction(artistId, reactionType);
-      
-      if (reactionProvider.error != null) {
-        String errorMessage = reactionProvider.error!;
-        
-        // Check for authentication errors
-        if (errorMessage.contains('Not authenticated') || errorMessage.contains('401')) {
-          errorMessage = 'Please log in again to continue';
-        } else if (errorMessage.contains('422')) {
-          errorMessage = 'Invalid request. Please try again.';
-        } else if (errorMessage.contains('Failed to create reaction')) {
-          errorMessage = 'Unable to update reaction. Please check your connection.';
-        }
-        
-        _showErrorSnackBar(context, errorMessage);
-      }
     } catch (e) {
-      _showErrorSnackBar(context, 'Failed to update reaction');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update reaction: $e')),
+        );
+      }
     }
   }
-
-  void _showErrorSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 4),
-      ),
-    );
-  }
-} 
+}

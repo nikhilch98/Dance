@@ -137,17 +137,17 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: const Color(0xFFFAF9F6),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF0A0A0F),
-              const Color(0xFF1A1A2E),
-              const Color(0xFF16213E),
-              const Color(0xFF0F3460),
+              const Color(0xFFFAF9F6),
+              const Color(0xFFFAF9F6),
+              const Color(0xFFF5F3EE),
+              const Color(0xFFFAF9F6),
             ],
           ),
         ),
@@ -183,15 +183,15 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: Colors.white.withOpacity(0.1),
+                color: const Color(0xFFF2F0EB),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.2),
+                  color: const Color(0x1F111113),
                   width: 1,
                 ),
               ),
               child: Icon(
                 Icons.arrow_back_ios_new,
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 size: ResponsiveUtils.iconMedium(context),
               ),
             ),
@@ -201,7 +201,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
             child: Text(
               'Rewards Center',
               style: TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 fontSize: ResponsiveUtils.h2(context),
                 fontWeight: FontWeight.bold,
               ),
@@ -213,15 +213,15 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: Colors.white.withOpacity(0.1),
+                color: const Color(0xFFF2F0EB),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.2),
+                  color: const Color(0x1F111113),
                   width: 1,
                 ),
               ),
               child: Icon(
                 Icons.refresh,
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 size: ResponsiveUtils.iconMedium(context),
               ),
             ),
@@ -237,14 +237,14 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           CircularProgressIndicator(
-            color: const Color(0xFF00D4FF),
+            color: const Color(0xFFE11D48),
             strokeWidth: 3,
           ),
           SizedBox(height: ResponsiveUtils.spacingLarge(context)),
           Text(
             'Loading rewards...',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: ResponsiveUtils.body1(context),
             ),
           ),
@@ -284,7 +284,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
             Text(
               _errorMessage ?? 'Unknown error',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
+                color: const Color(0xFF52505C),
                 fontSize: ResponsiveUtils.body2(context),
               ),
               textAlign: TextAlign.center,
@@ -293,7 +293,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
             ElevatedButton(
               onPressed: _refreshData,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00D4FF),
+                backgroundColor: const Color(0xFFE11D48),
                 padding: EdgeInsets.symmetric(
                   vertical: ResponsiveUtils.spacingMedium(context),
                   horizontal: ResponsiveUtils.spacingXLarge(context),
@@ -351,14 +351,9 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
       padding: EdgeInsets.all(ResponsiveUtils.spacingLarge(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
         boxShadow: [
@@ -383,13 +378,13 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
                       borderRadius: BorderRadius.circular(16),
                       gradient: LinearGradient(
                         colors: [
-                          const Color(0xFF00D4FF),
-                          const Color(0xFF9C27B0),
+                          const Color(0xFFE11D48),
+                          const Color(0xFFF97316),
                         ],
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF00D4FF).withOpacity(0.3),
+                          color: const Color(0xFFE11D48).withOpacity(0.3),
                           offset: const Offset(0, 4),
                           blurRadius: 12,
                         ),
@@ -409,14 +404,14 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
                         Text(
                           'Available Balance',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: const Color(0xFF52505C),
                             fontSize: ResponsiveUtils.body1(context),
                           ),
                         ),
                         Text(
                           balance.formattedAvailableBalance,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: const Color(0xFF121116),
                             fontSize: ResponsiveUtils.h1(context),
                             fontWeight: FontWeight.bold,
                           ),
@@ -504,7 +499,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
               Text(
                 title,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: const Color(0xFF52505C),
                   fontSize: ResponsiveUtils.body2(context),
                 ),
               ),
@@ -528,14 +523,9 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
       margin: EdgeInsets.symmetric(horizontal: ResponsiveUtils.spacingLarge(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1,
         ),
         boxShadow: [
@@ -556,13 +546,13 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
               borderRadius: BorderRadius.circular(12),
               gradient: LinearGradient(
                 colors: [
-                  const Color(0xFF00D4FF),
-                  const Color(0xFF9C27B0),
+                  const Color(0xFFE11D48),
+                  const Color(0xFFF97316),
                 ],
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF00D4FF).withOpacity(0.3),
+                  color: const Color(0xFFE11D48).withOpacity(0.3),
                   offset: const Offset(0, 2),
                   blurRadius: 6,
                 ),
@@ -570,7 +560,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
             ),
             indicatorSize: TabBarIndicatorSize.tab,
             labelColor: Colors.white,
-            unselectedLabelColor: Colors.white.withOpacity(0.6),
+            unselectedLabelColor: const Color(0xFF83808E),
             labelStyle: TextStyle(
               fontSize: ResponsiveUtils.body1(context),
               fontWeight: FontWeight.w600,
@@ -604,14 +594,9 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
       padding: EdgeInsets.all(ResponsiveUtils.spacingLarge(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
         boxShadow: [
@@ -679,7 +664,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
               Text(
                 'Money saved through reward redemptions',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: const Color(0xFF52505C),
                   fontSize: ResponsiveUtils.body2(context),
                 ),
               ),
@@ -697,7 +682,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
         Text(
           'Recent Activity',
           style: TextStyle(
-            color: Colors.white,
+            color: const Color(0xFF121116),
             fontSize: ResponsiveUtils.h3(context),
             fontWeight: FontWeight.bold,
           ),
@@ -716,7 +701,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
   Widget _buildTransactionsTab() {
     return RefreshIndicator(
       onRefresh: _refreshData,
-      color: const Color(0xFF00D4FF),
+      color: const Color(0xFFE11D48),
       child: ListView.builder(
         controller: _scrollController,
         padding: EdgeInsets.all(ResponsiveUtils.spacingLarge(context)),
@@ -742,14 +727,9 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
       padding: EdgeInsets.all(ResponsiveUtils.spacingMedium(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1,
         ),
         boxShadow: [
@@ -801,7 +781,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
                     Text(
                       transaction.displayTitle,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: const Color(0xFF121116),
                         fontSize: ResponsiveUtils.body1(context),
                         fontWeight: FontWeight.w600,
                       ),
@@ -809,7 +789,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
                     Text(
                       transaction.formattedDate,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.6),
+                        color: const Color(0xFF83808E),
                         fontSize: ResponsiveUtils.body2(context),
                       ),
                     ),
@@ -856,16 +836,16 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
-                      color: Colors.white.withOpacity(0.1),
+                      color: const Color(0xFFF2F0EB),
                       border: Border.all(
-                        color: Colors.white.withOpacity(0.2),
+                        color: const Color(0x1F111113),
                         width: 1,
                       ),
                     ),
                     child: Text(
                       transaction.status.toUpperCase(),
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: const Color(0xFF52505C),
                         fontSize: ResponsiveUtils.caption(context),
                         fontWeight: FontWeight.w500,
                       ),
@@ -885,7 +865,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
       padding: EdgeInsets.all(ResponsiveUtils.spacingMedium(context)),
       child: Center(
         child: CircularProgressIndicator(
-          color: const Color(0xFF00D4FF),
+          color: const Color(0xFFE11D48),
           strokeWidth: 2,
         ),
       ),
@@ -897,14 +877,9 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
       padding: EdgeInsets.all(ResponsiveUtils.spacingXLarge(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1,
         ),
         boxShadow: [
@@ -925,15 +900,15 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  color: Colors.white.withOpacity(0.1),
+                  color: const Color(0xFFF2F0EB),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
+                    color: const Color(0x1F111113),
                     width: 1,
                   ),
                 ),
                 child: Icon(
                   Icons.inbox_outlined,
-                  color: Colors.white.withOpacity(0.5),
+                  color: const Color(0xFF83808E),
                   size: ResponsiveUtils.iconXLarge(context),
                 ),
               ),
@@ -941,7 +916,7 @@ class _RewardsCenterScreenState extends State<RewardsCenterScreen>
               Text(
                 message,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: const Color(0xFF52505C),
                   fontSize: ResponsiveUtils.body1(context),
                 ),
                 textAlign: TextAlign.center,

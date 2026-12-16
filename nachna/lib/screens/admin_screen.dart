@@ -492,16 +492,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withOpacity(0.15),
-                  Colors.white.withOpacity(0.05),
-                ],
-              ),
+              color: const Color(0xFFFFFFFF),
               border: Border.all(
-                color: Colors.white.withOpacity(0.2),
+                color: const Color(0x1F111113),
                 width: 1.5,
               ),
             ),
@@ -521,9 +514,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF4081), Color(0xFFE91E63)],
-                              ),
+                              color: const Color(0xFFE11D48),
                             ),
                             child: const Icon(
                               Icons.music_note,
@@ -536,14 +527,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             child: Text(
                               'Assign Song',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: const Color(0xFF121116),
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.close, color: Colors.white),
+                            icon: const Icon(Icons.close, color: const Color(0xFF121116)),
                             onPressed: () => Navigator.of(context).pop(),
                           ),
                         ],
@@ -555,7 +546,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
-                          color: Colors.white.withOpacity(0.1),
+                          color: const Color(0xFFF2F0EB),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -563,7 +554,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             Text(
                               session['original_by_field'] ?? 'Unknown Workshop',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: const Color(0xFF121116),
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -572,7 +563,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             Text(
                               '📅 ${session['date']} • 📍 ${session['studio_name']}',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.8),
+                                color: const Color(0xFF52505C),
                                 fontSize: 14,
                               ),
                             ),
@@ -585,23 +576,23 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
-                          color: Colors.white.withOpacity(0.1),
+                          color: const Color(0xFFF2F0EB),
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.2),
+                            color: const Color(0x1F111113),
                             width: 1,
                           ),
                         ),
                         child: TextField(
                           controller: songController,
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(color: const Color(0xFF121116)),
                           decoration: InputDecoration(
                             hintText: 'Enter song name...',
                             hintStyle: TextStyle(
-                              color: Colors.white.withOpacity(0.6),
+                              color: const Color(0xFF83808E),
                             ),
                             prefixIcon: Icon(
                               Icons.music_note,
-                              color: Colors.white.withOpacity(0.6),
+                              color: const Color(0xFF83808E),
                             ),
                             border: InputBorder.none,
                             contentPadding: const EdgeInsets.symmetric(
@@ -620,11 +611,11 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             child: ElevatedButton(
                               onPressed: () => Navigator.of(context).pop(),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.grey.withOpacity(0.3),
-                                foregroundColor: Colors.white,
+                                backgroundColor: const Color(0xFFF2F0EB),
+                                foregroundColor: const Color(0xFF121116),
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                                 elevation: 0,
                               ),
@@ -655,11 +646,11 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                 }
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFF4081),
+                                backgroundColor: const Color(0xFFE11D48),
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                                 elevation: 0,
                               ),
@@ -688,228 +679,195 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: const Color(0xFFFAF9F6),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF0A0A0F),
-              Color(0xFF1A1A2E),
-              Color(0xFF16213E),
-              Color(0xFF0F3460),
+              Color(0xFFFAF9F6),
+              Color(0xFFFAF9F6),
+              Color(0xFFF5F3EE),
+              Color(0xFFFAF9F6),
             ],
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
-              // Modern AppBar with glass effect
-              Container(
-                margin: ResponsiveUtils.paddingLarge(context),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.white.withOpacity(0.1),
-                      Colors.white.withOpacity(0.05),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
-                    width: ResponsiveUtils.borderWidthMedium(context),
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        vertical: ResponsiveUtils.spacingXLarge(context), 
-                        horizontal: ResponsiveUtils.spacingXXLarge(context)
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: ResponsiveUtils.paddingSmall(context),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF4081), Color(0xFFE91E63)],
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.admin_panel_settings_rounded,
-                              color: Colors.white,
-                              size: ResponsiveUtils.iconMedium(context),
-                            ),
-                          ),
-                          SizedBox(width: ResponsiveUtils.spacingLarge(context)),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Admin Dashboard',
-                                  style: TextStyle(
-                                    fontSize: ResponsiveUtils.h3(context),
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    letterSpacing: 1.2,
-                                  ),
-                                ),
-                                SizedBox(height: ResponsiveUtils.spacingXSmall(context)),
-                                Text(
-                                  _adminAccessList.isEmpty
-                                    ? 'Access: No Admin Permissions'
-                                    : 'Access: ${_adminAccessList.contains('all') ? 'All Permissions' : _adminAccessList.join(', ')}',
-                                  style: TextStyle(
-                                    fontSize: ResponsiveUtils.caption(context),
-                                    color: _adminAccessList.isEmpty
-                                      ? Colors.red.withOpacity(0.8)
-                                      : Colors.white.withOpacity(0.7),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+              // Editorial Admin Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                child: Row(
+                  children: [
+                    const Text(
+                      'Admin',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF121116),
+                        letterSpacing: -0.9,
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: _adminAccessList.isEmpty
+                              ? const Color(0xFFE11D48).withOpacity(0.1)
+                              : const Color(0xFFF2F0EB),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: _adminAccessList.isEmpty
+                                ? const Color(0xFFE11D48).withOpacity(0.35)
+                                : const Color(0x1F111113),
+                          ),
+                        ),
+                        child: Text(
+                          _adminAccessList.isEmpty
+                              ? 'No Permissions'
+                              : (_adminAccessList.contains('all')
+                                  ? 'Full Access'
+                                  : _adminAccessList.join(', ')),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: _adminAccessList.isEmpty
+                                ? const Color(0xFFE11D48)
+                                : const Color(0xFF52505C),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              
+
               // Show tabs only if available
               if (_availableTabs.isNotEmpty) ...[
-                // Tab Bar
+                // Editorial Pill Tab Bar
                 Container(
-                  margin: EdgeInsets.symmetric(
-                    horizontal: ResponsiveUtils.spacingLarge(context),
-                    vertical: ResponsiveUtils.spacingSmall(context)
-                  ),
+                  margin: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.1),
-                        Colors.white.withOpacity(0.05),
-                      ],
-                    ),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.2),
-                      width: ResponsiveUtils.borderWidthMedium(context),
-                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    color: const Color(0xFFFFFFFF),
+                    border: Border.all(color: const Color(0x1F111113)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF121116).withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                      child: TabBar(
-                        controller: _tabController,
-                        isScrollable: true,
-                        tabAlignment: TabAlignment.start,
-                        indicator: BoxDecoration(
-                          borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFF4081), Color(0xFFE91E63)],
-                          ),
-                        ),
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        dividerColor: Colors.transparent,
-                        labelColor: Colors.white,
-                        unselectedLabelColor: Colors.white.withOpacity(0.6),
-                        labelStyle: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: ResponsiveUtils.body2(context),
-                        ),
-                        unselectedLabelStyle: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          fontSize: ResponsiveUtils.body2(context),
-                        ),
-                        tabs: _availableTabs.map((tab) {
-                          final tabKey = tab['key'] as String;
-                          final tabTitle = tab['title'] as String;
-                          final tabIcon = tab['icon'] as IconData;
+                  child: TabBar(
+                    controller: _tabController,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    indicator: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: const Color(0xFF121116),
+                    ),
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    dividerColor: Colors.transparent,
+                    labelColor: Colors.white,
+                    unselectedLabelColor: const Color(0xFF52505C),
+                    labelStyle: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                    unselectedLabelStyle: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                    tabs: _availableTabs.map((tab) {
+                      final tabKey = tab['key'] as String;
+                      final tabTitle = tab['title'] as String;
+                      final tabIcon = tab['icon'] as IconData;
 
-                          // Special handling for badge counts
-                          int? badgeCount;
-                          if (tabKey == 'songs') {
-                            badgeCount = missingSongSessions.length;
-                          } else if (tabKey == 'artists') {
-                            badgeCount = missingArtistSessions.length;
-                          }
+                      int? badgeCount;
+                      if (tabKey == 'songs') {
+                        badgeCount = missingSongSessions.length;
+                      } else if (tabKey == 'artists') {
+                        badgeCount = missingArtistSessions.length;
+                      }
 
-                          return Tab(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(tabIcon, size: 18),
+                      return Tab(
+                        height: 38,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(tabIcon, size: 16),
+                              const SizedBox(width: 6),
+                              Text(tabTitle),
+                              if (badgeCount != null && badgeCount > 0) ...[
                                 const SizedBox(width: 6),
-                                Flexible(
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    color: const Color(0xFFE11D48),
+                                  ),
                                   child: Text(
-                                    tabTitle,
-                                    overflow: TextOverflow.ellipsis,
+                                    '$badgeCount',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
-                                if (badgeCount != null && badgeCount > 0) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(10),
-                                      color: Colors.white.withOpacity(0.2),
-                                    ),
-                                    child: Text(
-                                      '$badgeCount',
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                                ],
                               ],
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ),
 
-                // Tab Views
+                // Tab Views (padded cleanly above floating bottom nav)
                 Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: _availableTabs.map((tab) {
-                      final tabKey = tab['key'] as String;
-                      switch (tabKey) {
-                        case 'songs':
-                          return _buildMissingSongsTab();
-                        case 'artists':
-                          return _buildMissingArtistsTab();
-                        case 'notifications':
-                          return _buildNotificationsTab();
-                        case 'config':
-                          return _buildConfigTab();
-                        case 'instagram_links':
-                          return _buildInstagramLinksTab();
-                        case 'insights':
-                          return _buildInsightsTab();
-                        case 'data_updates':
-                          return _buildDataUpdatesTab();
-                        case 'qr_scanner':
-                          return _buildQRScannerTab();
-                        case 'registrations_list':
-                          return _buildRegistrationsListTab();
-                        default:
-                          return const Center(
-                            child: Text('Tab not implemented'),
-                          );
-                      }
-                    }).toList(),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 74),
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: _availableTabs.map((tab) {
+                        final tabKey = tab['key'] as String;
+                        switch (tabKey) {
+                          case 'songs':
+                            return _buildMissingSongsTab();
+                          case 'artists':
+                            return _buildMissingArtistsTab();
+                          case 'notifications':
+                            return _buildNotificationsTab();
+                          case 'config':
+                            return _buildConfigTab();
+                          case 'instagram_links':
+                            return _buildInstagramLinksTab();
+                          case 'insights':
+                            return _buildInsightsTab();
+                          case 'data_updates':
+                            return _buildDataUpdatesTab();
+                          case 'qr_scanner':
+                            return _buildQRScannerTab();
+                          case 'registrations_list':
+                            return _buildRegistrationsListTab();
+                          default:
+                            return const Center(
+                              child: Text('Tab not implemented'),
+                            );
+                        }
+                      }).toList(),
+                    ),
                   ),
                 ),
               ] else ...[
@@ -950,7 +908,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                           const Text(
                             'You do not have permission to access any admin features.\n\nPlease contact your administrator to request access.',
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: const Color(0xFF52505C),
                               fontSize: 14,
                             ),
                             textAlign: TextAlign.center,
@@ -981,15 +939,10 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.1),
-                        Colors.white.withOpacity(0.05),
-                      ],
-                    ),
+                    color: const Color(0xFFFFFFFF),
                   ),
                   child: const CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4081)),
+                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE11D48)),
                     strokeWidth: 3,
                   ),
                 ),
@@ -1100,7 +1053,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   return _buildSessionCard(
                     session,
                     Icons.music_note,
-                    const Color(0xFFFF4081),
+                    const Color(0xFFE11D48),
                     showAssignSongButton: true,
                     showRegisterButton: true,
                   );
@@ -1125,15 +1078,10 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.1),
-                        Colors.white.withOpacity(0.05),
-                      ],
-                    ),
+                    color: const Color(0xFFFFFFFF),
                   ),
                   child: const CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF006E)),
+                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE11D48)),
                     strokeWidth: 3,
                   ),
                 ),
@@ -1244,7 +1192,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   return _buildSessionCard(
                     session,
                     Icons.person,
-                    const Color(0xFFFF006E),
+                    const Color(0xFFE11D48),
                     showAssignButton: true,
                     showRegisterButton: true,
                   );
@@ -1269,16 +1217,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(0.15),
-                    Colors.white.withOpacity(0.05),
-                  ],
-                ),
+                color: const Color(0xFFFFFFFF),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.2),
+                  color: const Color(0x1F111113),
                   width: 1.5,
                 ),
               ),
@@ -1292,7 +1233,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF00D4FF), Color(0xFF0099CC)],
+                            colors: [Color(0xFFE11D48), Color(0xFFE11D48)],
                           ),
                         ),
                         child: const Icon(
@@ -1309,7 +1250,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             Text(
                               'Test APNs Notification',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: const Color(0xFF121116),
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -1318,7 +1259,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             Text(
                               'Send a test notification directly to a device',
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: const Color(0xFF52505C),
                                 fontSize: 14,
                               ),
                             ),
@@ -1338,16 +1279,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(0.15),
-                    Colors.white.withOpacity(0.05),
-                  ],
-                ),
+                color: const Color(0xFFFFFFFF),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.2),
+                  color: const Color(0x1F111113),
                   width: 1.5,
                 ),
               ),
@@ -1361,12 +1295,12 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF9C27B0), Color(0xFF7B1FA2)],
+                            colors: [Color(0xFFF97316), Color(0xFF7B1FA2)],
                           ),
                         ),
                         child: const Icon(
                           Icons.people,
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           size: 24,
                         ),
                       ),
@@ -1378,7 +1312,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             Text(
                               'Test Artist Notifications',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: const Color(0xFF121116),
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -1387,7 +1321,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             Text(
                               'Send notifications to users following an artist',
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: const Color(0xFF52505C),
                                 fontSize: 14,
                               ),
                             ),
@@ -1421,16 +1355,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withOpacity(0.15),
-                        Colors.white.withOpacity(0.05),
-                      ],
-                    ),
+                    color: const Color(0xFFFFFFFF),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.2),
+                      color: const Color(0x1F111113),
                       width: 1.5,
                     ),
                   ),
@@ -1444,7 +1371,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
                               gradient: const LinearGradient(
-                                colors: [Color(0xFF00D4FF), Color(0xFF9C27B0)],
+                                colors: [Color(0xFFE11D48), Color(0xFFF97316)],
                               ),
                             ),
                             child: const Icon(
@@ -1461,7 +1388,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                 const Text(
                                   'Global Configuration',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: Color(0xFF121116),
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -1470,7 +1397,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                 Text(
                                   'Current app configuration and tokens',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7),
+                                    color: const Color(0xFF52505C),
                                     fontSize: 14,
                                   ),
                                 ),
@@ -1482,7 +1409,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                               height: 20,
                               width: 20,
                               child: CircularProgressIndicator(
-                                color: Color(0xFF00D4FF),
+                                color: Color(0xFFE11D48),
                                 strokeWidth: 2,
                               ),
                             ),
@@ -1540,7 +1467,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                       );
                                     },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF8B5CF6),
+                                backgroundColor: const Color(0xFF121116),
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
@@ -1583,7 +1510,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                       }
                                     },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFF006E),
+                                backgroundColor: const Color(0xFFE11D48),
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
@@ -1742,7 +1669,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                       }
                                     },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF3B82F6),
+                                backgroundColor: const Color(0xFF121116),
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
@@ -1797,16 +1724,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -1817,14 +1737,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             children: [
               Icon(
                 Icons.info_outline,
-                color: Colors.white.withOpacity(0.8),
+                color: const Color(0xFF52505C),
                 size: 20,
               ),
               const SizedBox(width: 8),
               const Text(
                 'Configuration Status',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: const Color(0xFF121116),
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -1879,20 +1799,20 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: Colors.white.withOpacity(0.1),
+                color: const Color(0xFFF2F0EB),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.access_time,
-                    color: Colors.white.withOpacity(0.7),
+                    color: const Color(0xFF52505C),
                     size: 16,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     'Last sync: ${status['lastSyncAge']} minutes ago',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
+                      color: const Color(0xFF52505C),
                       fontSize: 14,
                     ),
                   ),
@@ -1931,7 +1851,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
           Text(
             label,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
+              color: const Color(0xFF52505C),
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -1955,16 +1875,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -1975,14 +1888,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             children: [
               Icon(
                 Icons.token,
-                color: Colors.white.withOpacity(0.8),
+                color: const Color(0xFF52505C),
                 size: 20,
               ),
               const SizedBox(width: 8),
               const Text(
                 'Token Details',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: const Color(0xFF121116),
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -2032,7 +1945,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: Colors.white.withOpacity(0.1),
+        color: const Color(0xFFF2F0EB),
       ),
       child: Row(
         children: [
@@ -2056,7 +1969,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                 Text(
                   label,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: const Color(0xFF52505C),
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -2065,7 +1978,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                 Text(
                   value,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: const Color(0xFF121116),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -2086,15 +1999,15 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    color: Colors.white.withOpacity(0.1),
+                    color: const Color(0xFFF2F0EB),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.2),
+                      color: const Color(0x1F111113),
                       width: 1,
                     ),
                   ),
                   child: Icon(
                     Icons.copy,
-                    color: Colors.white.withOpacity(0.8),
+                    color: const Color(0xFF52505C),
                     size: 16,
                   ),
                 ),
@@ -2170,16 +2083,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -2190,14 +2096,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             children: [
               Icon(
                 Icons.code,
-                color: Colors.white.withOpacity(0.8),
+                color: const Color(0xFF52505C),
                 size: 20,
               ),
               const SizedBox(width: 8),
               const Text(
                 'Raw Configuration Data',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: const Color(0xFF121116),
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -2211,16 +2117,16 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              color: Colors.black.withOpacity(0.3),
+              color: const Color(0x12121116),
               border: Border.all(
-                color: Colors.white.withOpacity(0.1),
+                color: const Color(0xFFF2F0EB),
                 width: 1,
               ),
             ),
             child: SelectableText(
               _formatConfigDataForDisplay(configData),
               style: const TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 fontSize: 12,
                 fontFamily: 'monospace',
               ),
@@ -2255,16 +2161,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -2291,7 +2190,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       ),
                       child: Icon(
                         icon,
-                        color: Colors.white,
+                        color: const Color(0xFF121116),
                         size: 24,
                       ),
                     ),
@@ -2303,7 +2202,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                           Text(
                             session['workshop_name'] ?? session['song'] ?? 'Unknown Workshop',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: const Color(0xFF121116),
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2313,7 +2212,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             children: [
                               Icon(
                                 Icons.person_outline,
-                                color: Colors.white.withOpacity(0.7),
+                                color: const Color(0xFF52505C),
                                 size: 16,
                               ),
                               const SizedBox(width: 4),
@@ -2321,7 +2220,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                 child: Text(
                                   session['original_by_field'] ?? session['artist_name'] ?? 'Unknown Artist',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.8),
+                                    color: const Color(0xFF52505C),
                                     fontSize: 14,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -2334,14 +2233,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             children: [
                               Icon(
                                 Icons.calendar_today_outlined,
-                                color: Colors.white.withOpacity(0.7),
+                                color: const Color(0xFF52505C),
                                 size: 16,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 session['date'] ?? 'Unknown Date',
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.8),
+                                  color: const Color(0xFF52505C),
                                   fontSize: 14,
                                 ),
                               ),
@@ -2353,7 +2252,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                               children: [
                                 Icon(
                                   Icons.business_outlined,
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: const Color(0xFF52505C),
                                   size: 16,
                                 ),
                                 const SizedBox(width: 4),
@@ -2361,7 +2260,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                   child: Text(
                                     session['studio_name'],
                                     style: TextStyle(
-                                      color: Colors.white.withOpacity(0.8),
+                                      color: const Color(0xFF52505C),
                                       fontSize: 14,
                                     ),
                                     overflow: TextOverflow.ellipsis,
@@ -2376,14 +2275,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                               children: [
                                 Icon(
                                   Icons.access_time_outlined,
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: const Color(0xFF52505C),
                                   size: 16,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   session['time'],
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.8),
+                                    color: const Color(0xFF52505C),
                                     fontSize: 14,
                                   ),
                                 ),
@@ -2422,7 +2321,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     child: ElevatedButton.icon(
                       onPressed: () => _showAssignArtistDialog(session),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF006E),
+                        backgroundColor: const Color(0xFFE11D48),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                         shape: RoundedRectangleBorder(
@@ -2448,7 +2347,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     child: ElevatedButton.icon(
                       onPressed: () => _showAssignSongDialog(session),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF4081),
+                        backgroundColor: const Color(0xFFE11D48),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                         shape: RoundedRectangleBorder(
@@ -2503,8 +2402,8 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: (session['payment_link_type']?.toString().toLowerCase() == 'nachna')
-                          ? const Color(0xFF00D4FF)
-                          : const Color(0xFF3B82F6),
+                          ? const Color(0xFFE11D48)
+                          : const Color(0xFF121116),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
@@ -2512,7 +2411,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         ),
                         elevation: (session['payment_link_type']?.toString().toLowerCase() == 'nachna') ? 8 : 0,
                         shadowColor: (session['payment_link_type']?.toString().toLowerCase() == 'nachna')
-                          ? const Color(0xFF00D4FF).withOpacity(0.5)
+                          ? const Color(0xFFE11D48).withOpacity(0.5)
                           : null,
                       ),
                       child: Text(
@@ -2548,16 +2447,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(0.15),
-                    Colors.white.withOpacity(0.05),
-                  ],
-                ),
+                color: const Color(0xFFFFFFFF),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.2),
+                  color: const Color(0x1F111113),
                   width: 1.5,
                 ),
               ),
@@ -2571,7 +2463,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF00D4FF), Color(0xFF0099CC)],
+                            colors: [Color(0xFFE11D48), Color(0xFFE11D48)],
                           ),
                         ),
                         child: const Icon(
@@ -2588,7 +2480,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             const Text(
                               'App Insights',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFF121116),
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -2597,7 +2489,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             Text(
                               'Application statistics and metrics',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.7),
+                                color: const Color(0xFF52505C),
                                 fontSize: 14,
                               ),
                             ),
@@ -2609,7 +2501,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(
-                            color: Color(0xFF00D4FF),
+                            color: Color(0xFFE11D48),
                             strokeWidth: 2,
                           ),
                         ),
@@ -2678,7 +2570,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     Text(
                       insightsError!,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: const Color(0xFF52505C),
                         fontSize: 14,
                       ),
                     ),
@@ -2693,7 +2585,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                 title: 'Total Users',
                 value: appInsights!.totalUsers.toString(),
                 icon: Icons.people,
-                color: const Color(0xFF3B82F6),
+                color: const Color(0xFF121116),
                 description: 'Registered users in the app',
               ),
               
@@ -2707,7 +2599,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       title: 'Total Likes',
                       value: appInsights!.totalLikes.toString(),
                       icon: Icons.favorite,
-                      color: const Color(0xFFFF006E),
+                      color: const Color(0xFFE11D48),
                       description: 'User-Artist likes',
                     ),
                   ),
@@ -2734,7 +2626,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       title: 'Workshops',
                       value: appInsights!.totalWorkshops.toString(),
                       icon: Icons.event,
-                      color: const Color(0xFF8B5CF6),
+                      color: const Color(0xFF121116),
                       description: 'Total workshops',
                     ),
                   ),
@@ -2758,9 +2650,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  color: Colors.white.withOpacity(0.1),
+                  color: const Color(0xFFF2F0EB),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
+                    color: const Color(0x1F111113),
                     width: 1,
                   ),
                 ),
@@ -2768,14 +2660,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   children: [
                     Icon(
                       Icons.update,
-                      color: Colors.white.withOpacity(0.7),
+                      color: const Color(0xFF52505C),
                       size: 18,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Last updated: ${_formatDateTime(appInsights!.lastUpdated)}',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: const Color(0xFF52505C),
                         fontSize: 14,
                       ),
                     ),
@@ -2800,16 +2692,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withOpacity(0.15),
-                  Colors.white.withOpacity(0.05),
-                ],
-              ),
+              color: const Color(0xFFFFFFFF),
               border: Border.all(
-                color: Colors.white.withOpacity(0.2),
+                color: const Color(0x1F111113),
                 width: 1.5,
               ),
             ),
@@ -2820,10 +2705,10 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                      colors: [Color(0xFF121116), Color(0xFF27262E)],
                     ),
                   ),
-                  child: const Icon(Icons.data_object, color: Colors.white, size: 20),
+                  child: const Icon(Icons.data_object, color: const Color(0xFF121116), size: 20),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
@@ -2832,7 +2717,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
                       letterSpacing: 1.2,
@@ -2849,7 +2734,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             child: ElevatedButton.icon(
               onPressed: _showAddArtistDialog,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF3B82F6),
+                backgroundColor: const Color(0xFF121116),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
@@ -2887,14 +2772,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                colors: [
-                  Colors.white.withOpacity(0.15),
-                  Colors.white.withOpacity(0.05),
-                ],
-              ),
+              color: const Color(0xFFFFFFFF),
               border: Border.all(
-                color: Colors.white.withOpacity(0.2),
+                color: const Color(0x1F111113),
                 width: 1.5,
               ),
             ),
@@ -2915,7 +2795,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
                               gradient: const LinearGradient(
-                                colors: [Color(0xFF00D4FF), Color(0xFF0099CC)],
+                                colors: [Color(0xFFE11D48), Color(0xFFE11D48)],
                               ),
                             ),
                             child: const Icon(Icons.person_add_alt_1, color: Colors.white, size: 20),
@@ -2927,10 +2807,10 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFF121116),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 18,
-                                letterSpacing: 1.2,
+                                letterSpacing: -0.3,
                               ),
                             ),
                           ),
@@ -2943,23 +2823,23 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         controller: idController,
                         decoration: InputDecoration(
                           labelText: 'Artist ID',
-                          labelStyle: TextStyle(color: Colors.white.withOpacity(0.8)),
+                          labelStyle: TextStyle(color: const Color(0xFF52505C)),
                           filled: true,
-                          fillColor: Colors.white.withOpacity(0.1),
+                          fillColor: const Color(0xFFF2F0EB),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            borderSide: BorderSide(color: const Color(0x1F111113)),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            borderSide: BorderSide(color: const Color(0x1F111113)),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 2),
+                            borderSide: const BorderSide(color: Color(0xFFE11D48), width: 2),
                           ),
                         ),
-                        style: const TextStyle(color: Colors.white),
+                        style: const TextStyle(color: Color(0xFF121116)),
                         maxLines: 1,
                       ),
                       const SizedBox(height: 12),
@@ -2969,23 +2849,23 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         controller: nameController,
                         decoration: InputDecoration(
                           labelText: 'Artist name',
-                          labelStyle: TextStyle(color: Colors.white.withOpacity(0.8)),
+                          labelStyle: TextStyle(color: const Color(0xFF52505C)),
                           filled: true,
-                          fillColor: Colors.white.withOpacity(0.1),
+                          fillColor: const Color(0xFFF2F0EB),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            borderSide: BorderSide(color: const Color(0x1F111113)),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            borderSide: BorderSide(color: const Color(0x1F111113)),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 2),
+                            borderSide: const BorderSide(color: Color(0xFFE11D48), width: 2),
                           ),
                         ),
-                        style: const TextStyle(color: Colors.white),
+                        style: const TextStyle(color: Color(0xFF121116)),
                         maxLines: 1,
                       ),
                       const SizedBox(height: 12),
@@ -2996,24 +2876,24 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         decoration: InputDecoration(
                           labelText: 'Artist aliases (comma separated)',
                           hintText: 'e.g., aadil, ak, khan',
-                          hintStyle: TextStyle(color: Colors.white.withOpacity(0.4)),
-                          labelStyle: TextStyle(color: Colors.white.withOpacity(0.8)),
+                          hintStyle: TextStyle(color: const Color(0xFF83808E)),
+                          labelStyle: TextStyle(color: const Color(0xFF52505C)),
                           filled: true,
-                          fillColor: Colors.white.withOpacity(0.1),
+                          fillColor: const Color(0xFFF2F0EB),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            borderSide: BorderSide(color: const Color(0x1F111113)),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            borderSide: BorderSide(color: const Color(0x1F111113)),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 2),
+                            borderSide: const BorderSide(color: Color(0xFFE11D48), width: 2),
                           ),
                         ),
-                        style: const TextStyle(color: Colors.white),
+                        style: const TextStyle(color: Color(0xFF121116)),
                         maxLines: 1,
                       ),
 
@@ -3025,8 +2905,8 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(context).pop(),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                                foregroundColor: const Color(0xFF121116),
+                                side: const BorderSide(color: Color(0x1F111113)),
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -3136,16 +3016,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: ResponsiveUtils.paddingXLarge(context),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: ResponsiveUtils.borderWidthMedium(context),
         ),
       ),
@@ -3174,7 +3047,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     Text(
                       title,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: const Color(0xFF52505C),
                         fontSize: ResponsiveUtils.caption(context),
                         fontWeight: FontWeight.w500,
                       ),
@@ -3183,7 +3056,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     Text(
                       value,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: const Color(0xFF121116),
                         fontSize: ResponsiveUtils.h2(context),
                         fontWeight: FontWeight.bold,
                       ),
@@ -3197,7 +3070,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
           Text(
             description,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.6),
+              color: const Color(0xFF83808E),
               fontSize: ResponsiveUtils.micro(context),
             ),
           ),
@@ -3237,9 +3110,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: Colors.white.withOpacity(0.1),
+        color: const Color(0xFFF2F0EB),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1,
         ),
       ),
@@ -3253,7 +3126,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const Text(
                     'Device Token',
         style: TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
           fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -3264,24 +3137,24 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       Expanded(
                         child: TextFormField(
                           controller: _deviceTokenController,
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(color: const Color(0xFF121116)),
                           maxLines: 2,
                           decoration: InputDecoration(
                             hintText: 'Enter device token or use current device token',
-                            hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                            hintStyle: TextStyle(color: const Color(0xFF83808E)),
                             filled: true,
-                            fillColor: Colors.white.withOpacity(0.1),
+                            fillColor: const Color(0xFFF2F0EB),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                              borderSide: BorderSide(color: const Color(0x1F111113)),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                              borderSide: BorderSide(color: const Color(0x1F111113)),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 2),
+                              borderSide: const BorderSide(color: Color(0xFFE11D48), width: 2),
                             ),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           ),
@@ -3306,7 +3179,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00D4FF),
+                          backgroundColor: const Color(0xFFE11D48),
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           shape: RoundedRectangleBorder(
@@ -3328,7 +3201,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const Text(
                     'Notification Title',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF121116),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -3336,23 +3209,23 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _titleController,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: const Color(0xFF121116)),
                     decoration: InputDecoration(
                       hintText: 'Enter notification title',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                      hintStyle: TextStyle(color: const Color(0xFF83808E)),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
+                      fillColor: const Color(0xFFF2F0EB),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        borderSide: BorderSide(color: const Color(0x1F111113)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        borderSide: BorderSide(color: const Color(0x1F111113)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 2),
+                        borderSide: const BorderSide(color: Color(0xFFE11D48), width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -3368,7 +3241,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const Text(
                     'Notification Body',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF121116),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -3376,24 +3249,24 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _bodyController,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: const Color(0xFF121116)),
                     maxLines: 3,
                     decoration: InputDecoration(
                       hintText: 'Enter notification message',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                      hintStyle: TextStyle(color: const Color(0xFF83808E)),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
+                      fillColor: const Color(0xFFF2F0EB),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        borderSide: BorderSide(color: const Color(0x1F111113)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        borderSide: BorderSide(color: const Color(0x1F111113)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 2),
+                        borderSide: const BorderSide(color: Color(0xFFE11D48), width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -3488,7 +3361,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00D4FF),
+                    backgroundColor: const Color(0xFFE11D48),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
@@ -3528,9 +3401,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: Colors.white.withOpacity(0.1),
+        color: const Color(0xFFF2F0EB),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1,
         ),
       ),
@@ -3544,7 +3417,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const Text(
                     'Select Artist',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -3555,9 +3428,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
-                      color: Colors.white.withOpacity(0.1),
+                      color: const Color(0xFFF2F0EB),
                       border: Border.all(
-                        color: Colors.white.withOpacity(0.2),
+                        color: const Color(0x1F111113),
                         width: 1,
                       ),
                     ),
@@ -3569,15 +3442,15 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                               ? 'No artists available' 
                               : 'Choose an artist (${allArtists.length} available)',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: const Color(0xFF52505C),
                             fontSize: 14,
                           ),
                         ),
-                        dropdownColor: const Color(0xFF1A1A2E),
-                        style: const TextStyle(color: Colors.white),
+                        dropdownColor: const Color(0xFFFAF9F6),
+                        style: const TextStyle(color: const Color(0xFF121116)),
                         icon: Icon(
                           Icons.arrow_drop_down,
-                          color: Colors.white.withOpacity(0.7),
+                          color: const Color(0xFF52505C),
                         ),
                         isExpanded: true,
                         items: allArtists.map((Artist artist) {
@@ -3585,7 +3458,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             value: artist.id,
       child: Text(
                               artist.name,
-                              style: const TextStyle(color: Colors.white),
+                              style: const TextStyle(color: const Color(0xFF121116)),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -3610,7 +3483,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const Text(
                     'Notification Title (Optional)',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
           fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -3618,23 +3491,23 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _artistTitleController,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: const Color(0xFF121116)),
                     decoration: InputDecoration(
                       hintText: 'Leave empty for default title',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                      hintStyle: TextStyle(color: const Color(0xFF83808E)),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
+                      fillColor: const Color(0xFFF2F0EB),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        borderSide: BorderSide(color: const Color(0x1F111113)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        borderSide: BorderSide(color: const Color(0x1F111113)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFF9C27B0), width: 2),
+                        borderSide: const BorderSide(color: Color(0xFFF97316), width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -3650,7 +3523,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const Text(
                     'Notification Body (Optional)',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -3658,24 +3531,24 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _artistBodyController,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: const Color(0xFF121116)),
                     maxLines: 3,
                     decoration: InputDecoration(
                       hintText: 'Leave empty for default message',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                      hintStyle: TextStyle(color: const Color(0xFF83808E)),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
+                      fillColor: const Color(0xFFF2F0EB),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        borderSide: BorderSide(color: const Color(0x1F111113)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        borderSide: BorderSide(color: const Color(0x1F111113)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFF9C27B0), width: 2),
+                        borderSide: const BorderSide(color: Color(0xFFF97316), width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -3751,7 +3624,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF9C27B0),
+                    backgroundColor: const Color(0xFFF97316),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
@@ -3900,14 +3773,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-              gradient: LinearGradient(
-                colors: [
-                  Colors.white.withOpacity(0.15),
-                  Colors.white.withOpacity(0.05),
-                ],
-              ),
+              color: const Color(0xFFFFFFFF),
               border: Border.all(
-                color: Colors.white.withOpacity(0.2),
+                color: const Color(0x1F111113),
                 width: ResponsiveUtils.borderWidthMedium(context),
               ),
             ),
@@ -3926,9 +3794,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                           padding: EdgeInsets.all(ResponsiveUtils.spacingSmall(context)),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                            color: const Color(0xFFFF006E).withOpacity(0.2),
+                            color: const Color(0xFFE11D48).withOpacity(0.2),
                           ),
-                          child: Icon(Icons.filter_list_rounded, color: const Color(0xFFFF006E), size: ResponsiveUtils.iconSmall(context)),
+                          child: Icon(Icons.filter_list_rounded, color: const Color(0xFFE11D48), size: ResponsiveUtils.iconSmall(context)),
                         ),
                         SizedBox(width: ResponsiveUtils.spacingMedium(context)),
                         Text(
@@ -3936,7 +3804,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                           style: TextStyle(
                             fontSize: ResponsiveUtils.h3(context),
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: const Color(0xFF121116),
                           ),
                         ),
                       ],
@@ -3953,13 +3821,13 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                 margin: EdgeInsets.only(bottom: ResponsiveUtils.spacingSmall(context)),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                                  color: isSelected ? const Color(0xFFFF006E).withOpacity(0.2) : Colors.white.withOpacity(0.05),
+                                  color: isSelected ? const Color(0xFFE11D48).withOpacity(0.2) : const Color(0xFFF2F0EB),
                                   border: Border.all(
-                                    color: isSelected ? const Color(0xFFFF006E).withOpacity(0.5) : Colors.white.withOpacity(0.1),
+                                    color: isSelected ? const Color(0xFFE11D48).withOpacity(0.5) : const Color(0xFFF2F0EB),
                                   ),
                                 ),
                                 child: CheckboxListTile(
-                                  title: Text(option, style: TextStyle(color: Colors.white, fontSize: ResponsiveUtils.body2(context))),
+                                  title: Text(option, style: TextStyle(color: const Color(0xFF121116), fontSize: ResponsiveUtils.body2(context))),
                                   value: isSelected,
                                   onChanged: (val) {
                                     setDialogState(() {
@@ -3972,8 +3840,8 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                   },
                                   controlAffinity: ListTileControlAffinity.leading,
                                   checkColor: Colors.white,
-                                  activeColor: const Color(0xFFFF006E),
-                                  side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                  activeColor: const Color(0xFFE11D48),
+                                  side: BorderSide(color: const Color(0x1F111113)),
                                 ),
                               );
                             },
@@ -3987,11 +3855,11 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                               child: Container(
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-                                  border: Border.all(color: Colors.white.withOpacity(0.3)),
+                                  border: Border.all(color: const Color(0x1F111113)),
                                 ),
                                 child: TextButton(
                                   onPressed: () => Navigator.of(context).pop(),
-                                  child: Text('Cancel', style: TextStyle(color: Colors.white70, fontSize: ResponsiveUtils.body2(context))),
+                                  child: Text('Cancel', style: TextStyle(color: const Color(0xFF52505C), fontSize: ResponsiveUtils.body2(context))),
                                 ),
                               ),
                             ),
@@ -4000,7 +3868,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                               child: Container(
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
-                                  gradient: const LinearGradient(colors: [Color(0xFFFF006E), Color(0xFF8338EC)]),
+                                  gradient: const LinearGradient(colors: [Color(0xFFE11D48), Color(0xFFF97316)]),
                                 ),
                                 child: TextButton(
                                   onPressed: () {
@@ -4041,24 +3909,24 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
           borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
           gradient: LinearGradient(
             colors: [
-              const Color(0xFFFF006E).withOpacity(count > 0 ? 0.2 : 0.1),
-              const Color(0xFF8338EC).withOpacity(count > 0 ? 0.1 : 0.05),
+              const Color(0xFFE11D48).withOpacity(count > 0 ? 0.2 : 0.1),
+              const Color(0xFFF97316).withOpacity(count > 0 ? 0.1 : 0.05),
             ],
           ),
           border: Border.all(
-            color: const Color(0xFFFF006E).withOpacity(count > 0 ? 0.5 : 0.2),
+            color: const Color(0xFFE11D48).withOpacity(count > 0 ? 0.5 : 0.2),
             width: ResponsiveUtils.borderWidthThin(context),
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.filter_list_rounded, size: ResponsiveUtils.iconXSmall(context), color: const Color(0xFFFF006E)),
+            Icon(Icons.filter_list_rounded, size: ResponsiveUtils.iconXSmall(context), color: const Color(0xFFE11D48)),
             SizedBox(width: ResponsiveUtils.spacingXSmall(context)),
             Text(
               count > 0 ? 'Artist (by) ($count)' : 'Artist (by)',
               style: TextStyle(
-                color: count > 0 ? const Color(0xFFFF006E) : Colors.white70,
+                color: count > 0 ? const Color(0xFFE11D48) : const Color(0xFF52505C),
                 fontSize: ResponsiveUtils.micro(context),
                 fontWeight: count > 0 ? FontWeight.w600 : FontWeight.normal,
               ),
@@ -4160,15 +4028,10 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.1),
-                        Colors.white.withOpacity(0.05),
-                      ],
-                    ),
+                    color: const Color(0xFFFFFFFF),
                   ),
                   child: const CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4081)),
+                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE11D48)),
                     strokeWidth: 3,
                   ),
                 ),
@@ -4460,9 +4323,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(8),
-                              color: Colors.white.withOpacity(0.1),
+                              color: const Color(0xFFF2F0EB),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.2),
+                                color: const Color(0x1F111113),
                                 width: 1,
                               ),
                             ),
@@ -4472,15 +4335,15 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                 hint: Text(
                                   'All Artists',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7),
+                                    color: const Color(0xFF52505C),
                                     fontSize: 14,
                                   ),
                                 ),
-                                dropdownColor: const Color(0xFF1A1A2E),
-                                style: const TextStyle(color: Colors.white),
+                                dropdownColor: const Color(0xFFFAF9F6),
+                                style: const TextStyle(color: const Color(0xFF121116)),
                                 icon: Icon(
                                   Icons.arrow_drop_down,
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: const Color(0xFF52505C),
                                 ),
                                 isExpanded: true,
                                 items: [
@@ -4488,7 +4351,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                     value: null,
                                     child: Text(
                                       'All Artists',
-                                      style: TextStyle(color: Colors.white.withOpacity(0.7)),
+                                      style: TextStyle(color: const Color(0xFF52505C)),
                                     ),
                                   ),
                                   ...availableArtists.map((artist) {
@@ -4496,7 +4359,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                       value: artist,
                                       child: Text(
                                         artist,
-                                        style: const TextStyle(color: Colors.white),
+                                        style: const TextStyle(color: const Color(0xFF121116)),
                                       ),
                                     );
                                   }),
@@ -4519,9 +4382,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(8),
-                              color: Colors.white.withOpacity(0.1),
+                              color: const Color(0xFFF2F0EB),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.2),
+                                color: const Color(0x1F111113),
                                 width: 1,
                               ),
                             ),
@@ -4531,15 +4394,15 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                 hint: Text(
                                   'All Songs',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7),
+                                    color: const Color(0xFF52505C),
                                     fontSize: 14,
                                   ),
                                 ),
-                                dropdownColor: const Color(0xFF1A1A2E),
-                                style: const TextStyle(color: Colors.white),
+                                dropdownColor: const Color(0xFFFAF9F6),
+                                style: const TextStyle(color: const Color(0xFF121116)),
                                 icon: Icon(
                                   Icons.arrow_drop_down,
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: const Color(0xFF52505C),
                                 ),
                                 isExpanded: true,
                                 items: [
@@ -4547,7 +4410,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                     value: null,
                                     child: Text(
                                       'All Songs',
-                                      style: TextStyle(color: Colors.white.withOpacity(0.7)),
+                                      style: TextStyle(color: const Color(0xFF52505C)),
                                     ),
                                   ),
                                   ...availableSongs.map((song) {
@@ -4555,7 +4418,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                       value: song,
                                       child: Text(
                                         song,
-                                        style: const TextStyle(color: Colors.white),
+                                        style: const TextStyle(color: const Color(0xFF121116)),
                                       ),
                                     );
                                   }),
@@ -4584,9 +4447,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(8),
-                              color: Colors.white.withOpacity(0.1),
+                              color: const Color(0xFFF2F0EB),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.2),
+                                color: const Color(0x1F111113),
                                 width: 1,
                               ),
                             ),
@@ -4596,15 +4459,15 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                 hint: Text(
                                   'All Studios',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7),
+                                    color: const Color(0xFF52505C),
                                     fontSize: 14,
                                   ),
                                 ),
-                                dropdownColor: const Color(0xFF1A1A2E),
-                                style: const TextStyle(color: Colors.white),
+                                dropdownColor: const Color(0xFFFAF9F6),
+                                style: const TextStyle(color: const Color(0xFF121116)),
                                 icon: Icon(
                                   Icons.arrow_drop_down,
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: const Color(0xFF52505C),
                                 ),
                                 isExpanded: true,
                                 items: [
@@ -4612,7 +4475,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                     value: null,
                                     child: Text(
                                       'All Studios',
-                                      style: TextStyle(color: Colors.white.withOpacity(0.7)),
+                                      style: TextStyle(color: const Color(0xFF52505C)),
                                     ),
                                   ),
                                   ...availableStudios.map((studio) {
@@ -4620,7 +4483,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                                       value: studio,
                                       child: Text(
                                         studio,
-                                        style: const TextStyle(color: Colors.white),
+                                        style: const TextStyle(color: const Color(0xFF121116)),
                                       ),
                                     );
                                   }),
@@ -4652,8 +4515,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             icon: const Icon(Icons.clear, size: 16),
                             label: const Text('Clear'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.grey.withOpacity(0.3),
-                              foregroundColor: Colors.white,
+                              backgroundColor: const Color(0xFFF2F0EB),
+                              foregroundColor: const Color(0xFF121116),
+                              elevation: 0,
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
@@ -4677,25 +4541,25 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(6),
-                          color: Colors.white.withOpacity(0.08),
+                          color: const Color(0xFFF2F0EB),
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.15),
+                            color: const Color(0xFFF2F0EB),
                             width: 1,
                           ),
                         ),
                         child: TextField(
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          style: const TextStyle(color: const Color(0xFF121116), fontSize: 12),
                           decoration: InputDecoration(
                             hintText: 'Search...',
                             hintStyle: TextStyle(
-                              color: Colors.white.withOpacity(0.5),
+                              color: const Color(0xFF83808E),
                               fontSize: 12,
                             ),
                             border: InputBorder.none,
                             contentPadding: const EdgeInsets.symmetric(vertical: 6),
                             prefixIcon: Icon(
                               Icons.search,
-                              color: Colors.white.withOpacity(0.5),
+                              color: const Color(0xFF83808E),
                               size: 16,
                             ),
                           ),
@@ -4723,8 +4587,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         });
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.grey.withOpacity(0.3),
-                        foregroundColor: Colors.white,
+                        backgroundColor: const Color(0xFFF2F0EB),
+                        foregroundColor: const Color(0xFF121116),
+                        elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         minimumSize: const Size(60, 32),
                         shape: RoundedRectangleBorder(
@@ -4757,7 +4622,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     ElevatedButton(
                       onPressed: (filteredRegistrations.isEmpty || _isExportingCSV) ? null : _exportRegistrationsToCSV,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF8B5CF6),
+                        backgroundColor: const Color(0xFF121116),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         minimumSize: const Size(80, 32),
@@ -4790,9 +4655,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                         Text(
                           'Summary Statistics',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: const Color(0xFF121116),
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -4801,16 +4666,16 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              color: const Color(0xFF00D4FF).withOpacity(0.2),
+                              color: const Color(0xFFE11D48).withOpacity(0.2),
                               border: Border.all(
-                                color: const Color(0xFF00D4FF).withOpacity(0.5),
+                                color: const Color(0xFFE11D48).withOpacity(0.5),
                                 width: 1,
                               ),
                             ),
                             child: Text(
                               'Filtered',
                               style: TextStyle(
-                                color: const Color(0xFF00D4FF),
+                                color: const Color(0xFFE11D48),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -4829,7 +4694,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                 Text(
                   '${filteredRegistrations.length} registrations found',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: const Color(0xFF52505C),
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
@@ -4852,15 +4717,10 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.1),
-                        Colors.white.withOpacity(0.05),
-                      ],
-                    ),
+                    color: const Color(0xFFFFFFFF),
                   ),
                   child: const CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4081)),
+                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE11D48)),
                     strokeWidth: 3,
                   ),
                 ),
@@ -4971,7 +4831,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       Text(
                         'Try adjusting your filters or refresh the data.',
                         style: TextStyle(
-                          color: Colors.white70,
+                          color: const Color(0xFF52505C),
                           fontSize: 14,
                         ),
                         textAlign: TextAlign.center,
@@ -5010,16 +4870,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1,
         ),
       ),
@@ -5038,7 +4891,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       Text(
                         registration['name'] ?? 'N/A',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -5047,7 +4900,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                       Text(
                         registration['phone'] ?? 'N/A',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
+                          color: const Color(0xFF52505C),
                           fontSize: 14,
                         ),
                       ),
@@ -5088,7 +4941,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: Colors.white.withOpacity(0.1),
+                color: const Color(0xFFF2F0EB),
               ),
               child: Column(
                 children: [
@@ -5096,14 +4949,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     Icons.person,
                     'Artist',
                     registration['artist_name'] ?? 'N/A',
-                    const Color(0xFFFF006E),
+                    const Color(0xFFE11D48),
                   ),
                   const SizedBox(height: 8),
                   _buildRegistrationDetailRow(
                     Icons.music_note,
                     'Song',
                     registration['workshop_song'] ?? 'N/A',
-                    const Color(0xFFFF4081),
+                    const Color(0xFFE11D48),
                   ),
                   const SizedBox(height: 8),
                   _buildRegistrationDetailRow(
@@ -5117,14 +4970,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     Icons.calendar_today,
                     'Date',
                     registration['workshop_date'] ?? 'N/A',
-                    const Color(0xFF8B5CF6),
+                    const Color(0xFF121116),
                   ),
                   const SizedBox(height: 8),
                   _buildRegistrationDetailRow(
                     Icons.access_time,
                     'Time',
                     registration['workshop_time'] ?? 'N/A',
-                    const Color(0xFF00D4FF),
+                    const Color(0xFFE11D48),
                   ),
                 ],
               ),
@@ -5159,7 +5012,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               Text(
                 label,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: const Color(0xFF52505C),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -5168,7 +5021,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               Text(
                 value,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: const Color(0xFF121116),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -5200,14 +5053,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.1),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1,
         ),
       ),
@@ -5219,7 +5067,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               value: totalRegistrations.toString(),
               label: 'Total Registrations',
               icon: Icons.people,
-              color: const Color(0xFF00D4FF),
+              color: const Color(0xFFE11D48),
             ),
           ),
 
@@ -5239,7 +5087,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               value: uniqueUsers.toString(),
               label: 'Unique Users',
               icon: Icons.person_outline,
-              color: const Color(0xFFFF006E),
+              color: const Color(0xFFE11D48),
             ),
           ),
 
@@ -5249,7 +5097,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
               value: uniqueWorkshops.toString(),
               label: 'Workshops',
               icon: Icons.event,
-              color: const Color(0xFF8B5CF6),
+              color: const Color(0xFF121116),
             ),
           ),
         ],
@@ -5286,7 +5134,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
           Text(
             value,
             style: TextStyle(
-              color: Colors.white,
+              color: const Color(0xFF121116),
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -5296,7 +5144,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
           Text(
             label,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: 10,
             ),
             textAlign: TextAlign.center,
@@ -5314,16 +5162,9 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -5334,14 +5175,14 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             children: [
               Icon(
                 Icons.admin_panel_settings,
-                color: Colors.white.withOpacity(0.8),
+                color: const Color(0xFF52505C),
                 size: 20,
               ),
               const SizedBox(width: 8),
               const Text(
                 'Admin Access Permissions',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: const Color(0xFF121116),
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -5413,7 +5254,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                             ? 'You have access to all admin features.'
                             : 'You have limited admin access.',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
+                          color: const Color(0xFF52505C),
                           fontSize: 12,
                         ),
                       ),
@@ -5429,7 +5270,7 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
             const Text(
               'Granted Permissions:',
               style: TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -5449,12 +5290,12 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     borderRadius: BorderRadius.circular(16),
                     gradient: LinearGradient(
                       colors: [
-                        const Color(0xFF00D4FF).withOpacity(0.2),
-                        const Color(0xFF9C27B0).withOpacity(0.1),
+                        const Color(0xFFE11D48).withOpacity(0.2),
+                        const Color(0xFFF97316).withOpacity(0.1),
                       ],
                     ),
                     border: Border.all(
-                      color: const Color(0xFF00D4FF).withOpacity(0.3),
+                      color: const Color(0xFFE11D48).withOpacity(0.3),
                       width: 1,
                     ),
                   ),
@@ -5463,16 +5304,16 @@ class _AdminScreenState extends State<AdminScreen> with TickerProviderStateMixin
                     children: [
                       Icon(
                         tabInfo['icon'] as IconData? ?? Icons.settings,
-                        color: const Color(0xFF00D4FF),
+                        color: const Color(0xFFE11D48),
                         size: 16,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         tabInfo['title'] as String? ?? permission,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFF121116),
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -5693,16 +5534,9 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
       margin: EdgeInsets.only(bottom: ResponsiveUtils.spacingLarge(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(ResponsiveUtils.cardBorderRadius(context)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: ResponsiveUtils.borderWidthMedium(context),
         ),
       ),
@@ -5723,12 +5557,12 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(ResponsiveUtils.spacingLarge(context)),
                         gradient: const LinearGradient(
-                          colors: [Color(0xFFE91E63), Color(0xFFAD1457)],
+                          colors: [Color(0xFFE11D48), Color(0xFFF97316)],
                         ),
                       ),
                       child: Icon(
                         Icons.link,
-                        color: Colors.white,
+                        color: const Color(0xFF121116),
                         size: ResponsiveUtils.iconMedium(context),
                       ),
                     ),
@@ -5740,7 +5574,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                           Text(
                             widget.workshop['workshop_name'] ?? widget.workshop['song'] ?? 'Unknown Workshop',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: const Color(0xFF121116),
                               fontSize: ResponsiveUtils.body1(context),
                               fontWeight: FontWeight.bold,
                             ),
@@ -5751,7 +5585,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                           Text(
                             'By: ${widget.workshop['by'] ?? 'Unknown Artist'}',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
+                              color: const Color(0xFF52505C),
                               fontSize: ResponsiveUtils.caption(context),
                             ),
                             maxLines: 1,
@@ -5770,7 +5604,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                   Text(
                     'Existing Choreo Links:',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                       fontSize: ResponsiveUtils.caption(context),
                       fontWeight: FontWeight.w600,
                     ),
@@ -5792,11 +5626,11 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                       ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                        color: Colors.white.withOpacity(0.1),
+                        color: const Color(0xFFF2F0EB),
                         border: Border.all(
                           color: isDropdownExpanded
-                              ? const Color(0xFF00D4FF).withOpacity(0.5)
-                              : Colors.white.withOpacity(0.2),
+                              ? const Color(0xFFE11D48).withOpacity(0.5)
+                              : const Color(0x1F111113),
                           width: ResponsiveUtils.borderWidthThin(context),
                         ),
                       ),
@@ -5804,7 +5638,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                         children: [
                           Icon(
                             Icons.folder_open,
-                            color: const Color(0xFF00D4FF),
+                            color: const Color(0xFFE11D48),
                             size: ResponsiveUtils.iconSmall(context),
                           ),
                           SizedBox(width: ResponsiveUtils.spacingMedium(context)),
@@ -5815,8 +5649,8 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                   : 'Select existing choreo link',
                               style: TextStyle(
                                 color: selectedChoreoLink != null
-                                    ? const Color(0xFF00D4FF)
-                                    : Colors.white.withOpacity(0.7),
+                                    ? const Color(0xFFE11D48)
+                                    : const Color(0xFF52505C),
                                 fontSize: ResponsiveUtils.caption(context),
                               ),
                               maxLines: 1,
@@ -5830,13 +5664,13 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                               vertical: ResponsiveUtils.spacingXSmall(context) / 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF00D4FF).withOpacity(0.2),
+                              color: const Color(0xFFE11D48).withOpacity(0.2),
                               borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
                             ),
                             child: Text(
                               '${choreoLinksByArtist.values.fold<int>(0, (sum, links) => sum + links.length)}',
                               style: TextStyle(
-                                color: const Color(0xFF00D4FF),
+                                color: const Color(0xFFE11D48),
                                 fontSize: ResponsiveUtils.micro(context),
                                 fontWeight: FontWeight.bold,
                               ),
@@ -5847,7 +5681,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                             isDropdownExpanded
                                 ? Icons.keyboard_arrow_up
                                 : Icons.keyboard_arrow_down,
-                            color: Colors.white.withOpacity(0.7),
+                            color: const Color(0xFF52505C),
                             size: ResponsiveUtils.iconMedium(context),
                           ),
                         ],
@@ -5861,9 +5695,9 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                     Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                        color: const Color(0xFF1A1A2E),
+                        color: const Color(0xFFFAF9F6),
                         border: Border.all(
-                          color: const Color(0xFF00D4FF).withOpacity(0.3),
+                          color: const Color(0xFFE11D48).withOpacity(0.3),
                           width: ResponsiveUtils.borderWidthThin(context),
                         ),
                       ),
@@ -5883,10 +5717,10 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                 vertical: ResponsiveUtils.spacingMedium(context),
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.05),
+                                color: const Color(0xFFF2F0EB),
                                 border: Border(
                                   bottom: BorderSide(
-                                    color: Colors.white.withOpacity(0.1),
+                                    color: const Color(0xFFF2F0EB),
                                     width: 0.5,
                                   ),
                                 ),
@@ -5895,7 +5729,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                 children: [
                                   Icon(
                                     Icons.person,
-                                    color: const Color(0xFF00D4FF),
+                                    color: const Color(0xFFE11D48),
                                     size: ResponsiveUtils.iconSmall(context),
                                   ),
                                   SizedBox(width: ResponsiveUtils.spacingSmall(context)),
@@ -5903,9 +5737,9 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                     child: Text(
                                       artistName,
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: const Color(0xFF121116),
                                         fontSize: ResponsiveUtils.caption(context),
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -5917,13 +5751,13 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                       vertical: ResponsiveUtils.spacingXSmall(context) / 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF00D4FF).withOpacity(0.2),
+                                      color: const Color(0xFFE11D48).withOpacity(0.2),
                                       borderRadius: BorderRadius.circular(ResponsiveUtils.spacingSmall(context)),
                                     ),
                                     child: Text(
                                       '${links.length}',
                                       style: TextStyle(
-                                        color: const Color(0xFF00D4FF),
+                                        color: const Color(0xFFE11D48),
                                         fontSize: ResponsiveUtils.micro(context),
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -5952,11 +5786,11 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? const Color(0xFF00D4FF).withOpacity(0.15)
+                                        ? const Color(0xFFE11D48).withOpacity(0.15)
                                         : Colors.transparent,
                                     border: Border(
                                       bottom: BorderSide(
-                                        color: Colors.white.withOpacity(0.05),
+                                        color: const Color(0xFFF2F0EB),
                                         width: 0.5,
                                       ),
                                     ),
@@ -5966,13 +5800,13 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                       if (isSelected)
                                         Icon(
                                           Icons.check_circle,
-                                          color: const Color(0xFF00D4FF),
+                                          color: const Color(0xFFE11D48),
                                           size: ResponsiveUtils.iconSmall(context),
                                         )
                                       else
                                         Icon(
                                           Icons.link,
-                                          color: Colors.white.withOpacity(0.5),
+                                          color: const Color(0xFF83808E),
                                           size: ResponsiveUtils.iconSmall(context),
                                         ),
                                       SizedBox(width: ResponsiveUtils.spacingMedium(context)),
@@ -5984,8 +5818,8 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                               song,
                                               style: TextStyle(
                                                 color: isSelected
-                                                    ? const Color(0xFF00D4FF)
-                                                    : Colors.white,
+                                                    ? const Color(0xFFE11D48)
+                                                    : const Color(0xFF121116),
                                                 fontSize: ResponsiveUtils.micro(context),
                                                 fontWeight: isSelected
                                                     ? FontWeight.w600
@@ -5998,7 +5832,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                                             Text(
                                               url,
                                               style: TextStyle(
-                                                color: Colors.white.withOpacity(0.5),
+                                                color: const Color(0xFF83808E),
                                                 fontSize: ResponsiveUtils.micro(context) * 0.85,
                                               ),
                                               maxLines: 1,
@@ -6031,7 +5865,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                       Text(
                         'Artist Instagram:',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           fontSize: ResponsiveUtils.caption(context),
                           fontWeight: FontWeight.w600,
                         ),
@@ -6049,7 +5883,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                               style: TextStyle(fontSize: ResponsiveUtils.micro(context)),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFE1306C),
+                              backgroundColor: const Color(0xFFE11D48),
                               foregroundColor: Colors.white,
                               padding: EdgeInsets.symmetric(
                                 horizontal: ResponsiveUtils.spacingMedium(context), 
@@ -6073,29 +5907,29 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                       child: TextFormField(
                         controller: linkController,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           fontSize: ResponsiveUtils.caption(context),
                         ),
                         decoration: InputDecoration(
                           hintText: 'Paste Instagram link here...',
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.5),
+                            color: const Color(0xFF83808E),
                             fontSize: ResponsiveUtils.caption(context),
                           ),
                           filled: true,
-                          fillColor: Colors.white.withOpacity(0.1),
+                          fillColor: const Color(0xFFF2F0EB),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            borderSide: BorderSide(color: const Color(0x1F111113)),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            borderSide: BorderSide(color: const Color(0x1F111113)),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(ResponsiveUtils.spacingMedium(context)),
                             borderSide: BorderSide(
-                              color: const Color(0xFFE91E63), 
+                              color: const Color(0xFFE11D48), 
                               width: ResponsiveUtils.borderWidthMedium(context)
                             ),
                           ),
@@ -6113,7 +5947,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                       ElevatedButton(
                         onPressed: () => widget.onLaunchInstagramUrl(linkController.text.trim()),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE1306C),
+                          backgroundColor: const Color(0xFFE11D48),
                           foregroundColor: Colors.white,
                           padding: EdgeInsets.symmetric(
                             horizontal: ResponsiveUtils.spacingLarge(context), 
@@ -6139,7 +5973,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF9C27B0),
+                        backgroundColor: const Color(0xFFF97316),
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.symmetric(
                           horizontal: ResponsiveUtils.spacingLarge(context), 
@@ -6173,7 +6007,7 @@ class _InstagramLinkWorkshopCardState extends State<_InstagramLinkWorkshopCard> 
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE91E63),
+                        backgroundColor: const Color(0xFFE11D48),
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.symmetric(
                           horizontal: ResponsiveUtils.spacingLarge(context), 
@@ -6250,16 +6084,9 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
         ),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white.withOpacity(0.15),
-              Colors.white.withOpacity(0.05),
-            ],
-          ),
+          color: const Color(0xFFFFFFFF),
           border: Border.all(
-            color: Colors.white.withOpacity(0.2),
+            color: const Color(0x1F111113),
             width: 1.5,
           ),
         ),
@@ -6277,7 +6104,7 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                     children: [
                       const Icon(
                         Icons.person_add,
-                        color: Colors.white,
+                        color: const Color(0xFF121116),
                         size: 24,
                       ),
                       const SizedBox(width: 12),
@@ -6288,7 +6115,7 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                             const Text(
                               'Assign Artist',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: const Color(0xFF121116),
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -6297,7 +6124,7 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                             Text(
                               'Select artists for this workshop',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.7),
+                                color: const Color(0xFF52505C),
                                 fontSize: 14,
                               ),
                             ),
@@ -6308,7 +6135,7 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(
                           Icons.close,
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                         ),
                       ),
                     ],
@@ -6409,7 +6236,7 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                               title: Text(
                                 artist.name,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: const Color(0xFF121116),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -6443,10 +6270,10 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                           margin: const EdgeInsets.only(bottom: 16),
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.05),
+                            color: const Color(0xFFF2F0EB),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.1),
+                              color: const Color(0xFFF2F0EB),
                               width: 1,
                             ),
                           ),
@@ -6454,7 +6281,7 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                             children: [
                               Icon(
                                 Icons.info_outline,
-                                color: Colors.white.withOpacity(0.6),
+                                color: const Color(0xFF83808E),
                                 size: 20,
                               ),
                               const SizedBox(width: 12),
@@ -6462,7 +6289,7 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                                 child: Text(
                                   'No suggested artists found for "$originalArtistName"',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.6),
+                                    color: const Color(0xFF83808E),
                                     fontSize: 14,
                                     fontStyle: FontStyle.italic,
                                   ),
@@ -6482,14 +6309,14 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                             children: [
                               Icon(
                                 Icons.people_outline,
-                                color: Colors.white.withOpacity(0.7),
+                                color: const Color(0xFF52505C),
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 'All Artists',
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: const Color(0xFF52505C),
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -6498,13 +6325,13 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.1),
+                                  color: const Color(0xFFF2F0EB),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
                                   '${regularArtists.length}',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7),
+                                    color: const Color(0xFF52505C),
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -6520,18 +6347,18 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
                           color: isSelected 
-                              ? Colors.white.withOpacity(0.2)
-                              : Colors.white.withOpacity(0.1),
+                              ? const Color(0x1F111113)
+                              : const Color(0xFFF2F0EB),
                           border: Border.all(
                             color: isSelected 
-                                ? const Color(0xFF00D4FF)
-                                : Colors.white.withOpacity(0.2),
+                                ? const Color(0xFFE11D48)
+                                : const Color(0x1F111113),
                             width: 1,
                           ),
                         ),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: const Color(0xFF00D4FF),
+                            backgroundColor: const Color(0xFFE11D48),
                             child: Text(
                               artist.name.isNotEmpty ? artist.name[0].toUpperCase() : 'A',
                               style: const TextStyle(
@@ -6543,18 +6370,18 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                           title: Text(
                             artist.name,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: Color(0xFF121116),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           trailing: isSelected
                               ? const Icon(
                                   Icons.check_circle,
-                                  color: Color(0xFF00D4FF),
+                                  color: Color(0xFFE11D48),
                                 )
                               : const Icon(
                                   Icons.circle_outlined,
-                                  color: Colors.white54,
+                                  color: const Color(0xFF83808E),
                                 ),
                           onTap: () {
                             setState(() {
@@ -6588,7 +6415,7 @@ class _AssignArtistDialogState extends State<_AssignArtistDialog> {
                           widget.onAssignArtist(widget.session['workshop_uuid'], selectedArtists);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF006E),
+                          backgroundColor: const Color(0xFFE11D48),
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),

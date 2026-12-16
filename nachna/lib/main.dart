@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'dart:ui';
 import './providers/auth_provider.dart';
+import './providers/city_provider.dart';
 import './providers/config_provider.dart';
 import './providers/reaction_provider.dart';
 import './providers/global_config_provider.dart';
+import './theme/nachna_theme.dart';
 import './services/auth_service.dart';
 import './services/notification_service.dart';
 import './services/global_config.dart';
@@ -72,6 +74,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => CityProvider()..initialize()),
         ChangeNotifierProvider(create: (_) => ConfigProvider()),
         ChangeNotifierProvider(create: (_) => ReactionProvider()),
         ChangeNotifierProvider(create: (_) => GlobalConfigProvider()),
@@ -79,21 +82,18 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Nachna',
         navigatorKey: navigatorKey,
-        theme: ThemeData(
-          primarySwatch: Colors.blue,
-          visualDensity: VisualDensity.adaptivePlatformDensity,
-          scaffoldBackgroundColor: const Color(0xFF0A0A0F),
-          bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            type: BottomNavigationBarType.fixed,
-          ),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            systemOverlayStyle: SystemUiOverlayStyle.light,
-          ),
-        ),
+        theme: NachnaTheme.themeData,
+        builder: (context, child) {
+          final mq = MediaQuery.of(context);
+          final clampedScaler = mq.textScaler.clamp(
+            minScaleFactor: 0.85,
+            maxScaleFactor: 1.25,
+          );
+          return MediaQuery(
+            data: mq.copyWith(textScaler: clampedScaler),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
         home: const AuthWrapper(),
         routes: {
           '/login': (context) => const LoginScreen(),
@@ -407,12 +407,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
         switch (authProvider.state) {
           case AuthState.initial:
           case AuthState.loading:
-            return const Scaffold(
-              backgroundColor: Color(0xFF0A0A0F),
-              body: Center(
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
-            );
+            return const LoadingScreen();
             
           case AuthState.authenticated:
             // Use single consolidated callback for all authenticated setup
@@ -455,9 +450,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
             
           default:
             return const Scaffold(
-              backgroundColor: Color(0xFF0A0A0F),
+              backgroundColor: NachnaTheme.bg,
               body: Center(
-                child: Text('Unknown State', style: TextStyle(color: Colors.white)),
+                child: Text('Loading...', style: TextStyle(color: NachnaTheme.ink2)),
               ),
             );
         }
@@ -472,52 +467,42 @@ class LoadingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0A0A0F),
-              Color(0xFF1A1A2E),
-              Color(0xFF0F3460),
-            ],
-          ),
-        ),
-        child: const Center(
+      backgroundColor: NachnaTheme.bg,
+      body: NachnaCanvas(
+        child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.music_note,
-                size: 80,
-                color: Color(0xFF00D4FF),
+              Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: NachnaTheme.border),
+                  boxShadow: NachnaTheme.elevatedShadow,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset('logo.png', fit: BoxFit.cover),
               ),
-              SizedBox(height: 24),
-              
-              Text(
-                'Dance Workshop',
+              const SizedBox(height: 18),
+              const NachnaWordmark(fontSize: 38, showLogo: false),
+              const SizedBox(height: 12),
+              const Text(
+                'Discover dance workshops',
                 style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  fontSize: 15,
+                  color: NachnaTheme.ink2,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              
-              SizedBox(height: 8),
-              
-              Text(
-                'Loading...',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.white70,
+              const SizedBox(height: 28),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  valueColor: AlwaysStoppedAnimation<Color>(NachnaTheme.accent),
                 ),
-              ),
-              
-              SizedBox(height: 32),
-              
-              CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF00D4FF)),
               ),
             ],
           ),
