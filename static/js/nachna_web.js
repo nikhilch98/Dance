@@ -229,9 +229,26 @@ window.NachnaWeb = (() => {
     `;
   }
 
+  function buildWhatsAppHref(w) {
+    const raw = String(w.paymentLink || "").trim();
+    if (/^https?:\/\//i.test(raw)) return raw;
+    let digits = raw.replace(/[^\d]/g, "");
+    if (digits.length === 10) digits = "91" + digits;
+    if (!digits) return w.studioUrl || "/";
+    const msg = `Hi! I'm interested in registering for ${w.song} by ${w.artist} on ${w.date.longLabel} (${w.time}) at ${w.studioName}. Could you share registration details?`;
+    return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  }
+
   function renderModalContent(w, closeFnName) {
-    const regHref = w.paymentLinkType === "nachna" ? APP_STORE_URL : w.paymentLink;
-    const regLabel = w.paymentLinkType === "nachna" ? `Book in nachna App · ${w.price}` : `Register Now · ${w.price}`;
+    let regHref = w.paymentLink;
+    let regLabel = `Register Now · ${w.price}`;
+    if (w.paymentLinkType === "nachna") {
+      regHref = APP_STORE_URL;
+      regLabel = `Book in nachna App · ${w.price}`;
+    } else if (w.paymentLinkType === "whatsapp") {
+      regHref = buildWhatsAppHref(w);
+      regLabel = `Register on WhatsApp · ${w.price}`;
+    }
     return `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
         <div style="display:flex;gap:14px;align-items:center;min-width:0;">
@@ -279,21 +296,77 @@ window.NachnaWeb = (() => {
         <a class="btn-black" style="flex:1;height:44px;font-size:14px;" href="${esc(regHref)}" target="_blank" rel="noopener">
           ${esc(regLabel)}
         </a>
-        <button type="button" class="btn-outline" style="height:44px;" onclick="NachnaWeb.copyLink('${esc(w.studioUrl)}', this)">Share</button>
+        <button type="button" class="btn-outline" style="height:44px;" data-share-url="${esc(w.studioUrl)}" data-share-title="${esc(`${w.song} — ${w.artist}`)}" data-share-text="${esc(`${w.song} by ${w.artist} at ${w.studioName} (${w.date.longLabel}, ${w.time})`)}" onclick="NachnaWeb.shareFromButton(this)">Share</button>
       </div>
     `;
   }
 
+  function _flashCopied(btn) {
+    if (!btn) return;
+    const prev = btn.dataset.origLabel || btn.textContent;
+    btn.dataset.origLabel = prev;
+    btn.textContent = "Link copied";
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+      btn.textContent = prev;
+    }, 1600);
+  }
+
+  function _fallbackCopy(fullUrl, btn) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(fullUrl).then(() => _flashCopied(btn)).catch(() => _execCopy(fullUrl, btn));
+      return;
+    }
+    _execCopy(fullUrl, btn);
+  }
+
+  function _execCopy(fullUrl, btn) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = fullUrl;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      _flashCopied(btn);
+    } catch (_) {}
+  }
+
+  function shareLink(optsOrUrl, btn) {
+    const opts = typeof optsOrUrl === "string" ? { url: optsOrUrl } : (optsOrUrl || {});
+    const rawUrl = opts.url || window.location.pathname;
+    const full = rawUrl.startsWith("http") ? rawUrl : `${window.location.origin}${rawUrl}`;
+    const payload = { url: full };
+    if (opts.title) payload.title = opts.title;
+    if (opts.text) payload.text = opts.text;
+
+    if (typeof navigator.share === "function") {
+      navigator.share(payload).catch((err) => {
+        if (err && err.name === "AbortError") return;
+        _fallbackCopy(full, btn);
+      });
+      return;
+    }
+    _fallbackCopy(full, btn);
+  }
+
+  function shareFromButton(btn) {
+    if (!btn) return;
+    shareLink(
+      {
+        url: btn.dataset.shareUrl || window.location.pathname,
+        title: btn.dataset.shareTitle || document.title,
+        text: btn.dataset.shareText || "",
+      },
+      btn
+    );
+  }
+
   function copyLink(url, btn) {
-    const full = url.startsWith("http") ? url : `${window.location.origin}${url}`;
-    navigator.clipboard?.writeText(full).then(() => {
-      if (!btn) return;
-      const prev = btn.textContent;
-      btn.textContent = "Copied";
-      setTimeout(() => {
-        btn.textContent = prev;
-      }, 1600);
-    });
+    shareLink({ url, title: document.title }, btn);
   }
 
   function initials(name) {
@@ -317,6 +390,8 @@ window.NachnaWeb = (() => {
     buildDates,
     renderTimelineCard,
     renderModalContent,
+    shareLink,
+    shareFromButton,
     copyLink,
     initials,
   };

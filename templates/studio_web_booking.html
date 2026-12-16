@@ -50,7 +50,7 @@
     </div>
 
     <div class="profile-hero-actions">
-      <button type="button" class="btn-outline" onclick="NachnaWeb.copyLink('/web/{{ studio_id }}', this)">Share Studio</button>
+      <button type="button" class="btn-outline" onclick="shareStudio(this)">Share Studio</button>
       <a class="btn-coral" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">Get Alerts</a>
     </div>
   </section>
@@ -107,7 +107,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/nachna_web.js?v=20261216d"></script>
+<script src="/static/js/nachna_web.js?v=20261216e"></script>
 <script>
 (() => {
   const STUDIO_ID = {{ studio_id|tojson }};
@@ -128,6 +128,14 @@
   const area = STUDIO_AREA || STUDIO_AREAS[STUDIO_ID] || STUDIO_CITY_NAME;
   document.getElementById("studioHero").style.setProperty("--hero-accent", accent);
   document.getElementById("studioAreaLabel").textContent = area === STUDIO_CITY_NAME ? STUDIO_CITY_NAME : `${area}, ${STUDIO_CITY_NAME}`;
+
+  window.shareStudio = function(btn) {
+    NachnaWeb.shareLink({
+      url: `/web/${STUDIO_ID}`,
+      title: `${STUDIO_NAME} — Dance Workshops | nachna`,
+      text: `Check out upcoming dance workshops at ${STUDIO_NAME} in ${STUDIO_CITY_NAME} on nachna.`,
+    }, btn);
+  };
 
   window.openStudioWorkshopModal = function(uuid) {
     const w = WORKSHOPS.find(x => x.uuid === uuid);

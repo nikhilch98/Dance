@@ -267,6 +267,7 @@
       tiers,
       hasEarlyBird: /early\s*bird/i.test(w.pricing_info || ""),
       paymentLink: w.payment_link || `/web/${w.studio_id}`,
+      paymentLinkType: w.payment_link_type || "url",
       studioUrl: `/web/${w.studio_id}`,
       artistUrl: artistId ? `/web/artist/${artistId}` : "",
       artistImg,
@@ -300,18 +301,61 @@
     document.body.style.overflow = "";
   };
 
-  window.copyShareLink = function(url, btn) {
-    const full = url.startsWith("http") ? url : `${window.location.origin}${url}`;
-    navigator.clipboard?.writeText(full).then(() => {
-      const prev = btn.textContent;
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = prev; }, 1600);
-    });
+  window.copyShareLink = function(optsOrUrl, btn) {
+    const opts = typeof optsOrUrl === "string" ? { url: optsOrUrl } : (optsOrUrl || {});
+    const rawUrl = opts.url || window.location.pathname;
+    const full = rawUrl.startsWith("http") ? rawUrl : `${window.location.origin}${rawUrl}`;
+    const flash = () => {
+      if (!btn) return;
+      const prev = btn.dataset.origLabel || btn.textContent;
+      btn.dataset.origLabel = prev;
+      btn.textContent = "Link copied";
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => { btn.textContent = prev; }, 1600);
+    };
+    const fallback = () => {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(full).then(flash).catch(() => {});
+      }
+    };
+    const payload = { url: full };
+    if (opts.title) payload.title = opts.title;
+    if (opts.text) payload.text = opts.text;
+    if (typeof navigator.share === "function") {
+      navigator.share(payload).catch((err) => {
+        if (err && err.name === "AbortError") return;
+        fallback();
+      });
+      return;
+    }
+    fallback();
+  };
+
+  window.shareModalWorkshop = function(btn) {
+    window.copyShareLink({
+      url: btn.dataset.shareUrl,
+      title: btn.dataset.shareTitle,
+      text: btn.dataset.shareText,
+    }, btn);
   };
 
   window.openModal = function(uuid) {
     const w = DATA.workshops.find(x => x.uuid === uuid);
     if (!w) return;
+    let regHref = w.paymentLink;
+    let regLabel = `Register Now · ${w.price}`;
+    if (w.paymentLinkType === "whatsapp") {
+      const raw = String(w.paymentLink || "").trim();
+      if (/^https?:\/\//i.test(raw)) {
+        regHref = raw;
+      } else {
+        let digits = raw.replace(/[^\d]/g, "");
+        if (digits.length === 10) digits = "91" + digits;
+        const msg = `Hi! I'm interested in registering for ${w.song} by ${w.artist} on ${w.date.longLabel} (${w.time}) at ${w.studioName}. Could you share registration details?`;
+        regHref = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : w.studioUrl;
+      }
+      regLabel = `Register on WhatsApp · ${w.price}`;
+    }
     document.getElementById("modalInner").innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
         <div style="display:flex;gap:14px;align-items:center;min-width:0;">
@@ -356,10 +400,10 @@
       ` : ""}
 
       <div style="display:flex;gap:8px;margin-top:18px;">
-        <a class="btn-black" style="flex:1;height:44px;font-size:14px;" href="${esc(w.paymentLink)}" target="_blank" rel="noopener">
-          Register Now &middot; ${esc(w.price)}
+        <a class="btn-black" style="flex:1;height:44px;font-size:14px;" href="${esc(regHref)}" target="_blank" rel="noopener">
+          ${esc(regLabel)}
         </a>
-        <button type="button" class="btn-outline" style="height:44px;" onclick="copyShareLink('${esc(w.studioUrl)}', this)">Share</button>
+        <button type="button" class="btn-outline" style="height:44px;" data-share-url="${esc(w.studioUrl)}" data-share-title="${esc(`${w.song} — ${w.artist}`)}" data-share-text="${esc(`${w.song} by ${w.artist} at ${w.studioName} (${w.date.longLabel}, ${w.time})`)}" onclick="shareModalWorkshop(this)">Share</button>
       </div>
     `;
     document.getElementById("workshopModal").classList.add("open");

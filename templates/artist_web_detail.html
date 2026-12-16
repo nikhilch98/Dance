@@ -51,7 +51,7 @@
     </div>
 
     <div class="profile-hero-actions">
-      <button type="button" class="btn-outline" onclick="NachnaWeb.copyLink('/web/artist/{{ artist_id }}', this)">Share Profile</button>
+      <button type="button" class="btn-outline" onclick="shareArtist(this)">Share Profile</button>
       <a class="btn-coral" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">Follow in App</a>
     </div>
   </section>
@@ -102,7 +102,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/nachna_web.js?v=20261216d"></script>
+<script src="/static/js/nachna_web.js?v=20261216e"></script>
 <script>
 (() => {
   const ARTIST_ID = {{ artist_id|tojson }};
@@ -113,6 +113,14 @@
   let DATES = [];
   let activeDate = "all";
   let query = "";
+
+  window.shareArtist = function(btn) {
+    NachnaWeb.shareLink({
+      url: `/web/artist/${ARTIST_ID}`,
+      title: `${ARTIST_NAME} — Dance Workshops | nachna`,
+      text: `Check out upcoming dance workshops by ${ARTIST_NAME} on nachna.`,
+    }, btn);
+  };
 
   window.openArtistWorkshopModal = function(uuid) {
     const w = WORKSHOPS.find(x => x.uuid === uuid);
