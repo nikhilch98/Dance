@@ -331,12 +331,19 @@ class PaymentLinkUtils {
   static Uri _buildWhatsAppUri(String phoneNumber, Map<String, String?>? workshopDetails) {
     print('🔍 _buildWhatsAppUri input: $phoneNumber');
     
+    // If already a full WhatsApp / https URL, open directly
+    final trimmed = phoneNumber.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return Uri.parse(trimmed);
+    }
+
     // Clean the phone number - remove spaces, dashes, and other non-numeric characters
-    String cleanedNumber = phoneNumber.replaceAll(RegExp(r'[^\d]'), '');
+    String cleanedNumber = trimmed.replaceAll(RegExp(r'[^\d]'), '');
     print('🔍 Cleaned number: $cleanedNumber');
-    
-    // Add Indian country code (91) to the 10-digit number
-    String whatsappNumber = '91$cleanedNumber';
+
+    // Add Indian country code (91) only for 10-digit local numbers; preserve international codes
+    String whatsappNumber =
+        cleanedNumber.length == 10 ? '91$cleanedNumber' : cleanedNumber;
     print('🔍 WhatsApp number with country code: $whatsappNumber');
     
     // Create the WhatsApp message

@@ -483,6 +483,7 @@ class WorkshopDetailModal extends StatelessWidget {
       'beinrtribe': 'RTribe',
       'manifestbytmn': 'Manifest',
       'goodmove_studios': 'Good Move Studios',
+      'chapterone.move': 'Chapter One',
       'dance_n_addiction': 'DNA',
       'theroyaldancespace': 'The Royals',
       'tangerineartsstudio': 'Tangerine Arts Studio',

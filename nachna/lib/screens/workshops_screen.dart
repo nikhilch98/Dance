@@ -32,6 +32,7 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
   List<WorkshopListItem> _allWorkshops = [];
   Map<String, Studio> _studioMap = {};
   List<Studio> _studios = [];
+  Map<String, int> _artistFollowers = {};
 
   String _selectedDateKey = 'all';
   String _selectedStudioId = 'all';
@@ -77,12 +78,20 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
       final results = await Future.wait<dynamic>([
         _apiService.fetchAllWorkshops(city: city),
         _apiService.fetchStudios(city: city),
+        _apiService
+            .fetchArtists(hasWorkshops: true, city: city)
+            .catchError((_) => <Artist>[]),
       ]);
 
       if (!mounted || _loadedCity != city) return;
 
       final catResp = results[0] as CategorizedWorkshopResponse;
       final studios = results[1] as List<Studio>;
+      final artists = results[2] as List<Artist>;
+      final followerMap = <String, int>{
+        for (final a in artists)
+          if (a.followerCount != null) a.id: a.followerCount!,
+      };
 
       final flat = <WorkshopListItem>[];
       for (final day in catResp.thisWeek) {
@@ -101,6 +110,7 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
         _allWorkshops = flat;
         _studios = studios;
         _studioMap = {for (final s in studios) s.id: s};
+        _artistFollowers = followerMap;
         _loading = false;
       });
     } catch (e) {
@@ -270,22 +280,44 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
       return true;
     }).toList();
 
-    // Spotlight picks (3 unique artists with portraits, shown when unfiltered)
+    // Featured Workshops: top 5 in the city sorted by artist Instagram follower count (unique artists)
     final isUnfiltered = _selectedDateKey == 'all' &&
         _selectedStudioId == 'all' &&
         !_earlyBirdOnly &&
         q.isEmpty;
     final spotlightPicks = <WorkshopListItem>[];
     if (isUnfiltered) {
-      final seenArtists = <String>{};
-      for (final w in _allWorkshops) {
-        final img = _primaryArtistImg(w);
-        final artistKey = (w.by ?? '').toLowerCase();
-        if (img != null && !seenArtists.contains(artistKey)) {
-          spotlightPicks.add(w);
-          seenArtists.add(artistKey);
+      int maxFollowersFor(WorkshopListItem w) {
+        int best = 0;
+        for (final id in w.artistIdList ?? const <String>[]) {
+          final cnt = _artistFollowers[id] ?? 0;
+          if (cnt > best) best = cnt;
         }
-        if (spotlightPicks.length == 3) break;
+        return best;
+      }
+
+      final ranked = List<WorkshopListItem>.from(_allWorkshops)
+        ..sort((a, b) {
+          final fb = maxFollowersFor(b);
+          final fa = maxFollowersFor(a);
+          if (fb != fa) return fb.compareTo(fa);
+          return a.timestampEpoch.compareTo(b.timestampEpoch);
+        });
+
+      final seenArtists = <String>{};
+      for (final w in ranked) {
+        final img = _primaryArtistImg(w);
+        final primaryId = (w.artistIdList?.isNotEmpty ?? false)
+            ? w.artistIdList!.first.toLowerCase()
+            : '';
+        final artistKey = primaryId.isNotEmpty
+            ? primaryId
+            : (w.by ?? '').trim().toLowerCase();
+        if (img != null && (artistKey.isEmpty || !seenArtists.contains(artistKey))) {
+          spotlightPicks.add(w);
+          if (artistKey.isNotEmpty) seenArtists.add(artistKey);
+        }
+        if (spotlightPicks.length == 5) break;
       }
     }
 
@@ -498,7 +530,7 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Spotlight This Weekend',
+                                  'Featured Workshops',
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
@@ -507,7 +539,7 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
                                   ),
                                 ),
                                 Text(
-                                  'Featured sessions',
+                                  'Top choreographers',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: NachnaTheme.ink3,
