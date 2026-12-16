@@ -116,15 +116,59 @@ window.NachnaWeb = (() => {
     };
   }
 
+  function resolveArtistImages(artistImageUrls, artistIdList) {
+    const rawUrls = Array.isArray(artistImageUrls) ? artistImageUrls : [];
+    const rawIds = Array.isArray(artistIdList) ? artistIdList : [];
+    const maxLen = Math.max(rawUrls.length, rawIds.length);
+    const out = [];
+    const seen = new Set();
+    for (let i = 0; i < maxLen; i++) {
+      let url = "";
+      if (i < rawUrls.length && rawUrls[i] && String(rawUrls[i]).trim()) {
+        url = String(rawUrls[i]).trim();
+      } else if (i < rawIds.length && rawIds[i] && String(rawIds[i]).trim()) {
+        url = `/api/image/artist/${String(rawIds[i]).trim()}`;
+      }
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        out.push(url);
+      }
+    }
+    return out;
+  }
+
+  function renderArtistThumb(artistImgs, artistLabel, studioImg, studioName, opts) {
+    const imgs = Array.isArray(artistImgs) ? artistImgs.filter(Boolean) : [];
+    const isModal = opts && opts.isModal;
+    const fbStyle = isModal ? ` style="width:42px;height:42px;"` : "";
+    const errStyle = isModal ? "this.style.width='40px';this.style.height='40px';" : "";
+    if (!imgs.length) {
+      return `<img class="logo-fb"${fbStyle} src="${esc(studioImg)}" alt="${esc(studioName)}" loading="lazy" />`;
+    }
+    if (imgs.length === 1) {
+      return `<img class="portrait" src="${esc(imgs[0])}" alt="${esc(artistLabel)}" loading="lazy" onerror="this.className='logo-fb';${errStyle}this.src='${esc(studioImg)}';" />`;
+    }
+    const visible = imgs.slice(0, 4);
+    const extra = imgs.length - 4;
+    const cls = visible.length === 2 ? "tl-collage-2" : visible.length === 3 ? "tl-collage-3" : "tl-collage-4";
+    return `
+      <div class="tl-collage ${cls}">
+        ${visible.map((src, idx) => `
+          <div class="tl-collage-tile">
+            <img src="${esc(src)}" alt="${esc(artistLabel)}" loading="lazy" onerror="this.src='${esc(studioImg)}';this.style.objectFit='contain';" />
+            ${idx === 3 && extra > 0 ? `<span class="tl-collage-more">+${extra}</span>` : ""}
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
   function normalizeWorkshop(w, bucket, dayLabel, studioMap) {
     const dateParts = parseDateParts(w.date, dayLabel);
-    const artistId = Array.isArray(w.artist_id_list) && w.artist_id_list[0] ? w.artist_id_list[0] : "";
-    const artistImg =
-      Array.isArray(w.artist_image_urls) && w.artist_image_urls[0]
-        ? w.artist_image_urls[0]
-        : artistId
-          ? `/api/image/artist/${artistId}`
-          : "";
+    const artistIds = Array.isArray(w.artist_id_list) ? w.artist_id_list.filter(Boolean) : [];
+    const artistId = artistIds[0] || "";
+    const artistImgs = resolveArtistImages(w.artist_image_urls, artistIds);
+    const artistImg = artistImgs[0] || "";
     const artistInsta =
       Array.isArray(w.artist_instagram_links) && w.artist_instagram_links[0]
         ? w.artist_instagram_links[0]
@@ -158,6 +202,7 @@ window.NachnaWeb = (() => {
       studioUrl: sid ? `/web/${sid}` : "/",
       artistUrl: artistId ? `/web/artist/${artistId}` : "",
       artistImg,
+      artistImgs,
       studioImg,
       choreoLink: w.choreo_insta_link || "",
       timestamp: w.timestamp_epoch || 0,
@@ -220,10 +265,12 @@ window.NachnaWeb = (() => {
           </div>
         </div>
         <div class="tl-thumb">
-          ${w.artistImg
-            ? `<img class="portrait" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" loading="lazy" onerror="this.className='logo-fb';this.src='${esc(w.studioImg)}';" />`
-            : `<img class="logo-fb" src="${esc(w.studioImg)}" alt="${esc(w.studioName)}" loading="lazy" />`
-          }
+          ${renderArtistThumb(
+            w.artistImgs && w.artistImgs.length ? w.artistImgs : (w.artistImg ? [w.artistImg] : []),
+            w.artist,
+            w.studioImg,
+            w.studioName
+          )}
         </div>
       </article>
     `;
@@ -253,10 +300,13 @@ window.NachnaWeb = (() => {
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
         <div style="display:flex;gap:14px;align-items:center;min-width:0;">
           <div class="tl-thumb" style="width:68px;height:68px;">
-            ${w.artistImg
-              ? `<img class="portrait" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" onerror="this.className='logo-fb';this.style.width='40px';this.style.height='40px';this.src='${esc(w.studioImg)}';" />`
-              : `<img class="logo-fb" style="width:42px;height:42px;" src="${esc(w.studioImg)}" alt="${esc(w.studioName)}" />`
-            }
+            ${renderArtistThumb(
+              w.artistImgs && w.artistImgs.length ? w.artistImgs : (w.artistImg ? [w.artistImg] : []),
+              w.artist,
+              w.studioImg,
+              w.studioName,
+              { isModal: true }
+            )}
           </div>
           <div style="min-width:0;">
             <div style="font-size:12px;font-weight:600;color:var(--ink-3);" class="tabular">${esc(w.date.longLabel)} &middot; ${esc(w.time)}</div>

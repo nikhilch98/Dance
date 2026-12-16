@@ -478,12 +478,8 @@ class _SearchScreenState extends State<SearchScreen>
       itemCount: _workshopResults.length,
       itemBuilder: (context, idx) {
         final w = _workshopResults[idx];
-        final artistImg = (w.artistImageUrls?.isNotEmpty == true &&
-                (w.artistImageUrls!.first?.isNotEmpty ?? false))
-            ? w.artistImageUrls!.first
-            : (w.artistIdList?.isNotEmpty == true
-                ? 'https://nachna.com/api/image/artist/${w.artistIdList!.first}'
-                : null);
+        final artistImgs =
+            resolveWorkshopArtistImages(w.artistImageUrls, w.artistIdList);
         return WorkshopTimelineCard(
           song: NachnaTheme.titleCase(w.song ?? 'Choreography Session'),
           artist: NachnaTheme.titleCase(w.by ?? 'Guest Choreographer'),
@@ -499,7 +495,7 @@ class _SearchScreenState extends State<SearchScreen>
               NachnaTheme.parsePriceTiers(w.currentPrice, w.pricingInfo).length,
           hasEarlyBird: NachnaTheme.hasEarlyBird(w.pricingInfo),
           hasChoreoReel: w.choreoInstaLink?.isNotEmpty ?? false,
-          artistImageUrl: artistImg,
+          artistImageUrls: artistImgs,
           onTap: () => _openWorkshop(w),
         );
       },

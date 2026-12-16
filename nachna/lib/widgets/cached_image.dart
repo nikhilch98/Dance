@@ -16,6 +16,7 @@ class CachedImage extends StatelessWidget {
   final Widget? customPlaceholder;
   final Widget? customErrorWidget;
   final IconData? placeholderIcon;
+  final Alignment alignment;
 
   const CachedImage({
     super.key,
@@ -30,6 +31,7 @@ class CachedImage extends StatelessWidget {
     this.customPlaceholder,
     this.customErrorWidget,
     this.placeholderIcon,
+    this.alignment = Alignment.center,
   });
 
   /// Creates a circular avatar variant
@@ -95,6 +97,7 @@ class CachedImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      alignment: alignment,
       placeholder: (context, url) => customPlaceholder ?? _buildPlaceholder(),
       errorWidget: (context, url, error) =>
           customErrorWidget ?? _buildErrorWidget(),

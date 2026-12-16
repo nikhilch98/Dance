@@ -102,7 +102,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/nachna_web.js?v=20261216e"></script>
+<script src="/static/js/nachna_web.js?v=20261217c"></script>
 <script>
 (() => {
   const ARTIST_ID = {{ artist_id|tojson }};
@@ -215,6 +215,7 @@
       WORKSHOPS = flattenCategorized(wJson, studioMap).map(w => ({
         ...w,
         artistImg: w.artistImg || `/api/image/artist/${ARTIST_ID}`,
+        artistImgs: (w.artistImgs && w.artistImgs.length) ? w.artistImgs : [`/api/image/artist/${ARTIST_ID}`],
         artistId: w.artistId || ARTIST_ID,
         artistUrl: `/web/artist/${ARTIST_ID}`,
       }));

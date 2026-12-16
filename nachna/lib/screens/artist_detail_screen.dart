@@ -395,10 +395,15 @@ class _ArtistDetailScreenState extends State<ArtistDetailScreen> {
                               final tiers = NachnaTheme.parsePriceTiers(
                                   w.currentPrice, w.pricingInfo);
 
+                              final collabImgs = resolveWorkshopArtistImages(
+                                  w.artistImageUrls, w.artistIdList);
                               return WorkshopTimelineCard(
                                 song: NachnaTheme.titleCase(
                                     w.song ?? 'Choreography Session'),
-                                artist: displayName,
+                                artist: (w.artist != null &&
+                                        w.artist!.trim().isNotEmpty)
+                                    ? NachnaTheme.titleCase(w.artist!)
+                                    : displayName,
                                 time: (w.time ?? 'TBA').trim(),
                                 studioId: sid,
                                 studioName: studioName,
@@ -410,7 +415,11 @@ class _ArtistDetailScreenState extends State<ArtistDetailScreen> {
                                     NachnaTheme.hasEarlyBird(w.pricingInfo),
                                 hasChoreoReel:
                                     w.choreoInstaLink?.isNotEmpty ?? false,
-                                artistImageUrl: avatarUrl,
+                                artistImageUrls: collabImgs.isNotEmpty
+                                    ? collabImgs
+                                    : (avatarUrl != null && avatarUrl.isNotEmpty
+                                        ? [avatarUrl]
+                                        : const []),
                                 onTap: () => WorkshopDetailModal.show(
                                   context,
                                   workshop: w,

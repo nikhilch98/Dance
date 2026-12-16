@@ -704,6 +704,54 @@ main {
   transform: scale(1.05);
 }
 
+.spot-bg-collage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 1.5px;
+  background: rgba(255, 255, 255, 0.4);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spot-card:hover .spot-bg-collage {
+  transform: scale(1.05);
+}
+
+.spot-bg-collage.spot-collage-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.spot-bg-collage.spot-collage-3 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.spot-bg-collage.spot-collage-3 .spot-bg-tile:first-child {
+  grid-row: span 2;
+}
+
+.spot-bg-collage.spot-collage-4 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.spot-bg-tile {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.spot-bg-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+
 .spot-card::after {
   content: "";
   position: absolute;
@@ -1100,6 +1148,64 @@ main {
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--subtle);
+  display: grid;
+  place-items: center;
+}
+
+.tl-collage {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 1.5px;
+  background: #ffffff;
+}
+
+.tl-collage-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.tl-collage-3 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.tl-collage-3 .tl-collage-tile:first-child {
+  grid-row: span 2;
+}
+
+.tl-collage-4 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.tl-collage-tile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--subtle);
+}
+
+.tl-collage-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.tl-card:hover .tl-collage-tile img {
+  transform: scale(1.05);
+}
+
+.tl-collage-more {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 17, 22, 0.56);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
   display: grid;
   place-items: center;
 }

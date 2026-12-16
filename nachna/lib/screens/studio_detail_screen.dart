@@ -486,7 +486,8 @@ class _StudioDetailScreenState extends State<StudioDetailScreen> {
                                     NachnaTheme.hasEarlyBird(w.pricingInfo),
                                 hasChoreoReel:
                                     w.choreoInstaLink?.isNotEmpty ?? false,
-                                artistImageUrl: _artistImg(w),
+                                artistImageUrls: resolveWorkshopArtistImages(
+                                    w.artistImageUrls, w.artistIdList),
                                 onTap: () => _openModal(w, area),
                               );
                             }),

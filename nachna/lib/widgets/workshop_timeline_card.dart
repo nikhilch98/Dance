@@ -142,6 +142,171 @@ class StickyTimelineDayHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
+/// Resolves a deduplicated list of artist image URLs for a workshop, falling
+/// back to `/api/image/artist/<id>` for any linked artist ID without an explicit URL.
+List<String> resolveWorkshopArtistImages(
+  List<String?>? artistImageUrls,
+  List<String>? artistIdList,
+) {
+  final urls = <String>[];
+  final seen = <String>{};
+  final rawUrls = artistImageUrls ?? const <String?>[];
+  final rawIds = artistIdList ?? const <String>[];
+  final maxLen = rawUrls.length > rawIds.length ? rawUrls.length : rawIds.length;
+
+  for (int i = 0; i < maxLen; i++) {
+    String? candidate;
+    if (i < rawUrls.length && (rawUrls[i]?.trim().isNotEmpty ?? false)) {
+      candidate = rawUrls[i]!.trim();
+    } else if (i < rawIds.length && rawIds[i].trim().isNotEmpty) {
+      candidate = 'https://nachna.com/api/image/artist/${rawIds[i].trim()}';
+    }
+    if (candidate != null && seen.add(candidate)) {
+      urls.add(candidate);
+    }
+  }
+  return urls;
+}
+
+/// Renders a single artist portrait or a clean split-frame collage for collab
+/// workshops (2-up vertical split, 3-up asymmetric split, or 4+ 2x2 grid).
+class ArtistPhotoCollage extends StatelessWidget {
+  final List<String> imageUrls;
+  final String? fallbackUrl;
+  final double width;
+  final double height;
+  final double borderRadius;
+  final double dividerWidth;
+  final Color dividerColor;
+  final Color backgroundColor;
+
+  const ArtistPhotoCollage({
+    super.key,
+    required this.imageUrls,
+    this.fallbackUrl,
+    required this.width,
+    required this.height,
+    this.borderRadius = 12,
+    this.dividerWidth = 1.5,
+    this.dividerColor = Colors.white,
+    this.backgroundColor = NachnaTheme.subtle,
+  });
+
+  Widget _tile(String url, {int extraCount = 0}) {
+    final img = CachedImage(
+      imageUrl: url,
+      width: double.infinity,
+      height: double.infinity,
+      fit: BoxFit.cover,
+      borderRadius: 0,
+      alignment: Alignment.topCenter,
+      placeholderIcon: Icons.person_rounded,
+    );
+    if (extraCount <= 0) return img;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        img,
+        Container(
+          color: Colors.black.withOpacity(0.55),
+          alignment: Alignment.center,
+          child: Text(
+            '+$extraCount',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget content;
+
+    if (imageUrls.isEmpty) {
+      content = CachedImage(
+        imageUrl: fallbackUrl,
+        width: width,
+        height: height,
+        fit: BoxFit.contain,
+        borderRadius: 0,
+        placeholderIcon: Icons.person_rounded,
+      );
+    } else if (imageUrls.length == 1) {
+      content = _tile(imageUrls[0]);
+    } else if (imageUrls.length == 2) {
+      content = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _tile(imageUrls[0])),
+          Container(width: dividerWidth, color: dividerColor),
+          Expanded(child: _tile(imageUrls[1])),
+        ],
+      );
+    } else if (imageUrls.length == 3) {
+      content = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _tile(imageUrls[0])),
+          Container(width: dividerWidth, color: dividerColor),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _tile(imageUrls[1])),
+                Container(height: dividerWidth, color: dividerColor),
+                Expanded(child: _tile(imageUrls[2])),
+              ],
+            ),
+          ),
+        ],
+      );
+    } else {
+      final extra = imageUrls.length - 4;
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _tile(imageUrls[0])),
+                Container(width: dividerWidth, color: dividerColor),
+                Expanded(child: _tile(imageUrls[1])),
+              ],
+            ),
+          ),
+          Container(height: dividerWidth, color: dividerColor),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _tile(imageUrls[2])),
+                Container(width: dividerWidth, color: dividerColor),
+                Expanded(child: _tile(imageUrls[3], extraCount: extra)),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: Container(
+        width: width,
+        height: height,
+        color: backgroundColor,
+        child: content,
+      ),
+    );
+  }
+}
+
 /// Editorial timeline card matching nachna.com's `.tl-card`.
 class WorkshopTimelineCard extends StatelessWidget {
   final String song;
@@ -155,6 +320,7 @@ class WorkshopTimelineCard extends StatelessWidget {
   final bool hasEarlyBird;
   final bool hasChoreoReel;
   final String? artistImageUrl;
+  final List<String>? artistImageUrls;
   final VoidCallback onTap;
 
   const WorkshopTimelineCard({
@@ -169,7 +335,8 @@ class WorkshopTimelineCard extends StatelessWidget {
     required this.tierCount,
     required this.hasEarlyBird,
     required this.hasChoreoReel,
-    required this.artistImageUrl,
+    this.artistImageUrl,
+    this.artistImageUrls,
     required this.onTap,
   });
 
@@ -352,22 +519,18 @@ class WorkshopTimelineCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                width: 74,
-                                height: 74,
-                                color: NachnaTheme.subtle,
-                                child: CachedImage(
-                                  imageUrl: artistImageUrl ?? studioLogoUrl,
-                                  width: 74,
-                                  height: 74,
-                                  fit: artistImageUrl != null
-                                      ? BoxFit.cover
-                                      : BoxFit.contain,
-                                  placeholderIcon: Icons.person_rounded,
-                                ),
-                              ),
+                            ArtistPhotoCollage(
+                              imageUrls: (artistImageUrls != null &&
+                                      artistImageUrls!.isNotEmpty)
+                                  ? artistImageUrls!
+                                  : (artistImageUrl != null &&
+                                          artistImageUrl!.isNotEmpty
+                                      ? [artistImageUrl!]
+                                      : const []),
+                              fallbackUrl: studioLogoUrl,
+                              width: 74,
+                              height: 74,
+                              borderRadius: 12,
                             ),
                           ],
                         ),

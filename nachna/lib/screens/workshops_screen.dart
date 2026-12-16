@@ -607,7 +607,8 @@ class _WorkshopsScreenState extends State<WorkshopsScreen>
                                   dateLabel: _parseDate(w.date).shortLabel,
                                   priceLabel: NachnaTheme.formatPrice(
                                       w.currentPrice, w.pricingInfo),
-                                  imageUrl: _primaryArtistImg(w),
+                                  imageUrls: resolveWorkshopArtistImages(
+                                      w.artistImageUrls, w.artistIdList),
                                   onTap: () => _openWorkshopModal(w),
                                 );
                               },
@@ -801,7 +802,9 @@ class _WorkshopsScreenState extends State<WorkshopsScreen>
                                         w.pricingInfo),
                                     hasChoreoReel:
                                         w.choreoInstaLink?.isNotEmpty ?? false,
-                                    artistImageUrl: _primaryArtistImg(w),
+                                    artistImageUrls:
+                                        resolveWorkshopArtistImages(
+                                            w.artistImageUrls, w.artistIdList),
                                     onTap: () => _openWorkshopModal(w),
                                   );
                                 },
@@ -847,7 +850,7 @@ class _SpotlightCard extends StatelessWidget {
   final String studioName;
   final String dateLabel;
   final String priceLabel;
-  final String? imageUrl;
+  final List<String> imageUrls;
   final VoidCallback onTap;
 
   const _SpotlightCard({
@@ -856,7 +859,7 @@ class _SpotlightCard extends StatelessWidget {
     required this.studioName,
     required this.dateLabel,
     required this.priceLabel,
-    required this.imageUrl,
+    required this.imageUrls,
     required this.onTap,
   });
 
@@ -872,12 +875,15 @@ class _SpotlightCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (imageUrl != null)
-                CachedImage(
-                  imageUrl: imageUrl,
+              if (imageUrls.isNotEmpty)
+                ArtistPhotoCollage(
+                  imageUrls: imageUrls,
                   width: 246,
                   height: 174,
-                  fit: BoxFit.cover,
+                  borderRadius: 0,
+                  dividerWidth: 1.5,
+                  dividerColor: Colors.white.withOpacity(0.45),
+                  backgroundColor: NachnaTheme.darkSurface,
                 ),
               Container(
                 decoration: BoxDecoration(

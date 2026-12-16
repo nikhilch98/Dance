@@ -7,6 +7,7 @@ import '../services/share_service.dart';
 import '../services/deep_link_service.dart';
 import 'cached_image.dart';
 import 'instagram_icon_button.dart';
+import 'workshop_timeline_card.dart';
 
 /// Editorial light-theme workshop detail modal matching nachna.com.
 class WorkshopDetailModal extends StatelessWidget {
@@ -84,11 +85,10 @@ class WorkshopDetailModal extends StatelessWidget {
     final canRegister =
         (workshop.paymentLink?.isNotEmpty ?? false) || isNachna;
 
-    final artistImg = (workshop.artistImageUrls?.isNotEmpty ?? false)
-        ? workshop.artistImageUrls!.first
-        : ((workshop.artistIdList?.isNotEmpty ?? false)
-            ? 'https://nachna.com/api/image/artist/${workshop.artistIdList!.first}'
-            : null);
+    final artistImgs = resolveWorkshopArtistImages(
+      workshop.artistImageUrls,
+      workshop.artistIdList,
+    );
     final artistInsta = (workshop.artistInstagramLinks?.isNotEmpty ?? false)
         ? workshop.artistInstagramLinks!.first
         : null;
@@ -122,20 +122,12 @@ class WorkshopDetailModal extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: 66,
-                  height: 66,
-                  color: NachnaTheme.subtle,
-                  child: CachedImage(
-                    imageUrl: artistImg ?? studioImg,
-                    width: 66,
-                    height: 66,
-                    fit: BoxFit.cover,
-                    placeholderIcon: Icons.person_rounded,
-                  ),
-                ),
+              ArtistPhotoCollage(
+                imageUrls: artistImgs,
+                fallbackUrl: studioImg,
+                width: 66,
+                height: 66,
+                borderRadius: 14,
               ),
               const SizedBox(width: 14),
               Expanded(
