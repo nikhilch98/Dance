@@ -255,41 +255,37 @@
       : (w.artistImg ? [w.artistImg] : []);
     const fbStyle = isModal ? ` style="width:42px;height:42px;"` : "";
     const errStyle = isModal ? "this.style.width='40px';this.style.height='40px';" : "";
+    const modalDim = isModal ? ` style="width:68px;height:68px;"` : "";
     if (!imgs.length) {
-      return `<img class="logo-fb"${fbStyle} src="${esc(w.studioImg)}" alt="${esc(w.studioName)}" loading="lazy" />`;
+      return `<div class="tl-thumb"${modalDim}><img class="logo-fb"${fbStyle} src="${esc(w.studioImg)}" alt="${esc(w.studioName)}" loading="lazy" /></div>`;
     }
     if (imgs.length === 1) {
-      return `<img class="portrait" src="${esc(imgs[0])}" alt="${esc(w.artist)}" loading="lazy" onerror="this.className='logo-fb';${errStyle}this.src='${esc(w.studioImg)}';" />`;
+      return `<div class="tl-thumb"${modalDim}><img class="portrait" src="${esc(imgs[0])}" alt="${esc(w.artist)}" loading="lazy" onerror="this.className='logo-fb';${errStyle}this.src='${esc(w.studioImg)}';" /></div>`;
     }
-    const visible = imgs.slice(0, 4);
-    const extra = imgs.length - 4;
-    const cls = visible.length === 2 ? "tl-collage-2" : visible.length === 3 ? "tl-collage-3" : "tl-collage-4";
+    const visible = imgs.slice(0, 3);
+    const extra = imgs.length - 3;
+    const stackCls = visible.length === 2 ? "tl-overlap-2" : "tl-overlap-3";
+    const modalCls = isModal ? " tl-thumb-modal" : "";
     return `
-      <div class="tl-collage ${cls}">
-        ${visible.map((src, idx) => `
-          <div class="tl-collage-tile">
-            <img src="${esc(src)}" alt="${esc(w.artist)}" loading="lazy" onerror="this.src='${esc(w.studioImg)}';this.style.objectFit='contain';" />
-            ${idx === 3 && extra > 0 ? `<span class="tl-collage-more">+${extra}</span>` : ""}
-          </div>
-        `).join("")}
+      <div class="tl-thumb tl-thumb-overlap${modalCls}">
+        <div class="tl-overlap-stack ${stackCls}">
+          ${visible.map((src, idx) => `
+            <div class="tl-overlap-photo">
+              <img src="${esc(src)}" alt="${esc(w.artist)}" loading="lazy" onerror="this.src='${esc(w.studioImg)}';this.style.objectFit='contain';" />
+              ${idx === 2 && extra > 0 ? `<span class="tl-overlap-more">+${extra}</span>` : ""}
+            </div>
+          `).join("")}
+        </div>
       </div>
     `;
   }
 
-  function renderSpotlightBg(w) {
+  function renderSpotlightCollabAvatars(w) {
     const imgs = Array.isArray(w.artistImgs) && w.artistImgs.length
       ? w.artistImgs
       : (w.artistImg ? [w.artistImg] : []);
-    if (imgs.length <= 1) {
-      return `<img class="spot-bg" src="${esc(imgs[0] || w.artistImg)}" alt="${esc(w.artist)}" />`;
-    }
-    const visible = imgs.slice(0, 4);
-    const cls = visible.length === 2 ? "spot-collage-2" : visible.length === 3 ? "spot-collage-3" : "spot-collage-4";
-    return `
-      <div class="spot-bg-collage ${cls}">
-        ${visible.map(src => `<div class="spot-bg-tile"><img src="${esc(src)}" alt="${esc(w.artist)}" /></div>`).join("")}
-      </div>
-    `;
+    if (imgs.length <= 1) return "";
+    return `<span class="spot-collab-avatars">${imgs.slice(0, 3).map(src => `<img src="${esc(src)}" alt="" />`).join("")}</span>`;
   }
 
   function normalizeWorkshop(w, bucket, dayLabel, studioMap, fallbackCityName, artistFollowerMap) {
@@ -422,9 +418,7 @@
     document.getElementById("modalInner").innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
         <div style="display:flex;gap:14px;align-items:center;min-width:0;">
-          <div class="tl-thumb" style="width:68px;height:68px;">
-            ${renderArtistThumb(w, true)}
-          </div>
+          ${renderArtistThumb(w, true)}
           <div style="min-width:0;">
             <div style="font-size:12px;font-weight:600;color:var(--ink-3);" class="tabular">${esc(w.date.longLabel)} &middot; ${esc(w.time)}</div>
             <h3 id="modalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.25;margin-top:2px;">${esc(w.song)}</h3>
@@ -599,9 +593,7 @@
                   <span class="tl-book-pill">Details &rarr;</span>
                 </div>
               </div>
-              <div class="tl-thumb">
-                ${renderArtistThumb(w, false)}
-              </div>
+              ${renderArtistThumb(w, false)}
             </article>
           `).join("")}
         </div>
@@ -838,14 +830,14 @@
       if (picks.length) {
         spotGrid.innerHTML = picks.map(w => `
           <button type="button" class="spot-card" onclick="openModal('${esc(w.uuid)}')">
-            ${renderSpotlightBg(w)}
+            <img class="spot-bg" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" />
             <div class="spot-top">
               <span class="spot-pill tabular">${esc(w.date.shortLabel)}</span>
               <span class="spot-price tabular">${esc(w.price)}</span>
             </div>
             <div class="spot-bottom">
               <div class="spot-song">${esc(w.song)}</div>
-              <div class="spot-meta">${esc(w.artist)} &middot; ${esc(w.studioName)}</div>
+              <div class="spot-meta">${renderSpotlightCollabAvatars(w)}${esc(w.artist)} &middot; ${esc(w.studioName)}</div>
             </div>
           </button>
         `).join("");

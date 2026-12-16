@@ -142,23 +142,27 @@ window.NachnaWeb = (() => {
     const isModal = opts && opts.isModal;
     const fbStyle = isModal ? ` style="width:42px;height:42px;"` : "";
     const errStyle = isModal ? "this.style.width='40px';this.style.height='40px';" : "";
+    const modalDim = isModal ? ` style="width:68px;height:68px;"` : "";
     if (!imgs.length) {
-      return `<img class="logo-fb"${fbStyle} src="${esc(studioImg)}" alt="${esc(studioName)}" loading="lazy" />`;
+      return `<div class="tl-thumb"${modalDim}><img class="logo-fb"${fbStyle} src="${esc(studioImg)}" alt="${esc(studioName)}" loading="lazy" /></div>`;
     }
     if (imgs.length === 1) {
-      return `<img class="portrait" src="${esc(imgs[0])}" alt="${esc(artistLabel)}" loading="lazy" onerror="this.className='logo-fb';${errStyle}this.src='${esc(studioImg)}';" />`;
+      return `<div class="tl-thumb"${modalDim}><img class="portrait" src="${esc(imgs[0])}" alt="${esc(artistLabel)}" loading="lazy" onerror="this.className='logo-fb';${errStyle}this.src='${esc(studioImg)}';" /></div>`;
     }
-    const visible = imgs.slice(0, 4);
-    const extra = imgs.length - 4;
-    const cls = visible.length === 2 ? "tl-collage-2" : visible.length === 3 ? "tl-collage-3" : "tl-collage-4";
+    const visible = imgs.slice(0, 3);
+    const extra = imgs.length - 3;
+    const stackCls = visible.length === 2 ? "tl-overlap-2" : "tl-overlap-3";
+    const modalCls = isModal ? " tl-thumb-modal" : "";
     return `
-      <div class="tl-collage ${cls}">
-        ${visible.map((src, idx) => `
-          <div class="tl-collage-tile">
-            <img src="${esc(src)}" alt="${esc(artistLabel)}" loading="lazy" onerror="this.src='${esc(studioImg)}';this.style.objectFit='contain';" />
-            ${idx === 3 && extra > 0 ? `<span class="tl-collage-more">+${extra}</span>` : ""}
-          </div>
-        `).join("")}
+      <div class="tl-thumb tl-thumb-overlap${modalCls}">
+        <div class="tl-overlap-stack ${stackCls}">
+          ${visible.map((src, idx) => `
+            <div class="tl-overlap-photo">
+              <img src="${esc(src)}" alt="${esc(artistLabel)}" loading="lazy" onerror="this.src='${esc(studioImg)}';this.style.objectFit='contain';" />
+              ${idx === 2 && extra > 0 ? `<span class="tl-overlap-more">+${extra}</span>` : ""}
+            </div>
+          `).join("")}
+        </div>
       </div>
     `;
   }
@@ -264,14 +268,12 @@ window.NachnaWeb = (() => {
             <span class="tl-book-pill">Details &rarr;</span>
           </div>
         </div>
-        <div class="tl-thumb">
-          ${renderArtistThumb(
-            w.artistImgs && w.artistImgs.length ? w.artistImgs : (w.artistImg ? [w.artistImg] : []),
-            w.artist,
-            w.studioImg,
-            w.studioName
-          )}
-        </div>
+        ${renderArtistThumb(
+          w.artistImgs && w.artistImgs.length ? w.artistImgs : (w.artistImg ? [w.artistImg] : []),
+          w.artist,
+          w.studioImg,
+          w.studioName
+        )}
       </article>
     `;
   }
@@ -299,15 +301,13 @@ window.NachnaWeb = (() => {
     return `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
         <div style="display:flex;gap:14px;align-items:center;min-width:0;">
-          <div class="tl-thumb" style="width:68px;height:68px;">
-            ${renderArtistThumb(
-              w.artistImgs && w.artistImgs.length ? w.artistImgs : (w.artistImg ? [w.artistImg] : []),
-              w.artist,
-              w.studioImg,
-              w.studioName,
-              { isModal: true }
-            )}
-          </div>
+          ${renderArtistThumb(
+            w.artistImgs && w.artistImgs.length ? w.artistImgs : (w.artistImg ? [w.artistImg] : []),
+            w.artist,
+            w.studioImg,
+            w.studioName,
+            { isModal: true }
+          )}
           <div style="min-width:0;">
             <div style="font-size:12px;font-weight:600;color:var(--ink-3);" class="tabular">${esc(w.date.longLabel)} &middot; ${esc(w.time)}</div>
             <h3 id="modalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.25;margin-top:2px;">${esc(w.song)}</h3>

@@ -168,8 +168,8 @@ List<String> resolveWorkshopArtistImages(
   return urls;
 }
 
-/// Renders a single artist portrait or a clean split-frame collage for collab
-/// workshops (2-up vertical split, 3-up asymmetric split, or 4+ 2x2 grid).
+/// Renders a single artist portrait or overlapping rounded-square portraits for
+/// collab workshops (matching Nachna's classic stacked collab avatar look).
 class ArtistPhotoCollage extends StatelessWidget {
   final List<String> imageUrls;
   final String? fallbackUrl;
@@ -187,121 +187,169 @@ class ArtistPhotoCollage extends StatelessWidget {
     required this.width,
     required this.height,
     this.borderRadius = 12,
-    this.dividerWidth = 1.5,
+    this.dividerWidth = 2.5,
     this.dividerColor = Colors.white,
     this.backgroundColor = NachnaTheme.subtle,
   });
 
-  Widget _tile(String url, {int extraCount = 0}) {
-    final img = CachedImage(
-      imageUrl: url,
-      width: double.infinity,
-      height: double.infinity,
-      fit: BoxFit.cover,
-      borderRadius: 0,
-      alignment: Alignment.topCenter,
-      placeholderIcon: Icons.person_rounded,
-    );
-    if (extraCount <= 0) return img;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        img,
-        Container(
-          color: Colors.black.withOpacity(0.55),
-          alignment: Alignment.center,
-          child: Text(
-            '+$extraCount',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-            ),
+  Widget _overlapCard(
+    String url, {
+    required double size,
+    required double radius,
+    int extraCount = 0,
+    bool elevated = false,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: dividerColor, width: dividerWidth),
+        color: backgroundColor,
+        boxShadow: [
+          BoxShadow(
+            color: NachnaTheme.ink.withOpacity(elevated ? 0.16 : 0.10),
+            blurRadius: elevated ? 10 : 6,
+            offset: Offset(0, elevated ? 4 : 2),
           ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular((radius - dividerWidth).clamp(2.0, radius)),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CachedImage(
+              imageUrl: url,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              borderRadius: 0,
+              alignment: Alignment.topCenter,
+              placeholderIcon: Icons.person_rounded,
+            ),
+            if (extraCount > 0)
+              Container(
+                color: NachnaTheme.ink.withOpacity(0.58),
+                alignment: Alignment.center,
+                child: Text(
+                  '+$extraCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget content;
-
     if (imageUrls.isEmpty) {
-      content = CachedImage(
-        imageUrl: fallbackUrl,
-        width: width,
-        height: height,
-        fit: BoxFit.contain,
-        borderRadius: 0,
-        placeholderIcon: Icons.person_rounded,
-      );
-    } else if (imageUrls.length == 1) {
-      content = _tile(imageUrls[0]);
-    } else if (imageUrls.length == 2) {
-      content = Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: _tile(imageUrls[0])),
-          Container(width: dividerWidth, color: dividerColor),
-          Expanded(child: _tile(imageUrls[1])),
-        ],
-      );
-    } else if (imageUrls.length == 3) {
-      content = Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: _tile(imageUrls[0])),
-          Container(width: dividerWidth, color: dividerColor),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _tile(imageUrls[1])),
-                Container(height: dividerWidth, color: dividerColor),
-                Expanded(child: _tile(imageUrls[2])),
-              ],
-            ),
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Container(
+          width: width,
+          height: height,
+          color: backgroundColor,
+          child: CachedImage(
+            imageUrl: fallbackUrl,
+            width: width,
+            height: height,
+            fit: BoxFit.contain,
+            borderRadius: 0,
+            placeholderIcon: Icons.person_rounded,
           ),
-        ],
-      );
-    } else {
-      final extra = imageUrls.length - 4;
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _tile(imageUrls[0])),
-                Container(width: dividerWidth, color: dividerColor),
-                Expanded(child: _tile(imageUrls[1])),
-              ],
-            ),
-          ),
-          Container(height: dividerWidth, color: dividerColor),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _tile(imageUrls[2])),
-                Container(width: dividerWidth, color: dividerColor),
-                Expanded(child: _tile(imageUrls[3], extraCount: extra)),
-              ],
-            ),
-          ),
-        ],
+        ),
       );
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: Container(
-        width: width,
+    if (imageUrls.length == 1) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Container(
+          width: width,
+          height: height,
+          color: backgroundColor,
+          child: CachedImage(
+            imageUrl: imageUrls[0],
+            width: width,
+            height: height,
+            fit: BoxFit.cover,
+            borderRadius: 0,
+            alignment: Alignment.topCenter,
+            placeholderIcon: Icons.person_rounded,
+          ),
+        ),
+      );
+    }
+
+    if (imageUrls.length == 2) {
+      final boxWidth = width + 10;
+      final cardSize = (height * 0.74).roundToDouble();
+      final cardRadius = (borderRadius * 0.9).clamp(8.0, 14.0);
+      return SizedBox(
+        width: boxWidth,
         height: height,
-        color: backgroundColor,
-        child: content,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              top: 1,
+              child: _overlapCard(
+                imageUrls[0],
+                size: cardSize,
+                radius: cardRadius,
+                elevated: false,
+              ),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 1,
+              child: _overlapCard(
+                imageUrls[1],
+                size: cardSize,
+                radius: cardRadius,
+                elevated: true,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 3 or more artists: horizontally overlapping stack with optional +N badge
+    final visibleCount = imageUrls.length > 3 ? 3 : imageUrls.length;
+    final extra = imageUrls.length - 3;
+    final cardSize = (height * 0.64).roundToDouble();
+    final step = (cardSize * 0.48).roundToDouble();
+    final boxWidth = cardSize + (visibleCount - 1) * step;
+    final cardRadius = (borderRadius * 0.85).clamp(8.0, 12.0);
+    final topOffset = ((height - cardSize) / 2).clamp(0.0, height);
+
+    return SizedBox(
+      width: boxWidth,
+      height: height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: List.generate(visibleCount, (i) {
+          return Positioned(
+            left: i * step,
+            top: topOffset,
+            child: _overlapCard(
+              imageUrls[i],
+              size: cardSize,
+              radius: cardRadius,
+              extraCount: (i == visibleCount - 1 && extra > 0) ? extra : 0,
+              elevated: i > 0,
+            ),
+          );
+        }),
       ),
     );
   }

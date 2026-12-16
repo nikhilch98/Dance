@@ -704,52 +704,27 @@ main {
   transform: scale(1.05);
 }
 
-.spot-bg-collage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  gap: 1.5px;
-  background: rgba(255, 255, 255, 0.4);
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+.spot-collab-avatars {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+  vertical-align: middle;
+  flex-shrink: 0;
 }
 
-.spot-card:hover .spot-bg-collage {
-  transform: scale(1.05);
-}
-
-.spot-bg-collage.spot-collage-2 {
-  grid-template-columns: 1fr 1fr;
-}
-
-.spot-bg-collage.spot-collage-3 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.spot-bg-collage.spot-collage-3 .spot-bg-tile:first-child {
-  grid-row: span 2;
-}
-
-.spot-bg-collage.spot-collage-4 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.spot-bg-tile {
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-}
-
-.spot-bg-tile img {
-  width: 100%;
-  height: 100%;
+.spot-collab-avatars img {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
   object-fit: cover;
-  object-position: center 18%;
-  display: block;
+  object-position: top center;
+  border: 1.5px solid #ffffff;
+  margin-left: -7px;
+  background: var(--subtle);
+}
+
+.spot-collab-avatars img:first-child {
+  margin-left: 0;
 }
 
 .spot-card::after {
@@ -1152,41 +1127,37 @@ main {
   place-items: center;
 }
 
-.tl-collage {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  gap: 1.5px;
-  background: #ffffff;
+.tl-thumb.tl-thumb-overlap {
+  width: 96px;
+  height: 86px;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  position: relative;
+  display: block;
 }
 
-.tl-collage-2 {
-  grid-template-columns: 1fr 1fr;
+.tl-thumb.tl-thumb-overlap.tl-thumb-modal {
+  width: 76px;
+  height: 66px;
 }
 
-.tl-collage-3 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.tl-collage-3 .tl-collage-tile:first-child {
-  grid-row: span 2;
-}
-
-.tl-collage-4 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.tl-collage-tile {
+.tl-overlap-stack {
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  background: var(--subtle);
 }
 
-.tl-collage-tile img {
+.tl-overlap-photo {
+  position: absolute;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2.5px solid #ffffff;
+  background: var(--subtle);
+  box-shadow: 0 4px 12px rgba(17, 17, 19, 0.13);
+}
+
+.tl-overlap-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1195,14 +1166,55 @@ main {
   transition: transform 0.3s ease;
 }
 
-.tl-card:hover .tl-collage-tile img {
+.tl-card:hover .tl-overlap-photo img {
   transform: scale(1.05);
 }
 
-.tl-collage-more {
+.tl-overlap-2 .tl-overlap-photo {
+  height: 74%;
+  aspect-ratio: 1 / 1;
+}
+
+.tl-overlap-2 .tl-overlap-photo:nth-child(1) {
+  left: 0;
+  top: 1px;
+  z-index: 1;
+  box-shadow: 0 2px 8px rgba(17, 17, 19, 0.10);
+}
+
+.tl-overlap-2 .tl-overlap-photo:nth-child(2) {
+  right: 0;
+  bottom: 1px;
+  z-index: 2;
+  box-shadow: 0 4px 14px rgba(17, 17, 19, 0.16);
+}
+
+.tl-overlap-3 .tl-overlap-photo {
+  height: 64%;
+  aspect-ratio: 1 / 1;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.tl-overlap-3 .tl-overlap-photo:nth-child(1) {
+  left: 0;
+  z-index: 1;
+}
+
+.tl-overlap-3 .tl-overlap-photo:nth-child(2) {
+  left: 22%;
+  z-index: 2;
+}
+
+.tl-overlap-3 .tl-overlap-photo:nth-child(3) {
+  right: 0;
+  z-index: 3;
+}
+
+.tl-overlap-more {
   position: absolute;
   inset: 0;
-  background: rgba(18, 17, 22, 0.56);
+  background: rgba(18, 17, 22, 0.58);
   color: #ffffff;
   font-size: 11.5px;
   font-weight: 800;
@@ -2060,6 +2072,11 @@ main {
 
   .tl-thumb {
     width: 72px;
+    height: 72px;
+  }
+
+  .tl-thumb.tl-thumb-overlap {
+    width: 82px;
     height: 72px;
   }
 

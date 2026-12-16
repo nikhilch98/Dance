@@ -876,14 +876,13 @@ class _SpotlightCard extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (imageUrls.isNotEmpty)
-                ArtistPhotoCollage(
-                  imageUrls: imageUrls,
+                CachedImage(
+                  imageUrl: imageUrls.first,
                   width: 246,
                   height: 174,
+                  fit: BoxFit.cover,
                   borderRadius: 0,
-                  dividerWidth: 1.5,
-                  dividerColor: Colors.white.withOpacity(0.45),
-                  backgroundColor: NachnaTheme.darkSurface,
+                  alignment: Alignment.topCenter,
                 ),
               Container(
                 decoration: BoxDecoration(
@@ -959,16 +958,52 @@ class _SpotlightCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '$artist · $studioName',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white.withOpacity(0.84),
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            if (imageUrls.length > 1) ...[
+                              SizedBox(
+                                width: 22 + (imageUrls.take(3).length - 1) * 13,
+                                height: 22,
+                                child: Stack(
+                                  children: List.generate(
+                                    imageUrls.take(3).length,
+                                    (i) => Positioned(
+                                      left: i * 13.0,
+                                      child: Container(
+                                        width: 22,
+                                        height: 22,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                        child: CachedImage.circular(
+                                          imageUrl: imageUrls[i],
+                                          size: 19,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            Expanded(
+                              child: Text(
+                                '$artist · $studioName',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white.withOpacity(0.84),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
