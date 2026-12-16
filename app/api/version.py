@@ -8,10 +8,10 @@ router = APIRouter()
 # Version configuration - can be moved to database or config later
 VERSION_CONFIG = {
     "ios": {
-        "minimum_version": "1.5.0",  # Force update version set to 1.5.0
+        "minimum_version": "1.7.0",  # Force update version set to 1.7.0
         "force_update": True,       # Force update enabled
-        "update_message": "A new version of Nachna is available with important updates and improvements. Please update to continue using the app.",
-        "ios_app_store_url": "https://apps.apple.com/in/app/nachna-discover-dance/id6746702742"  # Replace with actual App Store ID
+        "update_message": "Nachna 1.7.0 is here with an all-new design, multi-city support, and faster workshop browsing. Please update to continue using the app.",
+        "ios_app_store_url": "https://apps.apple.com/in/app/nachna-discover-dance/id6746702742"
     },
     "android": {
         "minimum_version": "1.4.0",
@@ -99,7 +99,7 @@ async def get_current_app_version(user_id: str = Depends(verify_token)):
     """Get current app version information."""
     try:
         return {
-            "server_version": "1.5.0",
+            "server_version": "1.7.0",
             "api_version": "2.0.0",
             "supported_platforms": list(VERSION_CONFIG.keys()),
             "version_configs": VERSION_CONFIG
