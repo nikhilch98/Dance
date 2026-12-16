@@ -769,7 +769,7 @@
   <div id="loginView" class="login-wrap{% if is_authenticated %} hidden{% endif %}">
     <div class="login-card">
       <div style="display:flex;align-items:center;justify-content:space-between;">
-        <a href="/" class="brand">nachna<span class="brand-dot"></span></a>
+        <a href="/" class="brand" style="display:inline-flex;align-items:center;gap:8px;"><img src="/static/assets/logo.png?v=20261216logo" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:7px;object-fit:cover;border:1px solid var(--border);" /><span>nachna<span class="brand-dot"></span></span></a>
         <span class="role-pill">Admin</span>
       </div>
       <h1>Sign in to Admin</h1>
@@ -797,7 +797,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="top-left">
-          <a href="/" class="brand" target="_blank" rel="noopener">nachna<span class="brand-dot"></span></a>
+          <a href="/" class="brand" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;"><img src="/static/assets/logo.png?v=20261216logo" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:7px;object-fit:cover;border:1px solid var(--border);" /><span>nachna<span class="brand-dot"></span></span></a>
           <span id="roleBadge" class="role-pill{% if not initial_is_super %} normal{% endif %}">{% if initial_is_super %}Super Admin{% else %}Studio / Artist Admin{% endif %}</span>
           <span id="adminDisplayName" style="font-size:13px;color:var(--ink-2);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ initial_admin_name or '' }}</span>
         </div>

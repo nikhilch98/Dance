@@ -16,14 +16,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/nachna_web.css?v=20261217a" />
+  <link rel="stylesheet" href="/static/css/nachna_web.css?v=20261217b" />
   {% block head_extra %}{% endblock %}
 </head>
 <body>
   <header class="site-header">
     <div class="wrap nav-inner">
       <div class="brand-group">
-        <a class="brand" href="/">nachna<span class="brand-dot" aria-hidden="true"></span></a>
+        <a class="brand" href="/">
+          <img class="brand-logo" src="/static/assets/logo.png?v=20261216logo" alt="" width="28" height="28" />
+          <span class="brand-word">nachna<span class="brand-dot" aria-hidden="true"></span></span>
+        </a>
 
         <div class="loc-picker" id="locPicker">
           <button type="button" class="loc-btn" id="locBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Select city">
