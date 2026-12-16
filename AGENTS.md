@@ -1,5 +1,8 @@
 # Repository Guidelines
 
+## Cross-Platform Rule (Default)
+- Unless explicitly told otherwise, **every feature, UI change, and bug fix MUST be implemented and built across all three platforms: Web (`templates/` + `static/`), iOS (`nachna/`), and Android (`nachna/`)**.
+
 ## Project Structure & Modules
 - `app/`: FastAPI backend. Entrypoint `app/main.py`; routers in `app/api`; config in `app/config`; services in `app/services`.
 - `nachna/`: Flutter iOS app. App code under `nachna/lib`; iOS project in `nachna/ios`.

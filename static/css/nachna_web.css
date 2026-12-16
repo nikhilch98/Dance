@@ -884,18 +884,26 @@ main {
 }
 
 .day-heading {
-  position: relative;
+  position: sticky;
+  top: 64px;
+  z-index: 15;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  padding: 10px 0 10px 22px;
+  margin: 0 0 10px -22px;
+  background: rgba(250, 249, 246, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
 }
 
 .day-heading::before {
   content: "";
   position: absolute;
-  left: -22px;
-  top: 6px;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
   width: 9px;
   height: 9px;
   border-radius: 50%;

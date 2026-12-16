@@ -2,6 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Cross-Platform Rule (Default)
+- Unless explicitly told otherwise, **every feature, UI change, and bug fix MUST be implemented and built across all three platforms: Web (`templates/` + `static/`), iOS (`nachna/`), and Android (`nachna/`)**.
+
 # Nachna App - Design Language & Development Rules
 
 ## Design Language Guidelines
