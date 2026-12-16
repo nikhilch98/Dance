@@ -365,8 +365,10 @@
       return {
         getCity: () => currentCityObj.slug,
         getCityName: () => currentCityObj.name,
+        getActiveCities: () => activeCities.slice(),
         getDetected: () => detectedInfo,
         setCity: (slug) => selectCity(slug),
+        refreshCities: refreshCitiesFromApi,
         detectNow,
       };
     })();

@@ -188,6 +188,11 @@ INDEX_DEFINITIONS: Dict[str, List[Dict[str, Any]]] = {
             "keys": [("image_type", ASCENDING), ("entity_id", ASCENDING)],
             "unique": True,
             "name": "type_entity_unique"
+        },
+        {
+            # ImageDatabase stores the discriminator in `type` (not `image_type`)
+            "keys": [("type", ASCENDING), ("entity_id", ASCENDING)],
+            "name": "type_entity_idx"
         }
     ],
 

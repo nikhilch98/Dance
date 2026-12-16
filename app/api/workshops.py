@@ -30,6 +30,7 @@ from app.models.workshops import (
     CategorizedWorkshopResponse,
     CitiesResponse,
     LocationDetectResponse,
+    DiscoverResponse,
 )
 from app.middleware.version import validate_version
 from utils.utils import cache_response
@@ -44,10 +45,22 @@ router = APIRouter()
 async def get_cities():
     """Return active and upcoming cities with live studio and workshop counts."""
     try:
-        return DatabaseOperations.get_cities_summary()
+        return await asyncio.to_thread(DatabaseOperations.get_cities_summary)
     except Exception as e:
         logger.exception(f"Error fetching cities: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch cities")
+
+
+@router.get("/discover", response_model=DiscoverResponse)
+@cache_response(expire=3600)
+async def get_discover(city: Optional[str] = None):
+    """Combined discovery payload (workshops + studios + active artists) for a city in 1 round trip."""
+    try:
+        normalized_city = normalize_city_slug(city) if city else DEFAULT_CITY
+        return await asyncio.to_thread(DatabaseOperations.get_city_discover, normalized_city)
+    except Exception as e:
+        logger.exception(f"Error fetching discover payload for city={city}: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch discovery data")
 
 
 _ACTIVE_CITIES_CACHE = {"slugs": None, "ts": 0.0}
@@ -81,11 +94,12 @@ async def detect_location(
     Intentionally uncached because every caller has a distinct IP / coordinate pair.
     """
     try:
+        active_slugs = await asyncio.to_thread(_cached_active_city_slugs)
         return detect_location_from_request(
             request,
             lat=lat,
             lng=lng,
-            active_city_slugs=_cached_active_city_slugs(),
+            active_city_slugs=active_slugs,
         )
     except Exception as e:
         logger.exception(f"Error detecting location: {e}")
@@ -101,7 +115,9 @@ async def get_workshops(city: Optional[str] = None):
     """
     try:
         normalized_city = normalize_city_slug(city) if city else None
-        workshops_data = DatabaseOperations.get_all_workshops_categorized(city=normalized_city)
+        workshops_data = await asyncio.to_thread(
+            DatabaseOperations.get_all_workshops_categorized, None, normalized_city
+        )
         if not workshops_data.this_week and not workshops_data.post_this_week:
             return CategorizedWorkshopResponse(this_week=[], post_this_week=[])
         return workshops_data
@@ -119,7 +135,7 @@ async def get_studios(city: Optional[str] = None):
     """Get all studios, optionally filtered by city slug."""
     try:
         normalized_city = normalize_city_slug(city) if city else None
-        return _studios_with_stored_images(city=normalized_city)
+        return await asyncio.to_thread(_studios_with_stored_images, normalized_city)
     except Exception as e:
         # Raise (not return []) so a DB blip isn't cached as "no studios" for an hour
         logger.exception(f"Error fetching studios: {e}")
@@ -134,12 +150,20 @@ def _studios_with_stored_images(city: Optional[str] = None) -> list:
     return studios
 
 
+def _artists_with_stored_images(has_workshops: Optional[bool] = None, city: Optional[str] = None) -> list:
+    artists = DatabaseOperations.get_artists(has_workshops=has_workshops, city=city)
+    stored = stored_image_ids("artist")
+    for artist in artists:
+        artist["image_url"] = prefer_stored_image_url("artist", artist["id"], artist.get("image_url"), stored)
+    return artists
+
+
 @router.get("/studio/{studio_id}", response_model=Studio)
 @cache_response(expire=3600) 
 async def get_studio_by_id(studio_id: str):
     """Get a specific studio by ID."""
     try:
-        studios = _studios_with_stored_images()
+        studios = await asyncio.to_thread(_studios_with_stored_images)
         for studio in studios:
             if studio.get('id') == studio_id:
                 return studio
@@ -157,11 +181,7 @@ async def get_artists(has_workshops: Optional[bool] = None, city: Optional[str] 
     """Get all artists with active workshops, optionally filtered by city."""
     try:
         normalized_city = normalize_city_slug(city) if city else None
-        artists = DatabaseOperations.get_artists(has_workshops=has_workshops, city=normalized_city)
-        stored = stored_image_ids("artist")
-        for artist in artists:
-            artist["image_url"] = prefer_stored_image_url("artist", artist["id"], artist.get("image_url"), stored)
-        return artists
+        return await asyncio.to_thread(_artists_with_stored_images, has_workshops, normalized_city)
     except Exception as e:
         # Raise (not return []) so a DB blip isn't cached as "no artists" for an hour
         logger.exception(f"Error fetching artists: {e}")
@@ -175,7 +195,7 @@ async def get_workshops_by_artist(
 ):
     """Get workshops for a specific artist."""
     try:
-        return DatabaseOperations.get_workshops_by_artist(artist_id)
+        return await asyncio.to_thread(DatabaseOperations.get_workshops_by_artist, artist_id)
     except Exception as e:
         logger.exception(f"Error fetching workshops for artist {artist_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch workshops for artist")
@@ -188,7 +208,7 @@ async def get_workshops_by_studio(
 ):
     """Fetch workshops for a specific studio, categorized by current week (daily) and future."""
     try:
-        workshops_data = DatabaseOperations.get_all_workshops_categorized(studio_id)
+        workshops_data = await asyncio.to_thread(DatabaseOperations.get_all_workshops_categorized, studio_id)
         if not workshops_data.this_week and not workshops_data.post_this_week:
             return CategorizedWorkshopResponse(this_week=[], post_this_week=[])
         return workshops_data
@@ -352,7 +372,7 @@ async def get_centralized_image(image_type: str, entity_id: str, request: Reques
         
         # Check if cache is still valid (60 minutes)
         if datetime.utcnow() < cached_data["expires_at"]:
-            headers = {"Cache-Control": "public, max-age=3600"}
+            headers = {"Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"}
             if cached_data.get("is_compressed"):
                 headers["Content-Encoding"] = "gzip"
             
@@ -365,15 +385,15 @@ async def get_centralized_image(image_type: str, entity_id: str, request: Reques
             # Remove expired cache entry
             del centralized_image_cache[cache_key_with_compression]
     
-    # Get image from database
-    image_data = ImageDatabase.get_image(image_type, entity_id)
+    # Get image from database in threadpool so uvloop never blocks on MongoDB RTT
+    image_data = await asyncio.to_thread(ImageDatabase.get_image, image_type, entity_id)
     
     if not image_data:
         raise HTTPException(status_code=404, detail="Image not found")
     
     # Prepare response data and headers
     response_data = image_data["data"]
-    response_headers = {"Cache-Control": "public, max-age=3600"}
+    response_headers = {"Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"}
     is_compressed = False
     
     # Apply gzip compression if supported and beneficial

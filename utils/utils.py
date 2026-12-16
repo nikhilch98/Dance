@@ -21,7 +21,9 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from webdriver_manager.chrome import ChromeDriverManager
+import asyncio
 import functools
+import inspect
 import config
 import time
 import sys
@@ -97,6 +99,7 @@ class ResponseCache:
 
 # Global variables for cache management
 cache = ResponseCache(max_entries=2000)
+_inflight_requests: Dict[Tuple[int, str], asyncio.Future] = {}
 hot_reload_queue = queue.Queue()
 hot_reload_lock = threading.Lock()
 is_hot_reload_running = False
@@ -110,25 +113,43 @@ def cache_response(expire: int = 3600):
         async def wrapper(*args, **kwargs):
             # Create a cache key that works even if request isn't available
             request = kwargs.get("request")
-            if request:
+            if request is not None and hasattr(request, "url"):
                 cache_key = f"{func.__name__}-{request.url.path}-{request.query_params}"
             else:
-                # Use args and kwargs values to create a cache key
                 args_str = "-".join(str(arg) for arg in args)
                 kwargs_str = "-".join(f"{k}:{v}" for k, v in kwargs.items())
                 cache_key = f"{func.__name__}-{args_str}-{kwargs_str}"
 
-            # Record the generation before computing, so a clear() during the computation
-            # prevents storing a possibly stale/partial result.
-            generation = cache.generation
+            # Fast path: cache hit
             cached = cache.get(cache_key, expire)
             if cached is not _CACHE_MISS:
                 return cached
 
-            # Execute the function if no cache hit (exceptions propagate and are not cached)
-            response = await func(*args, **kwargs)
-            cache.set(cache_key, response, expire, generation)
-            return response
+            # Single-flight deduplication per event loop so concurrent cold misses query MongoDB once
+            loop = asyncio.get_running_loop()
+            flight_key = (id(loop), cache_key)
+            existing_future = _inflight_requests.get(flight_key)
+            if existing_future is not None and not existing_future.done():
+                return await asyncio.shield(existing_future)
+
+            future = loop.create_future()
+            _inflight_requests[flight_key] = future
+            generation = cache.generation
+            try:
+                response = await func(*args, **kwargs)
+                cache.set(cache_key, response, expire, generation)
+                if not future.done():
+                    future.set_result(response)
+                return response
+            except BaseException as exc:
+                if not future.done():
+                    future.set_exception(exc)
+                    # Avoid "Future exception was never retrieved" if no other waiter attached
+                    future.exception()
+                raise
+            finally:
+                if _inflight_requests.get(flight_key) is future:
+                    del _inflight_requests[flight_key]
 
         return wrapper
 
@@ -944,6 +965,69 @@ is_image_downloadable = is_image_downloadable
 HOT_RELOAD_DEBOUNCE_SECONDS = 20
 
 
+def _purge_cloudflare_cache(city_slugs) -> None:
+    """Optionally purge Cloudflare edge cache for public catalog URLs after a DB change.
+
+    Activates only when CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID are set in the environment.
+    Uses a non-blocking file lock so multi-worker deployments only issue one purge per debounce.
+    """
+    token = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+    zone_id = os.environ.get("CLOUDFLARE_ZONE_ID", "").strip()
+    if not token or not zone_id:
+        return
+
+    import fcntl
+    lock_fd = None
+    try:
+        lock_fd = os.open("/tmp/nachna-cf-purge.lock", os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return  # Another worker is already purging this burst
+
+        base = os.environ.get("PUBLIC_SITE_URL", "https://nachna.com").rstrip("/")
+        urls = [
+            f"{base}/api/cities",
+            f"{base}/api/workshops?version=v2",
+            f"{base}/api/studios",
+            f"{base}/api/artists",
+            f"{base}/api/artists?has_workshops=true",
+        ]
+        for slug in city_slugs:
+            urls.extend([
+                f"{base}/api/discover?city={slug}",
+                f"{base}/api/workshops?version=v2&city={slug}",
+                f"{base}/api/studios?city={slug}",
+                f"{base}/api/artists?has_workshops=true&city={slug}",
+            ])
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
+        # Cloudflare Free allows up to 30 exact URLs per purge request
+        for i in range(0, len(urls), 30):
+            batch = urls[i:i + 30]
+            resp = requests.post(
+                f"https://api.cloudflare.com/client/v4/zones/{zone_id}/purge_cache",
+                headers=headers,
+                json={"files": batch},
+                timeout=10,
+            )
+            if not resp.ok:
+                print(f"Cloudflare cache purge failed ({resp.status_code}): {resp.text[:200]}")
+        print(f"Cloudflare edge cache purged for {len(urls)} catalog URLs")
+    except Exception as e:
+        print(f"Cloudflare cache purge error (non-fatal): {e}")
+    finally:
+        if lock_fd is not None:
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_UN)
+                os.close(lock_fd)
+            except OSError:
+                pass
+
+
 def start_cache_invalidation_watcher():
     import config
     import threading
@@ -953,51 +1037,74 @@ def start_cache_invalidation_watcher():
     client = DatabaseManager.get_mongo_client()
     db = client["discovery"]
 
+    async def _warm_local_worker_cache():
+        """Warm THIS worker's in-memory cache directly so every Uvicorn worker stays hot."""
+        from app.api.workshops import (
+            get_cities,
+            get_discover,
+            get_workshops,
+            get_studios,
+            get_artists,
+            _cached_active_city_slugs,
+        )
+        from app.database.images import invalidate_stored_image_ids
+
+        invalidate_stored_image_ids()
+        cities_resp = await get_cities()
+        city_slugs = [c["slug"] for c in (cities_resp.get("cities") or []) if c.get("slug")]
+        if not city_slugs:
+            city_slugs = ["bengaluru"]
+
+        # Refresh active slugs cache for /api/location/detect
+        await asyncio.to_thread(_cached_active_city_slugs)
+
+        # Warm global (no-city) endpoints for legacy iOS app clients + per-city endpoints
+        tasks = [
+            get_workshops(city=None),
+            get_studios(city=None),
+            get_artists(has_workshops=None, city=None),
+            get_artists(has_workshops=True, city=None),
+        ]
+        for slug in city_slugs:
+            tasks.extend([
+                get_discover(city=slug),
+                get_workshops(city=slug),
+                get_studios(city=slug),
+                get_artists(has_workshops=True, city=slug),
+            ])
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        failures = [r for r in results if isinstance(r, Exception)]
+        if failures:
+            print(f"Local cache warmup finished with {len(failures)} error(s): {failures[0]}")
+        else:
+            print(f"Local worker cache warmed for cities={city_slugs} ({len(tasks) + 1} keys)")
+        return city_slugs
+
     def process_hot_reload_queue():
         global is_hot_reload_running
         while True:
             try:
                 # Wait for items in the queue
-                hot_reload_queue.get()
+                trigger = hot_reload_queue.get()
+                is_mutation = (trigger == "mutation")
 
                 # Debounce: a refresh rewrites many documents in a burst, and each change
                 # event queues a reload. Wait until no new event arrived for
                 # HOT_RELOAD_DEBOUNCE_SECONDS, so the burst triggers one re-warm.
                 while True:
                     try:
-                        hot_reload_queue.get(timeout=HOT_RELOAD_DEBOUNCE_SECONDS)
+                        more = hot_reload_queue.get(timeout=HOT_RELOAD_DEBOUNCE_SECONDS)
+                        if more == "mutation":
+                            is_mutation = True
                     except queue.Empty:
                         break
 
                 with hot_reload_lock:
                     is_hot_reload_running = True
                     try:
-                        # Call internal API endpoints to repopulate cache
-                        artist_ids = list(set(db["artists_v2"].distinct("artist_id")))
-                        studio_ids = list(set(db["studios"].distinct("studio_id")))
-
-                        # Call internal api endpoints
-                        endpoints = [
-                            "http://localhost:8002/api/studios?version=v2",
-                            "http://localhost:8002/api/workshops?version=v2",
-                            "http://localhost:8002/api/artists?version=v2",
-                        ]
-
-                        for studio_id in studio_ids:
-                            endpoints.append(
-                                f"http://localhost:8002/api/workshops_by_studio/{studio_id}?version=v2"
-                            )
-                        for artist_id in artist_ids:
-                            endpoints.append(
-                                f"http://localhost:8002/api/workshops_by_artist/{artist_id}?version=v2"
-                            )
-
-                        for url in endpoints:
-                            try:
-                                requests.get(url, timeout=10)
-                            except Exception as e:
-                                print(f"Cache hot reload failed for {url}: {e}")
-
+                        city_slugs = asyncio.run(_warm_local_worker_cache())
+                        if is_mutation:
+                            _purge_cloudflare_cache(city_slugs)
                         print("Cache hot reload completed")
                     except Exception as e:
                         print(f"Hot reload cache error: {e}")
@@ -1036,14 +1143,14 @@ def start_cache_invalidation_watcher():
                         )
                         cache.clear()
                         # Add hot reload request to queue instead of starting immediately
-                        hot_reload_queue.put(True)
+                        hot_reload_queue.put("mutation")
             except OperationFailure as e:
                 # ChangeStreamHistoryLost (286), or the resume token is otherwise unusable
                 print(f"Change stream for {collection.name} failed ({e.code}): {e}; restarting without resume token")
                 if resume_token is not None:
                     resume_token = None
                     cache.clear()
-                    hot_reload_queue.put(True)
+                    hot_reload_queue.put("mutation")
             except Exception as e:
                 print(f"Change stream watcher error for {collection.name}: {e}; reconnecting in {backoff}s")
             time.sleep(backoff)
@@ -1061,5 +1168,5 @@ def start_cache_invalidation_watcher():
     # Start the change watcher threads
     threading.Thread(target=watch_changes, daemon=True).start()
 
-    # Initial cache warmup
-    hot_reload_queue.put(True)
+    # Initial cache warmup (startup does not need to purge Cloudflare)
+    hot_reload_queue.put("startup")

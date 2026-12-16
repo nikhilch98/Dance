@@ -1,10 +1,13 @@
 """Workshop database operations."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import re
 from typing import List, Optional, Dict, Any
 from collections import defaultdict
+
+_DB_POOL = ThreadPoolExecutor(max_workers=6)
 
 from utils.utils import (
     get_mongo_client,
@@ -236,13 +239,18 @@ class DatabaseOperations:
             workshop_clauses.append(city_clause)
         workshop_filter = workshop_clauses[0] if len(workshop_clauses) == 1 else {"$and": workshop_clauses}
 
+        f_ws = _DB_POOL.submit(
+            lambda: list(client["discovery"]["workshops_v2"].find(workshop_filter, {"artist_id_list": 1}))
+        )
+        f_artists = _DB_POOL.submit(
+            lambda: list(client["discovery"]["artists_v2"].find({}))
+        )
         artists_with_workshops = set()
-        for workshop in client["discovery"]["workshops_v2"].find(workshop_filter, {"artist_id_list": 1}):
+        for workshop in f_ws.result():
             artist_list = workshop.get("artist_id_list", [])
             if artist_list:
                 artists_with_workshops.update(artist_list)
-        
-        all_artists = list(client["discovery"]["artists_v2"].find({}))
+        all_artists = f_artists.result()
         
         return sorted([
             {
@@ -306,44 +314,20 @@ class DatabaseOperations:
         return sorted(workshops, key=lambda x: x.timestamp_epoch)
 
     @staticmethod
-    def get_all_workshops_categorized(
-        studio_id: Optional[str] = None,
-        city: Optional[str] = None,
+    def _categorize_events(
+        workshops_cursor: List[EventDetails],
+        studios_map: Dict[str, str],
+        artists_map: Dict[str, Dict[str, Any]],
     ) -> CategorizedWorkshopResponse:
-        """Fetch workshops for a specific studio or city grouped by this week (daily) and post this week.
-
-        Args:
-            studio_id: Optional unique identifier for the studio
-            city: Optional canonical city slug (e.g. "bengaluru")
-
-        Returns:
-            Object containing 'this_week' (list of daily schedules) and 'post_this_week' workshops.
-        """
-        client = get_mongo_client()
-        studios = list(client["discovery"]["studios"].find({}))
-        studios_map = {studio["studio_id"]: studio["studio_name"] for studio in studios}
-        
-        # Build a mapping from artist_id to artist image_url (stored copy when we have one)
-        artists = list(client["discovery"]["artists_v2"].find({}))
-        _prefer_stored_artist_images(artists)
-        artists_map = {artist["artist_id"]: artist for artist in artists}
-
         temp_this_week: List[EventDetails] = []
         temp_post_this_week: List[EventDetails] = []
 
-        # Calculate current week boundaries (Monday to Sunday)
-        # Workshops are in India: bucket by IST, not the server's UTC date (between 00:00 and
-        # 05:30 IST on Mondays the previous week was still treated as "this week").
+        # Calculate current week boundaries (Monday to Sunday) in IST
         today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
         start_of_week = today - timedelta(days=today.weekday())
         end_of_week = start_of_week + timedelta(days=6)
-        workshops_cursor: List[EventDetails] = DatabaseOperations.get_workshops(
-            studio_id=studio_id,
-            city=city,
-        )
 
         for workshop in workshops_cursor:
-            # Categorize by week using time_details
             try:
                 workshop_date = datetime(
                     year=workshop.time_year,
@@ -361,10 +345,8 @@ class DatabaseOperations:
             elif workshop_date > end_of_week:
                 temp_post_this_week.append(workshop)
 
-        # Process 'this_week' workshops into daily structure
         this_week_by_day: Dict[str, List[EventDetails]] = {}
         for workshop in temp_this_week:
-            # TODO: What happends if the day is not in the list? when day is not present , it is None
             weekday = workshop.time_day_full_string
             if weekday not in this_week_by_day:
                 this_week_by_day[weekday] = []
@@ -394,85 +376,177 @@ class DatabaseOperations:
                 return artist_names[0]
             return " X ".join([name.split()[0] for name in artist_names])
 
+        def to_list_item(x: EventDetails) -> WorkshopListItem:
+            return WorkshopListItem(
+                uuid=x.uuid,
+                payment_link=x.payment_link,
+                payment_link_type=x.payment_link_type,
+                studio_id=x.studio_id,
+                studio_name=studios_map.get(x.studio_id, x.studio_id),
+                city=x.city,
+                updated_at=x.updated_at,
+                by=format_artist_name(x.artist_id_list, x.artist_name),
+                song=x.song,
+                pricing_info=x.pricing_info,
+                current_price=x.current_price,
+                timestamp_epoch=x.timestamp_epoch,
+                artist_id_list=x.artist_id_list,
+                artist_instagram_links=[artists_map.get(artist_id, {}).get("instagram_link") for artist_id in x.artist_id_list] if x.artist_id_list else [],
+                artist_image_urls=[artists_map.get(artist_id, {}).get("image_url") for artist_id in x.artist_id_list] if x.artist_id_list else [],
+                date=x.date_with_day,
+                time=x.time_str,
+                event_type=x.event_type,
+                choreo_insta_link=x.choreo_insta_link,
+            )
+
         for day in days_order:
-            if not this_week_by_day.get(day,[]):
+            if not this_week_by_day.get(day, []):
                 continue
             sorted_workshops_raw = sorted(
                 this_week_by_day[day],
-                key=lambda x: x.timestamp_epoch, 
+                key=lambda x: x.timestamp_epoch,
             )
             final_this_week.append(
                 DaySchedule(
                     day=day,
-                    workshops=[WorkshopListItem(
-                        uuid=x.uuid,
-                        payment_link=x.payment_link,
-                        payment_link_type=x.payment_link_type,
-                        studio_id=x.studio_id,
-                        studio_name=studios_map.get(x.studio_id, x.studio_id),
-                        city=x.city,
-                        updated_at=x.updated_at,
-                        by=format_artist_name(x.artist_id_list, x.artist_name),
-                        song=x.song,
-                        pricing_info=x.pricing_info,
-                        current_price=x.current_price,
-                        timestamp_epoch=x.timestamp_epoch,
-                        artist_id_list=x.artist_id_list,
-                        artist_instagram_links=[artists_map.get(artist_id,{}).get("instagram_link") for artist_id in x.artist_id_list] if x.artist_id_list else [],
-                        artist_image_urls=[artists_map.get(artist_id,{}).get("image_url") for artist_id in x.artist_id_list] if x.artist_id_list else [],
-                        date=x.date_with_day,
-                        time=x.time_str,
-                        event_type=x.event_type,
-                        choreo_insta_link=x.choreo_insta_link,
-                    ) for x in sorted_workshops_raw]
+                    workshops=[to_list_item(x) for x in sorted_workshops_raw],
                 )
             )
 
-        # Sort 'post_this_week' workshops chronologically using timestamp_epoch
-
-        sorted_post_this_week = [WorkshopListItem(
-                        uuid=x.uuid,
-                        payment_link=x.payment_link,
-                        payment_link_type=x.payment_link_type,
-                        studio_id=x.studio_id,
-                        studio_name=studios_map.get(x.studio_id, x.studio_id),
-                        city=x.city,
-                        updated_at=x.updated_at,
-                        by=format_artist_name(x.artist_id_list, x.artist_name),
-                        song=x.song,
-                        pricing_info=x.pricing_info,
-                        current_price=x.current_price,
-                        timestamp_epoch=x.timestamp_epoch,
-                        artist_id_list=x.artist_id_list,
-                        artist_instagram_links=[artists_map.get(artist_id,{}).get("instagram_link") for artist_id in x.artist_id_list] if x.artist_id_list else [],
-                        artist_image_urls=[artists_map.get(artist_id,{}).get("image_url") for artist_id in x.artist_id_list] if x.artist_id_list else [],
-                        date=x.date_with_day,
-                        time=x.time_str,
-                        event_type=x.event_type,
-                        choreo_insta_link=x.choreo_insta_link,
-                    ) for x in sorted(
-            temp_post_this_week,
-            key=lambda x: x.timestamp_epoch, 
-        )]
+        sorted_post_this_week = [
+            to_list_item(x)
+            for x in sorted(temp_post_this_week, key=lambda x: x.timestamp_epoch)
+        ]
         return CategorizedWorkshopResponse(
             this_week=final_this_week, post_this_week=sorted_post_this_week
         )
 
     @staticmethod
+    def get_all_workshops_categorized(
+        studio_id: Optional[str] = None,
+        city: Optional[str] = None,
+    ) -> CategorizedWorkshopResponse:
+        """Fetch workshops for a specific studio or city grouped by this week (daily) and post this week."""
+        from app.database.images import prefer_stored_image_url, stored_image_ids
+
+        client = get_mongo_client()
+        f_studios = _DB_POOL.submit(lambda: list(client["discovery"]["studios"].find({})))
+        f_artists = _DB_POOL.submit(lambda: list(client["discovery"]["artists_v2"].find({})))
+        f_stored_artists = _DB_POOL.submit(lambda: stored_image_ids("artist"))
+        f_workshops = _DB_POOL.submit(
+            lambda: DatabaseOperations.get_workshops(studio_id=studio_id, city=city)
+        )
+
+        studios = f_studios.result()
+        artists = f_artists.result()
+        stored_artist_ids = f_stored_artists.result()
+        workshops_cursor = f_workshops.result()
+
+        studios_map = {studio["studio_id"]: studio["studio_name"] for studio in studios}
+        for artist in artists:
+            artist["image_url"] = prefer_stored_image_url(
+                "artist", artist.get("artist_id"), artist.get("image_url"), stored_artist_ids
+            )
+        artists_map = {artist["artist_id"]: artist for artist in artists}
+        return DatabaseOperations._categorize_events(workshops_cursor, studios_map, artists_map)
+
+    @staticmethod
+    def get_city_discover(city: Optional[str] = None) -> Dict[str, Any]:
+        """Fetch workshops, studios, and active artists for a city in a single parallel DB fan-out."""
+        from app.database.images import prefer_stored_image_url, stored_image_ids
+
+        norm_city = normalize_city_slug(city) if city else DEFAULT_CITY
+        if not norm_city:
+            norm_city = DEFAULT_CITY
+
+        client = get_mongo_client()
+        studio_query = _city_filter_clause(norm_city) or {}
+
+        f_studios = _DB_POOL.submit(lambda: list(client["discovery"]["studios"].find(studio_query)))
+        f_artists = _DB_POOL.submit(lambda: list(client["discovery"]["artists_v2"].find({})))
+        f_workshops = _DB_POOL.submit(lambda: DatabaseOperations.get_workshops(city=norm_city))
+        f_stored_artists = _DB_POOL.submit(lambda: stored_image_ids("artist"))
+        f_stored_studios = _DB_POOL.submit(lambda: stored_image_ids("studio"))
+
+        studios_docs = f_studios.result()
+        artists_docs = f_artists.result()
+        workshops_cursor = f_workshops.result()
+        stored_artist_ids = f_stored_artists.result()
+        stored_studio_ids = f_stored_studios.result()
+
+        studios_map = {s["studio_id"]: s["studio_name"] for s in studios_docs}
+        for artist in artists_docs:
+            artist["image_url"] = prefer_stored_image_url(
+                "artist", artist.get("artist_id"), artist.get("image_url"), stored_artist_ids
+            )
+        artists_map = {a["artist_id"]: a for a in artists_docs}
+
+        categorized = DatabaseOperations._categorize_events(
+            workshops_cursor, studios_map, artists_map
+        )
+
+        # Build studios payload with stored image URLs
+        studios_list = [
+            {
+                "id": s["studio_id"],
+                "name": s["studio_name"],
+                "image_url": prefer_stored_image_url("studio", s["studio_id"], s.get("image_url"), stored_studio_ids),
+                "instagram_link": s["instagram_link"],
+                "city": normalize_city_slug(s.get("city")) or DEFAULT_CITY,
+                "area": s.get("area") or STUDIO_DEFAULT_AREAS.get(s["studio_id"]),
+            }
+            for s in studios_docs
+        ]
+
+        # Build active artists payload (artists appearing in this city's workshops)
+        active_artist_ids = set()
+        for w in workshops_cursor:
+            if w.artist_id_list:
+                active_artist_ids.update(w.artist_id_list)
+
+        artists_list = sorted(
+            [
+                {
+                    "id": a["artist_id"],
+                    "name": a["artist_name"],
+                    "image_url": a.get("image_url"),
+                    "instagram_link": a["instagram_link"],
+                }
+                for a in artists_docs
+                if a["artist_id"] in active_artist_ids
+            ],
+            key=lambda x: x["name"],
+        )
+
+        return {
+            "city": norm_city,
+            "workshops": categorized,
+            "studios": studios_list,
+            "artists": artists_list,
+        }
+
+    @staticmethod
     def get_cities_summary() -> Dict[str, Any]:
         """Return active and coming-soon cities with live studio and workshop counts."""
         client = get_mongo_client()
+        f_studios = _DB_POOL.submit(
+            lambda: list(client["discovery"]["studios"].find({}, {"city": 1}))
+        )
+        f_workshops = _DB_POOL.submit(
+            lambda: list(client["discovery"]["workshops_v2"].find(
+                {"is_archived": {"$ne": True}, "event_type": {"$in": ["workshop", "intensive"]}},
+                {"city": 1, "time_details": 1},
+            ))
+        )
+
         studio_counts: Dict[str, int] = defaultdict(int)
-        for studio in client["discovery"]["studios"].find({}, {"city": 1}):
+        for studio in f_studios.result():
             slug = normalize_city_slug(studio.get("city")) or DEFAULT_CITY
             studio_counts[slug] += 1
 
         workshop_counts: Dict[str, int] = defaultdict(int)
         today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
-        for workshop in client["discovery"]["workshops_v2"].find(
-            {"is_archived": {"$ne": True}, "event_type": {"$in": ["workshop", "intensive"]}},
-            {"city": 1, "time_details": 1},
-        ):
+        for workshop in f_workshops.result():
             slug = normalize_city_slug(workshop.get("city")) or DEFAULT_CITY
             for td in workshop.get("time_details") or []:
                 try:

@@ -525,26 +525,114 @@
     }
   }
 
+  const CITY_CACHE = new Map(); // slug -> { ts, payload }
+  const CITY_CACHE_TTL_MS = 3 * 60 * 1000;
+  let loadSeq = 0;
+
+  function renderLoadingSkeletons() {
+    const spotWrap = document.getElementById("spotlightWrap");
+    if (spotWrap) {
+      spotWrap.dataset.ready = "0";
+      spotWrap.style.display = "none";
+    }
+    const dayStrip = document.getElementById("dayStrip");
+    if (dayStrip) dayStrip.innerHTML = "";
+    const mobStrip = document.getElementById("mobileStudioStrip");
+    if (mobStrip) mobStrip.innerHTML = "";
+    const banner = document.getElementById("filterBanner");
+    if (banner) banner.classList.remove("show");
+    const root = document.getElementById("timelineRoot");
+    if (root) {
+      root.innerHTML = `
+        <div class="day-group">
+          <div class="day-heading">
+            <div class="skeleton" style="width:150px;height:18px;"></div>
+          </div>
+          <div class="tl-list">
+            <div class="tl-card" style="cursor:default;"><div class="tl-left"><div class="skeleton" style="width:90px;height:12px;margin-bottom:8px;"></div><div class="skeleton" style="width:210px;height:18px;margin-bottom:6px;"></div><div class="skeleton" style="width:140px;height:14px;"></div></div><div class="skeleton" style="width:86px;height:86px;border-radius:12px;"></div></div>
+            <div class="tl-card" style="cursor:default;"><div class="tl-left"><div class="skeleton" style="width:100px;height:12px;margin-bottom:8px;"></div><div class="skeleton" style="width:180px;height:18px;margin-bottom:6px;"></div><div class="skeleton" style="width:160px;height:14px;"></div></div><div class="skeleton" style="width:86px;height:86px;border-radius:12px;"></div></div>
+            <div class="tl-card" style="cursor:default;"><div class="tl-left"><div class="skeleton" style="width:80px;height:12px;margin-bottom:8px;"></div><div class="skeleton" style="width:230px;height:18px;margin-bottom:6px;"></div><div class="skeleton" style="width:130px;height:14px;"></div></div><div class="skeleton" style="width:86px;height:86px;border-radius:12px;"></div></div>
+          </div>
+        </div>
+      `;
+    }
+    const studioList = document.getElementById("studioList");
+    if (studioList) {
+      studioList.innerHTML = `
+        <div class="skeleton" style="height:44px;margin-bottom:6px;"></div>
+        <div class="skeleton" style="height:44px;margin-bottom:6px;"></div>
+        <div class="skeleton" style="height:44px;"></div>
+      `;
+    }
+    const artistGrid = document.getElementById("artistGrid");
+    if (artistGrid) artistGrid.innerHTML = "";
+    const toggleBtn = document.getElementById("toggleArtistsBtn");
+    if (toggleBtn) toggleBtn.style.display = "none";
+  }
+
+  async function fetchCityPayload(citySlug) {
+    const cached = CITY_CACHE.get(citySlug);
+    if (cached && (Date.now() - cached.ts) < CITY_CACHE_TTL_MS) {
+      return cached.payload;
+    }
+    const cq = encodeURIComponent(citySlug);
+    const res = await fetch(`/api/discover?city=${cq}`);
+    if (!res.ok) throw new Error(`discover HTTP ${res.status}`);
+    const payload = await res.json();
+    CITY_CACHE.set(citySlug, { ts: Date.now(), payload });
+    return payload;
+  }
+
+  function prefetchOtherCities(currentSlug) {
+    const run = async () => {
+      try {
+        if (window.NachnaLocation && window.NachnaLocation.refreshCities) {
+          await window.NachnaLocation.refreshCities();
+        }
+        const active = window.NachnaLocation && window.NachnaLocation.getActiveCities
+          ? window.NachnaLocation.getActiveCities()
+          : [];
+        for (const c of active) {
+          if (!c || !c.slug || c.slug === currentSlug) continue;
+          const existing = CITY_CACHE.get(c.slug);
+          if (existing && (Date.now() - existing.ts) < CITY_CACHE_TTL_MS) continue;
+          try {
+            await fetchCityPayload(c.slug);
+          } catch (_) {}
+        }
+      } catch (_) {}
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(() => run(), { timeout: 1500 });
+    } else {
+      setTimeout(run, 800);
+    }
+  }
+
   async function loadCityData(citySlug, cityName) {
+    const seq = ++loadSeq;
     updateCityHeadings(cityName);
     activeDate = "all";
     activeStudio = "all";
     activeArtist = "";
     earlyBirdOnly = false;
     showAllArtists = false;
-    const subEl = document.getElementById("subLine");
-    if (subEl) subEl.textContent = `Loading live classes across ${cityName} studios...`;
+
+    const cached = CITY_CACHE.get(citySlug);
+    const isFreshCache = Boolean(cached && (Date.now() - cached.ts) < CITY_CACHE_TTL_MS);
+    if (!isFreshCache) {
+      const subEl = document.getElementById("subLine");
+      if (subEl) subEl.textContent = `Loading live classes across ${cityName} studios...`;
+      renderLoadingSkeletons();
+    }
 
     try {
-      const cq = encodeURIComponent(citySlug);
-      const [wRes, sRes, aRes] = await Promise.all([
-        fetch(`/api/workshops?version=v2&city=${cq}`),
-        fetch(`/api/studios?city=${cq}`),
-        fetch(`/api/artists?has_workshops=true&city=${cq}`),
-      ]);
-      const wJson = wRes.ok ? await wRes.json() : { this_week: [], post_this_week: [] };
-      const sJson = sRes.ok ? await sRes.json() : [];
-      const aJson = aRes.ok ? await aRes.json() : [];
+      const payload = await fetchCityPayload(citySlug);
+      if (seq !== loadSeq) return; // Superseded by a newer city selection
+
+      const wJson = payload.workshops || { this_week: [], post_this_week: [] };
+      const sJson = payload.studios || [];
+      const aJson = payload.artists || [];
 
       const studioMap = {};
       (Array.isArray(sJson) ? sJson : []).forEach(s => { studioMap[s.id] = s; });
@@ -691,6 +779,8 @@
         renderTimeline();
       }));
 
+      const toggleBtn = document.getElementById("toggleArtistsBtn");
+      if (toggleBtn && artists.length <= 12) toggleBtn.style.display = "none";
       renderArtistsSidebar();
 
       if (!listenersBound) {
@@ -708,7 +798,9 @@
       }
 
       renderTimeline();
+      prefetchOtherCities(citySlug);
     } catch (err) {
+      if (seq !== loadSeq) return;
       document.getElementById("timelineRoot").innerHTML = `
         <div style="padding:36px;text-align:center;border:1px solid var(--border);border-radius:14px;color:var(--ink-2);">
           Could not load the live workshop schedule right now. Please refresh in a moment.

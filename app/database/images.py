@@ -2,6 +2,8 @@
 Database operations for centralized image storage.
 """
 import base64
+import threading
+import time
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any, List
 from bson import ObjectId
@@ -14,11 +16,35 @@ from fastapi import HTTPException
 # responses point at them whenever one exists. Clients load these directly or via /api/proxy-image/.
 STORED_IMAGE_URL_BASE = "https://nachna.com/api/image"
 
+_STORED_IDS_TTL_SECONDS = 300.0
+_STORED_IDS_CACHE: Dict[str, tuple] = {}  # image_type -> (monotonic_ts, frozenset)
+_STORED_IDS_LOCK = threading.Lock()
+
+
+def invalidate_stored_image_ids(image_type: Optional[str] = None) -> None:
+    """Drop cached entity IDs after storing or deleting an image."""
+    with _STORED_IDS_LOCK:
+        if image_type is None:
+            _STORED_IDS_CACHE.clear()
+        else:
+            _STORED_IDS_CACHE.pop(image_type, None)
+
 
 def stored_image_ids(image_type: str) -> set:
     """entity_ids that have a stored image of this type ("artist" / "studio")."""
+    now = time.monotonic()
+    with _STORED_IDS_LOCK:
+        cached = _STORED_IDS_CACHE.get(image_type)
+        if cached and (now - cached[0]) < _STORED_IDS_TTL_SECONDS:
+            return cached[1]
     try:
-        return {d["entity_id"] for d in ImageDatabase.get_collection().find({"type": image_type}, {"entity_id": 1, "_id": 0})}
+        ids = frozenset(
+            d["entity_id"]
+            for d in ImageDatabase.get_collection().find({"type": image_type}, {"entity_id": 1, "_id": 0})
+        )
+        with _STORED_IDS_LOCK:
+            _STORED_IDS_CACHE[image_type] = (time.monotonic(), ids)
+        return ids
     except Exception:
         return set()
 
@@ -76,10 +102,12 @@ class ImageDatabase:
                 {"_id": existing["_id"]}, 
                 image_doc
             )
+            invalidate_stored_image_ids(image_type)
             return str(existing["_id"])
         else:
             # Insert new image
             result = collection.insert_one(image_doc)
+            invalidate_stored_image_ids(image_type)
             return str(result.inserted_id)
     
     @staticmethod
@@ -130,7 +158,8 @@ class ImageDatabase:
             "type": image_type,
             "entity_id": entity_id
         })
-        
+        if result.deleted_count > 0:
+            invalidate_stored_image_ids(image_type)
         return result.deleted_count > 0
     
     @staticmethod

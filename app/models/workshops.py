@@ -142,3 +142,11 @@ class LocationDetectResponse(BaseModel):
     distance_km: Optional[float] = None
     country: Optional[str] = None
 
+
+class DiscoverResponse(BaseModel):
+    """Combined payload for a city's discovery page (workshops + studios + active artists)."""
+    city: str
+    workshops: CategorizedWorkshopResponse
+    studios: List[Studio]
+    artists: List[Artist]
+
