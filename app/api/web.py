@@ -514,6 +514,13 @@ async def order_status_page(request: Request, order_id: str = None):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
+@router.get("/admin", response_class=HTMLResponse)
+@router.get("/admin/", response_class=HTMLResponse, include_in_schema=False)
+async def admin_portal_page(request: Request):
+    """Serve the unified Nachna Admin Portal (Super Admin & Studio/Artist Admins)."""
+    return templates.TemplateResponse(request, "admin/portal.html", {"request": request})
+
+
 @router.get("/web/admin/workshop_details", response_class=HTMLResponse)
 async def admin_workshop_details(request: Request):
     """Serve the admin workshop details page."""

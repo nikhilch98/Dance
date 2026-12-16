@@ -1101,8 +1101,13 @@ class StudioProcessor:
             return error
 
         run_id = generate_uuid()
-        # Keep previous workshops from links that failed this run, and never delete archived records.
-        stale_filter = {"studio_id": studio_id, "is_archived": {"$ne": True}, "refresh_run_id": {"$ne": run_id}}
+        # Keep previous workshops from links that failed this run, never delete archived or admin-managed records.
+        stale_filter = {
+            "studio_id": studio_id,
+            "is_archived": {"$ne": True},
+            "managed_by_admin": {"$ne": True},
+            "refresh_run_id": {"$ne": run_id},
+        }
         if failed_links:
             stale_filter["payment_link"] = {"$nin": list(failed_links)}
 

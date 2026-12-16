@@ -189,6 +189,36 @@ INDEX_DEFINITIONS: Dict[str, List[Dict[str, Any]]] = {
             "unique": True,
             "name": "type_entity_unique"
         }
+    ],
+
+    # Admin portal accounts (username/password + studio/artist scopes)
+    "admin_accounts": [
+        {
+            "keys": [("username", ASCENDING)],
+            "unique": True,
+            "name": "username_unique"
+        },
+        {
+            "keys": [("role", ASCENDING)],
+            "name": "role_idx"
+        }
+    ],
+
+    # First-party visitor analytics (90-day TTL)
+    "web_visits": [
+        {
+            "keys": [("ts", DESCENDING)],
+            "expireAfterSeconds": 90 * 86400,
+            "name": "ts_ttl_90d"
+        },
+        {
+            "keys": [("day", ASCENDING)],
+            "name": "day_idx"
+        },
+        {
+            "keys": [("page_type", ASCENDING), ("entity_id", ASCENDING)],
+            "name": "page_entity_idx"
+        }
     ]
 }
 

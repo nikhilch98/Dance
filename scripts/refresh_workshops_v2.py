@@ -92,7 +92,12 @@ def replace_studio_workshops_atomic(
         )
 
     run_id = generate_uuid()
-    stale_filter: Dict[str, Any] = {"studio_id": studio_id, "refresh_run_id": {"$ne": run_id}}
+    stale_filter: Dict[str, Any] = {
+        "studio_id": studio_id,
+        "is_archived": {"$ne": True},
+        "managed_by_admin": {"$ne": True},
+        "refresh_run_id": {"$ne": run_id},
+    }
     if failed_links:
         stale_filter["payment_link"] = {"$nin": list(failed_links)}
 
