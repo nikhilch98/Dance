@@ -17,7 +17,10 @@ class ArtistsScreen extends StatefulWidget {
   State<ArtistsScreen> createState() => _ArtistsScreenState();
 }
 
-class _ArtistsScreenState extends State<ArtistsScreen> {
+class _ArtistsScreenState extends State<ArtistsScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   final ApiService _apiService = ApiService();
   final TextEditingController _searchController = TextEditingController();
 
@@ -53,32 +56,55 @@ class _ArtistsScreenState extends State<ArtistsScreen> {
     super.dispose();
   }
 
-  Future<void> _loadArtists(String city) async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _loadArtists(String city, {bool forceRefresh = false}) async {
+    bool hydrated = false;
+    if (!forceRefresh) {
+      final cached = await _apiService.getCachedArtists(
+        hasWorkshops: true,
+        city: city,
+      );
+      if (!mounted || _loadedCity != city) return;
+      if (cached != null) {
+        hydrated = true;
+        setState(() {
+          _allArtists = cached;
+          _loading = false;
+          _error = null;
+        });
+      }
+    }
+    if (!hydrated) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final artists = await _apiService.fetchArtists(
         hasWorkshops: true,
         city: city,
+        forceRefresh: forceRefresh,
       );
       if (!mounted || _loadedCity != city) return;
       setState(() {
         _allArtists = artists;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
       if (!mounted || _loadedCity != city) return;
-      setState(() {
-        _error = 'Could not load choreographers right now.';
-        _loading = false;
-      });
+      if (!hydrated && _allArtists.isEmpty) {
+        setState(() {
+          _error = 'Could not load choreographers right now.';
+          _loading = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final cityProvider = context.watch<CityProvider>();
     final cityName = cityProvider.selectedCityName;
     final q = _query.trim().toLowerCase();
@@ -98,7 +124,7 @@ class _ArtistsScreenState extends State<ArtistsScreen> {
           bottom: false,
           child: RefreshIndicator(
             color: NachnaTheme.accent,
-            onRefresh: () => _loadArtists(cityProvider.selectedCity),
+            onRefresh: () => _loadArtists(cityProvider.selectedCity, forceRefresh: true),
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),

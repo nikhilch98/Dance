@@ -21,7 +21,10 @@ class WorkshopsScreen extends StatefulWidget {
   State<WorkshopsScreen> createState() => _WorkshopsScreenState();
 }
 
-class _WorkshopsScreenState extends State<WorkshopsScreen> {
+class _WorkshopsScreenState extends State<WorkshopsScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   final ApiService _apiService = ApiService();
   final TextEditingController _searchController = TextEditingController();
 
@@ -65,60 +68,95 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
     super.dispose();
   }
 
-  Future<void> _loadData(String city) async {
+  void _applyLoadedData(
+    CategorizedWorkshopResponse catResp,
+    List<Studio> studios,
+    List<Artist> artists,
+  ) {
+    final followerMap = <String, int>{
+      for (final a in artists)
+        if (a.followerCount != null) a.id: a.followerCount!,
+    };
+    final flat = <WorkshopListItem>[];
+    for (final day in catResp.thisWeek) {
+      flat.addAll(day.workshops);
+    }
+    flat.addAll(catResp.postThisWeek);
+    flat.sort((a, b) => a.timestampEpoch.compareTo(b.timestampEpoch));
+
+    final counts = <String, int>{};
+    for (final w in flat) {
+      counts[w.studioId] = (counts[w.studioId] ?? 0) + 1;
+    }
+    final sortedStudios = List<Studio>.from(studios)
+      ..sort((a, b) => (counts[b.id] ?? 0).compareTo(counts[a.id] ?? 0));
+
     setState(() {
-      _loading = true;
+      _allWorkshops = flat;
+      _studios = sortedStudios;
+      _studioMap = {for (final s in sortedStudios) s.id: s};
+      _artistFollowers = followerMap;
+      _loading = false;
       _error = null;
-      _selectedDateKey = 'all';
-      _selectedStudioId = 'all';
-      _earlyBirdOnly = false;
     });
+  }
+
+  Future<void> _loadData(String city, {bool forceRefresh = false}) async {
+    bool hydratedFromCache = false;
+    if (!forceRefresh) {
+      // Instant stale-while-revalidate hydration from memory or disk cache (<30ms)
+      final cached = await Future.wait<dynamic>([
+        _apiService.getCachedWorkshops(city: city),
+        _apiService.getCachedStudios(city: city),
+        _apiService.getCachedArtists(hasWorkshops: true, city: city),
+      ]);
+      if (!mounted || _loadedCity != city) return;
+      final cWs = cached[0] as CategorizedWorkshopResponse?;
+      final cSt = cached[1] as List<Studio>?;
+      final cArt = cached[2] as List<Artist>?;
+      if (cWs != null && cSt != null) {
+        hydratedFromCache = true;
+        _selectedDateKey = 'all';
+        _selectedStudioId = 'all';
+        _earlyBirdOnly = false;
+        _applyLoadedData(cWs, cSt, cArt ?? const <Artist>[]);
+      }
+    }
+
+    if (!hydratedFromCache) {
+      setState(() {
+        _loading = true;
+        _error = null;
+        _selectedDateKey = 'all';
+        _selectedStudioId = 'all';
+        _earlyBirdOnly = false;
+      });
+    }
 
     try {
       final results = await Future.wait<dynamic>([
-        _apiService.fetchAllWorkshops(city: city),
-        _apiService.fetchStudios(city: city),
+        _apiService.fetchAllWorkshops(city: city, forceRefresh: forceRefresh),
+        _apiService.fetchStudios(city: city, forceRefresh: forceRefresh),
         _apiService
-            .fetchArtists(hasWorkshops: true, city: city)
+            .fetchArtists(hasWorkshops: true, city: city, forceRefresh: forceRefresh)
             .catchError((_) => <Artist>[]),
       ]);
 
       if (!mounted || _loadedCity != city) return;
 
-      final catResp = results[0] as CategorizedWorkshopResponse;
-      final studios = results[1] as List<Studio>;
-      final artists = results[2] as List<Artist>;
-      final followerMap = <String, int>{
-        for (final a in artists)
-          if (a.followerCount != null) a.id: a.followerCount!,
-      };
-
-      final flat = <WorkshopListItem>[];
-      for (final day in catResp.thisWeek) {
-        flat.addAll(day.workshops);
-      }
-      flat.addAll(catResp.postThisWeek);
-      flat.sort((a, b) => a.timestampEpoch.compareTo(b.timestampEpoch));
-
-      final counts = <String, int>{};
-      for (final w in flat) {
-        counts[w.studioId] = (counts[w.studioId] ?? 0) + 1;
-      }
-      studios.sort((a, b) => (counts[b.id] ?? 0).compareTo(counts[a.id] ?? 0));
-
-      setState(() {
-        _allWorkshops = flat;
-        _studios = studios;
-        _studioMap = {for (final s in studios) s.id: s};
-        _artistFollowers = followerMap;
-        _loading = false;
-      });
+      _applyLoadedData(
+        results[0] as CategorizedWorkshopResponse,
+        results[1] as List<Studio>,
+        results[2] as List<Artist>,
+      );
     } catch (e) {
       if (!mounted || _loadedCity != city) return;
-      setState(() {
-        _error = 'Could not load workshops right now.';
-        _loading = false;
-      });
+      if (!hydratedFromCache && _allWorkshops.isEmpty) {
+        setState(() {
+          _error = 'Could not load workshops right now.';
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -237,6 +275,7 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final cityProvider = context.watch<CityProvider>();
     final cityName = cityProvider.selectedCityName;
 
@@ -343,7 +382,7 @@ class _WorkshopsScreenState extends State<WorkshopsScreen> {
           bottom: false,
           child: RefreshIndicator(
             color: NachnaTheme.accent,
-            onRefresh: () => _loadData(cityProvider.selectedCity),
+            onRefresh: () => _loadData(cityProvider.selectedCity, forceRefresh: true),
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),

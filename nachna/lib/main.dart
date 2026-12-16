@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
+import 'dart:async';
 import 'dart:ui';
 import './providers/auth_provider.dart';
 import './providers/city_provider.dart';
@@ -163,8 +164,8 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
     if (!mounted) return;
 
-    // Step 3: Sync global config to ensure cached data is fresh
-    await _initialGlobalConfigSync();
+    // Step 3: Sync global config in the background (never block initial Home render)
+    unawaited(_initialGlobalConfigSync());
 
     if (!mounted) return;
 
@@ -173,8 +174,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
     if (!mounted) return;
 
-    // Step 5: Initialize auth - this will trigger the UI to show
-    // the appropriate screen based on authentication state
+    // Step 5: Initialize auth immediately from local credentials
     _hasInitializedAuth = true;
     Provider.of<AuthProvider>(context, listen: false).initializeAuth();
   }

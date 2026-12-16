@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/artist.dart';
 import '../models/city.dart';
@@ -31,6 +32,127 @@ class ApiService {
 
   /// HTTP client instance for making requests.
   http.Client get _httpClient => HttpClientService.instance.client;
+
+  // Shared in-memory SWR cache + in-flight request deduplication across screens
+  static final Map<String, _CacheEntry> _memCache = {};
+  static final Map<String, Future<String>> _inFlight = {};
+  static const Duration _memTtl = Duration(minutes: 3);
+  static const Duration _diskMaxAge = Duration(hours: 24);
+  static const String _diskPrefix = 'nachna_api_cache_v1_';
+
+  static Future<String?> _readCachedBody(String key, {bool allowStale = false}) async {
+    final mem = _memCache[key];
+    if (mem != null) {
+      if (allowStale || DateTime.now().difference(mem.storedAt) < _memTtl) {
+        return mem.body;
+      }
+    }
+    if (!allowStale) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final body = prefs.getString('$_diskPrefix$key');
+      final ts = prefs.getInt('${_diskPrefix}ts_$key');
+      if (body != null && body.isNotEmpty && ts != null) {
+        final age = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(ts));
+        if (age < _diskMaxAge) {
+          _memCache[key] = _CacheEntry(body, DateTime.fromMillisecondsSinceEpoch(ts));
+          return body;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> _writeCachedBody(String key, String body, {bool persistDisk = true}) async {
+    final now = DateTime.now();
+    _memCache[key] = _CacheEntry(body, now);
+    if (!persistDisk) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('$_diskPrefix$key', body);
+      await prefs.setInt('${_diskPrefix}ts_$key', now.millisecondsSinceEpoch);
+    } catch (_) {}
+  }
+
+  Future<String> _getJsonCached(
+    Uri uri,
+    String cacheKey, {
+    bool forceRefresh = false,
+    bool persistDisk = true,
+  }) async {
+    if (!forceRefresh) {
+      final fresh = await _readCachedBody(cacheKey, allowStale: false);
+      if (fresh != null) return fresh;
+    }
+
+    final existing = _inFlight[cacheKey];
+    if (existing != null) return existing;
+
+    final future = () async {
+      final response = await _executeWithRetry(
+        () => _httpClient
+            .get(uri, headers: HttpClientService.getHeaders())
+            .timeout(requestTimeout),
+      );
+      HttpClientService.logCompressionInfo(response);
+      if (response.statusCode == 200) {
+        unawaited(_writeCachedBody(cacheKey, response.body, persistDisk: persistDisk));
+        return response.body;
+      }
+      throw Exception('HTTP ${response.statusCode} for ${uri.path}');
+    }();
+
+    _inFlight[cacheKey] = future;
+    try {
+      return await future;
+    } finally {
+      _inFlight.remove(cacheKey);
+    }
+  }
+
+  static String _studiosCacheKey(String? city) =>
+      'studios_${(city == null || city.isEmpty) ? 'all' : city}';
+
+  static String _artistsCacheKey(bool? hasWorkshops, String? city) =>
+      'artists_${hasWorkshops ?? 'any'}_${(city == null || city.isEmpty) ? 'all' : city}';
+
+  static String _workshopsCacheKey(String? city) =>
+      'workshops_${(city == null || city.isEmpty) ? 'all' : city}';
+
+  /// Instantly returns cached studios (memory or disk) for stale-while-revalidate UI.
+  Future<List<Studio>?> getCachedStudios({String? city}) async {
+    final raw = await _readCachedBody(_studiosCacheKey(city), allowStale: true);
+    if (raw == null) return null;
+    try {
+      final List<dynamic> body = json.decode(raw);
+      return body.map((dynamic item) => Studio.fromJson(item)).toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Instantly returns cached artists (memory or disk) for stale-while-revalidate UI.
+  Future<List<Artist>?> getCachedArtists({bool? hasWorkshops, String? city}) async {
+    final raw = await _readCachedBody(_artistsCacheKey(hasWorkshops, city), allowStale: true);
+    if (raw == null) return null;
+    try {
+      final List<dynamic> body = json.decode(raw);
+      return body.map((dynamic item) => Artist.fromJson(item)).toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Instantly returns cached categorized workshops (memory or disk) for SWR UI.
+  Future<CategorizedWorkshopResponse?> getCachedWorkshops({String? city}) async {
+    final raw = await _readCachedBody(_workshopsCacheKey(city), allowStale: true);
+    if (raw == null) return null;
+    try {
+      return CategorizedWorkshopResponse.fromJson(json.decode(raw));
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Execute an HTTP request with exponential backoff retry logic.
   ///
@@ -119,22 +241,17 @@ class ApiService {
   }
 
   /// Fetches active and coming-soon cities from the API.
-  Future<CitiesResponse> fetchCities() async {
+  Future<CitiesResponse> fetchCities({bool forceRefresh = false}) async {
     try {
-      final response = await _executeWithRetry(
-        () => _httpClient
-            .get(
-              Uri.parse('$baseUrl/api/cities'),
-              headers: HttpClientService.getHeaders(),
-            )
-            .timeout(requestTimeout),
+      final raw = await _getJsonCached(
+        Uri.parse('$baseUrl/api/cities'),
+        'cities',
+        forceRefresh: forceRefresh,
+        persistDisk: true,
       );
-      if (response.statusCode == 200) {
-        return CitiesResponse.fromJson(
-          json.decode(response.body) as Map<String, dynamic>,
-        );
-      }
-      throw Exception('Failed to load cities: ${response.statusCode}');
+      return CitiesResponse.fromJson(
+        json.decode(raw) as Map<String, dynamic>,
+      );
     } catch (e) {
       ErrorHandler.logError(e, context: 'ApiService.fetchCities');
       rethrow;
@@ -166,27 +283,20 @@ class ApiService {
   }
 
   /// Fetches dance studios from the API, optionally filtered by city slug.
-  Future<List<Studio>> fetchStudios({String? city}) async {
+  Future<List<Studio>> fetchStudios({String? city, bool forceRefresh = false}) async {
     try {
       String url = '$baseUrl/api/studios?version=v2';
       if (city != null && city.isNotEmpty) {
         url += '&city=${Uri.encodeQueryComponent(city)}';
       }
-      final response = await _executeWithRetry(
-        () => _httpClient
-            .get(
-              Uri.parse(url),
-              headers: HttpClientService.getHeaders(),
-            )
-            .timeout(requestTimeout),
+      final raw = await _getJsonCached(
+        Uri.parse(url),
+        _studiosCacheKey(city),
+        forceRefresh: forceRefresh,
+        persistDisk: true,
       );
-
-      if (response.statusCode == 200) {
-        List<dynamic> body = json.decode(response.body);
-        return body.map((dynamic item) => Studio.fromJson(item)).toList();
-      } else {
-        throw Exception('Failed to load studios: ${response.statusCode}');
-      }
+      final List<dynamic> body = json.decode(raw);
+      return body.map((dynamic item) => Studio.fromJson(item)).toList();
     } catch (e) {
       ErrorHandler.logError(e, context: 'ApiService.fetchStudios');
       throw Exception('Network error while fetching studios: $e');
@@ -194,7 +304,11 @@ class ApiService {
   }
 
   /// Fetches artists from the API, optionally filtered by active workshops & city.
-  Future<List<Artist>> fetchArtists({bool? hasWorkshops, String? city}) async {
+  Future<List<Artist>> fetchArtists({
+    bool? hasWorkshops,
+    String? city,
+    bool forceRefresh = false,
+  }) async {
     try {
       String url = '$baseUrl/api/artists?version=v2';
       if (hasWorkshops != null) {
@@ -204,21 +318,14 @@ class ApiService {
         url += '&city=${Uri.encodeQueryComponent(city)}';
       }
 
-      final response = await _executeWithRetry(
-        () => _httpClient
-            .get(
-              Uri.parse(url),
-              headers: HttpClientService.getHeaders(),
-            )
-            .timeout(requestTimeout),
+      final raw = await _getJsonCached(
+        Uri.parse(url),
+        _artistsCacheKey(hasWorkshops, city),
+        forceRefresh: forceRefresh,
+        persistDisk: true,
       );
-
-      if (response.statusCode == 200) {
-        List<dynamic> body = json.decode(response.body);
-        return body.map((dynamic item) => Artist.fromJson(item)).toList();
-      } else {
-        throw Exception('Failed to load artists: ${response.statusCode}');
-      }
+      final List<dynamic> body = json.decode(raw);
+      return body.map((dynamic item) => Artist.fromJson(item)).toList();
     } catch (e) {
       ErrorHandler.logError(e, context: 'ApiService.fetchArtists');
       throw Exception('Network error while fetching artists: $e');
@@ -226,30 +333,22 @@ class ApiService {
   }
 
   /// Fetches workshops categorized by time period, optionally filtered by city.
-  Future<CategorizedWorkshopResponse> fetchAllWorkshops({String? city}) async {
+  Future<CategorizedWorkshopResponse> fetchAllWorkshops({
+    String? city,
+    bool forceRefresh = false,
+  }) async {
     try {
       String url = '$baseUrl/api/workshops?version=v2';
       if (city != null && city.isNotEmpty) {
         url += '&city=${Uri.encodeQueryComponent(city)}';
       }
-      final response = await _executeWithRetry(
-        () => _httpClient
-            .get(
-              Uri.parse(url),
-              headers: HttpClientService.getHeaders(),
-            )
-            .timeout(requestTimeout),
+      final raw = await _getJsonCached(
+        Uri.parse(url),
+        _workshopsCacheKey(city),
+        forceRefresh: forceRefresh,
+        persistDisk: true,
       );
-
-      // Log compression info in debug mode
-      HttpClientService.logCompressionInfo(response);
-
-      if (response.statusCode == 200) {
-        dynamic body = json.decode(response.body);
-        return CategorizedWorkshopResponse.fromJson(body);
-      } else {
-        throw Exception('Failed to load workshops: ${response.statusCode}');
-      }
+      return CategorizedWorkshopResponse.fromJson(json.decode(raw));
     } catch (e) {
       ErrorHandler.logError(e, context: 'ApiService.fetchAllWorkshops');
       throw Exception('Network error while fetching workshops: $e');
@@ -260,23 +359,19 @@ class ApiService {
   ///
   /// [artistId] - The unique identifier of the artist.
   /// Returns a list of [WorkshopSession] objects for the artist.
-  Future<List<WorkshopSession>> fetchWorkshopsByArtist(String artistId) async {
+  Future<List<WorkshopSession>> fetchWorkshopsByArtist(
+    String artistId, {
+    bool forceRefresh = false,
+  }) async {
     try {
-      final response = await _executeWithRetry(
-        () => _httpClient
-            .get(
-              Uri.parse('$baseUrl/api/workshops_by_artist/$artistId?version=v2'),
-              headers: HttpClientService.getHeaders(),
-            )
-            .timeout(requestTimeout),
+      final raw = await _getJsonCached(
+        Uri.parse('$baseUrl/api/workshops_by_artist/$artistId?version=v2'),
+        'artist_ws_$artistId',
+        forceRefresh: forceRefresh,
+        persistDisk: false,
       );
-
-      if (response.statusCode == 200) {
-        List<dynamic> body = json.decode(response.body);
-        return body.map((dynamic item) => WorkshopSession.fromJson(item)).toList();
-      } else {
-        throw Exception('Failed to load artist workshops: ${response.statusCode}');
-      }
+      final List<dynamic> body = json.decode(raw);
+      return body.map((dynamic item) => WorkshopSession.fromJson(item)).toList();
     } catch (e) {
       ErrorHandler.logError(e, context: 'ApiService.fetchWorkshopsByArtist');
       throw Exception('Network error while fetching artist workshops: $e');
@@ -287,23 +382,18 @@ class ApiService {
   ///
   /// [studioId] - The unique identifier of the studio.
   /// Returns a [CategorizedWorkshopResponse] with the studio's workshops.
-  Future<CategorizedWorkshopResponse> fetchWorkshopsByStudio(String studioId) async {
+  Future<CategorizedWorkshopResponse> fetchWorkshopsByStudio(
+    String studioId, {
+    bool forceRefresh = false,
+  }) async {
     try {
-      final response = await _executeWithRetry(
-        () => _httpClient
-            .get(
-              Uri.parse('$baseUrl/api/workshops_by_studio/$studioId?version=v2'),
-              headers: HttpClientService.getHeaders(),
-            )
-            .timeout(requestTimeout),
+      final raw = await _getJsonCached(
+        Uri.parse('$baseUrl/api/workshops_by_studio/$studioId?version=v2'),
+        'studio_ws_$studioId',
+        forceRefresh: forceRefresh,
+        persistDisk: false,
       );
-
-      if (response.statusCode == 200) {
-        dynamic body = json.decode(response.body);
-        return CategorizedWorkshopResponse.fromJson(body);
-      } else {
-        throw Exception('Failed to load studio workshops: ${response.statusCode}');
-      }
+      return CategorizedWorkshopResponse.fromJson(json.decode(raw));
     } catch (e) {
       ErrorHandler.logError(e, context: 'ApiService.fetchWorkshopsByStudio');
       throw Exception('Network error while fetching studio workshops: $e');
@@ -365,6 +455,7 @@ class ApiService {
     int limit = 50,
     int offset = 0,
     bool videoOnly = true,
+    bool forceRefresh = false,
   }) async {
     try {
       final queryParams = {
@@ -374,22 +465,13 @@ class ApiService {
       };
 
       final uri = Uri.parse('$baseUrl/api/reels/videos').replace(queryParameters: queryParams);
-
-      final response = await _executeWithRetry(
-        () => _httpClient
-            .get(
-              uri,
-              headers: HttpClientService.getHeaders(),
-            )
-            .timeout(requestTimeout),
+      final raw = await _getJsonCached(
+        uri,
+        'reels_${limit}_${offset}_$videoOnly',
+        forceRefresh: forceRefresh,
+        persistDisk: false,
       );
-
-      if (response.statusCode == 200) {
-        final body = json.decode(response.body);
-        return ReelsApiResponse.fromJson(body);
-      } else {
-        throw Exception('Failed to load reels: ${response.statusCode}');
-      }
+      return ReelsApiResponse.fromJson(json.decode(raw));
     } catch (e) {
       ErrorHandler.logError(e, context: 'ApiService.fetchReels');
       throw Exception('Network error while fetching reels: $e');
@@ -451,6 +533,12 @@ class ApiService {
       throw Exception('Network error while fetching reel metadata: $e');
     }
   }
+}
+
+class _CacheEntry {
+  final String body;
+  final DateTime storedAt;
+  const _CacheEntry(this.body, this.storedAt);
 }
 
 /// Response model for the reels list API.

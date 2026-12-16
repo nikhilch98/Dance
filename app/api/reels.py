@@ -7,6 +7,7 @@ This module provides endpoints for:
 - Video metadata retrieval
 - Admin endpoints for triggering video processing
 """
+from concurrent.futures import ThreadPoolExecutor
 from fastapi import APIRouter, Depends, HTTPException, Header, Query, status
 from fastapi.responses import StreamingResponse, Response
 from pydantic import BaseModel
@@ -18,10 +19,11 @@ from app.services.auth import verify_admin_user
 from app.services.gridfs_service import GridFSService
 from app.services.video_downloader import VideoDownloaderService
 from app.database.choreo_links import ChoreoLinksOperations
-from utils.utils import get_mongo_client
+from utils.utils import cache_response, get_mongo_client
 
 
 router = APIRouter()
+_REELS_DB_POOL = ThreadPoolExecutor(max_workers=4)
 
 
 # Response models
@@ -95,25 +97,20 @@ def _get_available_workshops_with_reels(video_only: bool = True) -> List[Dict[st
         "choreo_insta_link": {"$exists": True, "$ne": "", "$ne": None}
     }
     
-    workshops = list(client["discovery"]["workshops_v2"].find(workshop_filter))
-    
-    # Calculate date boundaries (same as All Workshops)
+    # Run all 4 MongoDB reads in parallel (avoids 4x sequential RTT on cold cache miss)
+    f_ws = _REELS_DB_POOL.submit(lambda: list(client["discovery"]["workshops_v2"].find(workshop_filter)))
+    f_art = _REELS_DB_POOL.submit(lambda: list(client["discovery"]["artists_v2"].find({}, {"artist_id": 1, "artist_name": 1, "image_url": 1})))
+    f_st = _REELS_DB_POOL.submit(lambda: list(client["discovery"]["studios"].find({}, {"studio_id": 1, "studio_name": 1})))
+    f_cl = _REELS_DB_POOL.submit(lambda: list(client["discovery"]["choreo_links"].find({
+        "choreo_insta_link": {"$exists": True, "$ne": "", "$ne": None}
+    })))
+
+    workshops = f_ws.result()
     today = datetime.now().date()
     start_of_week = today - timedelta(days=today.weekday())
-    
-    # Get artists map for enrichment
-    artists = list(client["discovery"]["artists_v2"].find({}))
-    artists_map = {artist["artist_id"]: artist for artist in artists}
-    
-    # Get studios map
-    studios = list(client["discovery"]["studios"].find({}))
-    studios_map = {studio["studio_id"]: studio["studio_name"] for studio in studios}
-    
-    # Get choreo_links for video status
-    choreo_links = list(client["discovery"]["choreo_links"].find({
-        "choreo_insta_link": {"$exists": True, "$ne": "", "$ne": None}
-    }))
-    choreo_links_map = {cl["choreo_insta_link"]: cl for cl in choreo_links}
+    artists_map = {artist["artist_id"]: artist for artist in f_art.result()}
+    studios_map = {studio["studio_id"]: studio["studio_name"] for studio in f_st.result()}
+    choreo_links_map = {cl["choreo_insta_link"]: cl for cl in f_cl.result()}
     
     available_reels = []
     
@@ -239,6 +236,7 @@ def _enrich_to_response(doc: Dict[str, Any], base_url: str = "https://nachna.com
 
 # Public endpoints
 @router.get("/videos", response_model=ReelsListResponse)
+@cache_response(expire=600)
 async def list_reels(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),

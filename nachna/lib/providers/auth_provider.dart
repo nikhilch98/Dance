@@ -86,8 +86,8 @@ class AuthProvider with ChangeNotifier {
           _user = storedUser;
           _state = storedUser.profileComplete ? AuthState.authenticated : AuthState.profileIncomplete;
           
-          // Sync global config on successful authentication
-          await _syncGlobalConfigOnAuth();
+          // Sync global config in background so HomeScreen renders immediately
+          unawaited(_syncGlobalConfigOnAuth());
         } else {
           _state = AuthState.unauthenticated;
         }

@@ -18,7 +18,10 @@ class StudiosScreen extends StatefulWidget {
   State<StudiosScreen> createState() => _StudiosScreenState();
 }
 
-class _StudiosScreenState extends State<StudiosScreen> {
+class _StudiosScreenState extends State<StudiosScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   final ApiService _apiService = ApiService();
 
   String? _loadedCity;
@@ -37,51 +40,78 @@ class _StudiosScreenState extends State<StudiosScreen> {
     }
   }
 
-  Future<void> _loadStudios(String city) async {
+  void _applyStudios(List<Studio> studios, CategorizedWorkshopResponse wsResp) {
+    final counts = <String, int>{};
+    for (final d in wsResp.thisWeek) {
+      for (final w in d.workshops) {
+        counts[w.studioId] = (counts[w.studioId] ?? 0) + 1;
+      }
+    }
+    for (final w in wsResp.postThisWeek) {
+      counts[w.studioId] = (counts[w.studioId] ?? 0) + 1;
+    }
+    final sorted = List<Studio>.from(studios)
+      ..sort((a, b) => (counts[b.id] ?? 0).compareTo(counts[a.id] ?? 0));
     setState(() {
-      _loading = true;
+      _studios = sorted;
+      _workshopCounts = counts;
+      _loading = false;
       _error = null;
     });
+  }
+
+  Future<void> _loadStudios(String city, {bool forceRefresh = false}) async {
+    bool hydrated = false;
+    if (!forceRefresh) {
+      final cached = await Future.wait<dynamic>([
+        _apiService.getCachedStudios(city: city),
+        _apiService.getCachedWorkshops(city: city),
+      ]);
+      if (!mounted || _loadedCity != city) return;
+      final cSt = cached[0] as List<Studio>?;
+      final cWs = cached[1] as CategorizedWorkshopResponse?;
+      if (cSt != null) {
+        hydrated = true;
+        _applyStudios(
+          cSt,
+          cWs ?? CategorizedWorkshopResponse(thisWeek: [], postThisWeek: []),
+        );
+      }
+    }
+    if (!hydrated) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final results = await Future.wait<dynamic>([
-        _apiService.fetchStudios(city: city),
-        _apiService.fetchAllWorkshops(city: city).catchError(
+        _apiService.fetchStudios(city: city, forceRefresh: forceRefresh),
+        _apiService
+            .fetchAllWorkshops(city: city, forceRefresh: forceRefresh)
+            .catchError(
               (_) => CategorizedWorkshopResponse(thisWeek: [], postThisWeek: []),
             ),
       ]);
       if (!mounted || _loadedCity != city) return;
-
-      final studios = results[0] as List<Studio>;
-      final wsResp = results[1] as CategorizedWorkshopResponse;
-
-      final counts = <String, int>{};
-      for (final d in wsResp.thisWeek) {
-        for (final w in d.workshops) {
-          counts[w.studioId] = (counts[w.studioId] ?? 0) + 1;
-        }
-      }
-      for (final w in wsResp.postThisWeek) {
-        counts[w.studioId] = (counts[w.studioId] ?? 0) + 1;
-      }
-
-      studios.sort((a, b) => (counts[b.id] ?? 0).compareTo(counts[a.id] ?? 0));
-
-      setState(() {
-        _studios = studios;
-        _workshopCounts = counts;
-        _loading = false;
-      });
+      _applyStudios(
+        results[0] as List<Studio>,
+        results[1] as CategorizedWorkshopResponse,
+      );
     } catch (e) {
       if (!mounted || _loadedCity != city) return;
-      setState(() {
-        _error = 'Could not load studios right now.';
-        _loading = false;
-      });
+      if (!hydrated && _studios.isEmpty) {
+        setState(() {
+          _error = 'Could not load studios right now.';
+          _loading = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final cityProvider = context.watch<CityProvider>();
     final cityName = cityProvider.selectedCityName;
 
@@ -92,7 +122,7 @@ class _StudiosScreenState extends State<StudiosScreen> {
           bottom: false,
           child: RefreshIndicator(
             color: NachnaTheme.accent,
-            onRefresh: () => _loadStudios(cityProvider.selectedCity),
+            onRefresh: () => _loadStudios(cityProvider.selectedCity, forceRefresh: true),
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),

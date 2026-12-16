@@ -205,7 +205,7 @@ def create_app() -> FastAPI:
     app.middleware("http")(log_response_time_middleware)
 
     # Set clean Cache-Control headers on public read-only catalog endpoints and no-store on private/GeoIP routes
-    _PUBLIC_CATALOG_EXACT = {"/api/cities", "/api/discover", "/api/workshops", "/api/studios", "/api/artists"}
+    _PUBLIC_CATALOG_EXACT = {"/api/cities", "/api/discover", "/api/workshops", "/api/studios", "/api/artists", "/api/reels/videos"}
     _PUBLIC_CATALOG_PREFIXES = ("/api/studio/", "/api/workshops_by_studio/", "/api/workshops_by_artist/")
     _NO_STORE_PREFIXES = ("/api/location/detect", "/admin/api/", "/api/auth/", "/api/orders/")
 
@@ -215,7 +215,7 @@ def create_app() -> FastAPI:
         if request.method == "GET" and response.status_code == 200 and "cache-control" not in response.headers:
             path = request.url.path
             if path in _PUBLIC_CATALOG_EXACT or path.startswith(_PUBLIC_CATALOG_PREFIXES):
-                response.headers["Cache-Control"] = "public, max-age=15, s-maxage=60, stale-while-revalidate=300"
+                response.headers["Cache-Control"] = "public, max-age=30, s-maxage=300, stale-while-revalidate=3600"
             elif path.startswith(_NO_STORE_PREFIXES):
                 response.headers["Cache-Control"] = "no-store"
         return response
