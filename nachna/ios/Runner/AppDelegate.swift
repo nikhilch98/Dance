@@ -244,28 +244,18 @@ import UserNotifications
           print("📱 Device token available: \(self.deviceTokenString != nil)")
           
           if isAuthorized && self.deviceTokenString == nil {
-            // Authorized but no token - try to get one
-            print("📱 Authorized but no token - registering for remote notifications")
+            // Authorized but no token yet — register asynchronously; didRegisterForRemoteNotifications
+            // will forward the token via onTokenRefresh without blocking app cold startup.
+            print("📱 Authorized but no token - registering for remote notifications asynchronously")
             UIApplication.shared.registerForRemoteNotifications()
-            
-            // Wait a bit for token to be received
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-              result([
-                "success": true,
-                "deviceToken": self.deviceTokenString as Any,
-                "isAuthorized": isAuthorized,
-                "authorizationStatus": self.authorizationStatusToString(settings.authorizationStatus)
-              ])
-            }
-          } else {
-            // Return current status
-            result([
-              "success": true,
-              "deviceToken": self.deviceTokenString as Any,
-              "isAuthorized": isAuthorized,
-              "authorizationStatus": self.authorizationStatusToString(settings.authorizationStatus)
-            ])
           }
+          // Return immediately so Flutter startup is never stalled
+          result([
+            "success": true,
+            "deviceToken": self.deviceTokenString as Any,
+            "isAuthorized": isAuthorized,
+            "authorizationStatus": self.authorizationStatusToString(settings.authorizationStatus)
+          ])
         }
       }
     } else {

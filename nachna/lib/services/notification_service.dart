@@ -303,10 +303,10 @@ class NotificationService {
     // Store token locally
     await _storeTokenLocally(token);
 
-    // Only register with server if we have auth token and token changed
+    // Only register with server if we have auth token and token changed (non-blocking)
     if (previousToken != token) {
-      AppLogger.debug('Token changed, attempting server registration', tag: 'Notifications');
-      await _registerTokenWithServer(token);
+      AppLogger.debug('Token changed, scheduling background server registration', tag: 'Notifications');
+      unawaited(_registerTokenWithServer(token));
     }
 
     // Notify listeners safely

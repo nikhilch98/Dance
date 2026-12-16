@@ -22,6 +22,17 @@ class AuthService {
       accessibility: KeychainAccessibility.first_unlock,
     ),
   );
+
+  // In-memory cache avoids repeated Keychain / Android EncryptedSharedPreferences decrypts
+  static String? _cachedToken;
+  static bool _tokenLoaded = false;
+  static User? _cachedUser;
+  static bool _userLoaded = false;
+
+  /// Preload token & user in parallel during app startup so auth resolves in <1ms.
+  static Future<void> preload() async {
+    await Future.wait([getToken(), getStoredUser()]);
+  }
   
   // Get the HTTP client instance
   static http.Client get _httpClient => HttpClientService.instance.client;
@@ -385,8 +396,11 @@ class AuthService {
 
   // Get stored token
   static Future<String?> getToken() async {
+    if (_tokenLoaded) return _cachedToken;
     try {
-      return await _storage.read(key: _tokenKey);
+      _cachedToken = await _storage.read(key: _tokenKey);
+      _tokenLoaded = true;
+      return _cachedToken;
     } catch (e) {
       return null;
     }
@@ -394,12 +408,16 @@ class AuthService {
 
   // Get stored user
   static Future<User?> getStoredUser() async {
+    if (_userLoaded) return _cachedUser;
     try {
       final userJson = await _storage.read(key: _userKey);
       if (userJson != null) {
-        return User.fromJson(jsonDecode(userJson));
+        _cachedUser = User.fromJson(jsonDecode(userJson));
+      } else {
+        _cachedUser = null;
       }
-      return null;
+      _userLoaded = true;
+      return _cachedUser;
     } catch (e) {
       return null;
     }
@@ -407,6 +425,10 @@ class AuthService {
 
   // Logout user
   static Future<void> logout() async {
+    _cachedToken = null;
+    _tokenLoaded = true;
+    _cachedUser = null;
+    _userLoaded = true;
     try {
       await _storage.delete(key: _tokenKey);
       await _storage.delete(key: _userKey);
@@ -420,6 +442,10 @@ class AuthService {
     try {
       await _storage.write(key: _tokenKey, value: authResponse.accessToken);
       await _storage.write(key: _userKey, value: jsonEncode(authResponse.user.toJson()));
+      _cachedToken = authResponse.accessToken;
+      _tokenLoaded = true;
+      _cachedUser = authResponse.user;
+      _userLoaded = true;
     } catch (e) {
       throw AuthException('Failed to save authentication data');
     }
@@ -429,6 +455,8 @@ class AuthService {
   static Future<void> _saveUser(User user) async {
     try {
       await _storage.write(key: _userKey, value: jsonEncode(user.toJson()));
+      _cachedUser = user;
+      _userLoaded = true;
     } catch (e) {
       throw AuthException('Failed to save user data');
     }

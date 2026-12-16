@@ -49,11 +49,13 @@ void main() async {
     return true; // Prevent app crash by marking error as handled
   };
 
-  // Initialize GlobalConfig to load cached data for faster startup
-  // This provides offline-first capability and reduces API calls
-  AppLogger.info('Initializing Global Config', tag: 'App');
-  await GlobalConfig().initialize();
-  AppLogger.info('Global Config initialized', tag: 'App');
+  // Preload GlobalConfig and local auth credentials in parallel for instant cold start
+  AppLogger.info('Initializing Global Config & Auth cache', tag: 'App');
+  await Future.wait([
+    GlobalConfig().initialize(),
+    AuthService.preload(),
+  ]);
+  AppLogger.info('Global Config & Auth cache initialized', tag: 'App');
 
   runApp(const MyApp());
 }
@@ -74,7 +76,7 @@ class MyApp extends StatelessWidget {
     // This makes auth, config, reactions, and global config available throughout the app
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()..initializeAuth()),
         ChangeNotifierProvider(create: (_) => CityProvider()..initialize()),
         ChangeNotifierProvider(create: (_) => ConfigProvider()),
         ChangeNotifierProvider(create: (_) => ReactionProvider()),
@@ -153,30 +155,20 @@ class _AuthWrapperState extends State<AuthWrapper> {
   Future<void> _performInitialSetup() async {
     if (!mounted) return;
 
-    // Step 1: Initialize notifications (without requesting permission yet)
-    // This sets up the method channel for receiving push notifications
-    await _initializeNotifications();
+    // Ensure auth is initialized immediately (already triggered at provider creation)
+    if (!_hasInitializedAuth) {
+      _hasInitializedAuth = true;
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      if (authProvider.state == AuthState.initial) {
+        unawaited(authProvider.initializeAuth());
+      }
+    }
 
-    if (!mounted) return;
-
-    // Step 2: Initialize deep link service for handling nachna:// URLs
-    await _initializeDeepLinks();
-
-    if (!mounted) return;
-
-    // Step 3: Sync global config in the background (never block initial Home render)
+    // Run non-UI startup services concurrently in the background so HomeScreen never stalls
+    unawaited(_initializeNotifications());
+    unawaited(_initializeDeepLinks());
     unawaited(_initialGlobalConfigSync());
-
-    if (!mounted) return;
-
-    // Step 4: Handle first launch tracking for onboarding flows
-    await _handleFirstLaunch();
-
-    if (!mounted) return;
-
-    // Step 5: Initialize auth immediately from local credentials
-    _hasInitializedAuth = true;
-    Provider.of<AuthProvider>(context, listen: false).initializeAuth();
+    unawaited(_handleFirstLaunch());
   }
 
   /// Performs setup tasks after user is authenticated.
