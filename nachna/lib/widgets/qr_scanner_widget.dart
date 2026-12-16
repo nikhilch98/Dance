@@ -1,6 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:qr_code_scanner/qr_code_scanner.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import '../models/qr_verification.dart';
 import '../services/admin_service.dart';
 
@@ -11,10 +10,12 @@ class QRScannerWidget extends StatefulWidget {
   State<QRScannerWidget> createState() => _QRScannerWidgetState();
 }
 
-class _QRScannerWidgetState extends State<QRScannerWidget> 
+class _QRScannerWidgetState extends State<QRScannerWidget>
     with WidgetsBindingObserver {
-  final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
-  QRViewController? controller;
+  final MobileScannerController controller = MobileScannerController(
+    detectionSpeed: DetectionSpeed.noDuplicates,
+    formats: const [BarcodeFormat.qrCode],
+  );
   Barcode? result;
   bool _isScanning = true;
   bool _isVerifying = false;
@@ -30,35 +31,20 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    if (!_disposed && controller != null) {
+    if (!_disposed) {
       switch (state) {
         case AppLifecycleState.paused:
         case AppLifecycleState.detached:
         case AppLifecycleState.hidden:
-          controller?.pauseCamera();
+          controller.stop();
           break;
         case AppLifecycleState.resumed:
           if (_isScanning) {
-            controller?.resumeCamera();
+            controller.start();
           }
           break;
         case AppLifecycleState.inactive:
-          // Do nothing
           break;
-      }
-    }
-  }
-
-  // In order to get hot reload to work we need to pause the camera if the platform
-  // is android, or resume the camera if the platform is iOS.
-  @override
-  void reassemble() {
-    super.reassemble();
-    if (!_disposed && controller != null) {
-      if (Platform.isAndroid) {
-        controller!.pauseCamera();
-      } else if (Platform.isIOS) {
-        controller!.resumeCamera();
       }
     }
   }
@@ -109,16 +95,27 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
                               // Tap to focus at point
                               await _performAutoFocus();
                             },
-                            child: QRView(
-                              key: qrKey,
-                              onQRViewCreated: _onQRViewCreated,
-                              overlay: QrScannerOverlayShape(
-                                borderColor: const Color(0xFF00D4FF),
-                                borderRadius: 16,
-                                borderLength: 50,
-                                borderWidth: 8,
-                                cutOutSize: MediaQuery.of(context).size.width * 0.6,
-                              ),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                MobileScanner(
+                                  controller: controller,
+                                  onDetect: _onDetect,
+                                ),
+                                Center(
+                                  child: Container(
+                                    width: MediaQuery.of(context).size.width * 0.6,
+                                    height: MediaQuery.of(context).size.width * 0.6,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: const Color(0xFF00D4FF),
+                                        width: 4,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -133,7 +130,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
                             _buildCompactControlButton(
                               icon: Icons.flash_on,
                               onPressed: () async {
-                                await controller?.toggleFlash();
+                                await controller.toggleTorch();
                               },
                             ),
                             const SizedBox(height: 12),
@@ -145,7 +142,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
                             _buildCompactControlButton(
                               icon: Icons.flip_camera_ios,
                               onPressed: () async {
-                                await controller?.flipCamera();
+                                await controller.switchCamera();
                               },
                             ),
                           ],
@@ -559,40 +556,29 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
     );
   }
 
-  void _onQRViewCreated(QRViewController controller) async {
-    this.controller = controller;
-    
-    // Enable auto focus for better QR code scanning
-    try {
-      // Set camera focus mode to continuous autofocus
-      await controller.resumeCamera();
-      
-      // For better QR scanning performance
-      if (Platform.isIOS) {
-        await controller.resumeCamera();
+  void _onDetect(BarcodeCapture capture) {
+    if (_disposed || !_isScanning || _isVerifying) return;
+    for (final barcode in capture.barcodes) {
+      final code = barcode.rawValue;
+      if (code != null && code.isNotEmpty) {
+        result = barcode;
+        _verifyQRCode(code);
+        break;
       }
-    } catch (e) {
-      print('Error setting up camera: $e');
     }
-    
-    controller.scannedDataStream.listen((scanData) {
-      if (!_disposed && _isScanning && !_isVerifying && scanData.code != null) {
-        _verifyQRCode(scanData.code!);
-      }
-    });
   }
 
   void _toggleScanning() {
     if (_disposed) return;
-    
+
     setState(() {
       _isScanning = !_isScanning;
     });
-    
+
     if (_isScanning) {
-      controller?.resumeCamera();
+      controller.start();
     } else {
-      controller?.pauseCamera();
+      controller.stop();
     }
   }
 
@@ -632,7 +618,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
       _verificationResult = null;
       _isScanning = true;
     });
-    controller?.resumeCamera();
+    controller.start();
   }
 
   void _markAttendance(RegistrationData registrationData) async {
@@ -707,17 +693,11 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
   }
 
   Future<void> _performAutoFocus() async {
-    if (_disposed || controller == null) return;
-    
+    if (_disposed) return;
     try {
-      // Pause and resume for focus trigger
-      await controller!.pauseCamera();
+      await controller.stop();
       await Future.delayed(const Duration(milliseconds: 100));
-      await controller!.resumeCamera();
-      
-      // Additional focusing for better QR detection
-      await Future.delayed(const Duration(milliseconds: 100));
-      
+      await controller.start();
       _showFocusIndicator();
     } catch (e) {
       print('Error performing auto focus: $e');
@@ -728,17 +708,11 @@ class _QRScannerWidgetState extends State<QRScannerWidget>
   void dispose() {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
-    
-    // Properly dispose of camera controller
-    if (controller != null) {
-      try {
-        controller!.pauseCamera();
-        controller!.dispose();
-      } catch (e) {
-        print('Error disposing camera controller: $e');
-      }
+    try {
+      controller.dispose();
+    } catch (e) {
+      print('Error disposing camera controller: $e');
     }
-    
     super.dispose();
   }
 }

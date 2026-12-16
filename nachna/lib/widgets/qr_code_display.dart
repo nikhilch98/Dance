@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:image_gallery_saver/image_gallery_saver.dart';
+import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/order.dart';
 
@@ -36,7 +36,7 @@ class QRCodeDisplay extends StatelessWidget {
                       onPressed: onClose ?? () => Navigator.of(context).pop(),
                       icon: const Icon(
                         Icons.close,
-                        color: Colors.white,
+                        color: const Color(0xFF121116),
                         size: 28,
                       ),
                     ),
@@ -45,7 +45,7 @@ class QRCodeDisplay extends StatelessWidget {
                       child: Text(
                         'Registration QR Code',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: const Color(0xFF121116),
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -93,14 +93,9 @@ class QRCodeDisplay extends StatelessWidget {
       margin: EdgeInsets.all(isFullscreen ? 0 : 16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(isFullscreen ? 0 : 20),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -112,7 +107,7 @@ class QRCodeDisplay extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              color: Colors.white.withOpacity(0.1),
+              color: const Color(0xFFF2F0EB),
             ),
             child: Column(
               children: [
@@ -142,7 +137,7 @@ class QRCodeDisplay extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
+                    color: const Color(0xFF52505C),
                     fontSize: isFullscreen ? 16 : 14,
                     fontWeight: FontWeight.w500,
                   ),
@@ -153,7 +148,7 @@ class QRCodeDisplay extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.6),
+                    color: const Color(0xFF83808E),
                     fontSize: isFullscreen ? 14 : 12,
                   ),
                 ),
@@ -171,7 +166,7 @@ class QRCodeDisplay extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF00D4FF).withOpacity(0.3),
+                  color: const Color(0xFFE11D48).withOpacity(0.3),
                   blurRadius: 20,
                   spreadRadius: 2,
                 ),
@@ -193,12 +188,12 @@ class QRCodeDisplay extends StatelessWidget {
                 icon: Icon(
                   Icons.save,
                   size: isFullscreen ? 20 : 18,
-                  color: order.qrCodeData != null ? Colors.white : Colors.white.withOpacity(0.5),
+                  color: order.qrCodeData != null ? Colors.white : const Color(0xFF83808E),
                 ),
                 label: Text(
                   'Save',
                   style: TextStyle(
-                    color: order.qrCodeData != null ? Colors.white : Colors.white.withOpacity(0.5),
+                    color: order.qrCodeData != null ? Colors.white : const Color(0xFF83808E),
                     fontSize: isFullscreen ? 14 : 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -224,12 +219,12 @@ class QRCodeDisplay extends StatelessWidget {
                 icon: Icon(
                   Icons.share,
                   size: isFullscreen ? 20 : 18,
-                  color: order.qrCodeData != null ? Colors.white : Colors.white.withOpacity(0.5),
+                  color: order.qrCodeData != null ? Colors.white : const Color(0xFF83808E),
                 ),
                 label: Text(
                   'Share',
                   style: TextStyle(
-                    color: order.qrCodeData != null ? Colors.white : Colors.white.withOpacity(0.5),
+                    color: order.qrCodeData != null ? Colors.white : const Color(0xFF83808E),
                     fontSize: isFullscreen ? 14 : 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -257,7 +252,7 @@ class QRCodeDisplay extends StatelessWidget {
             'Show this QR code to the admin at the workshop',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: isFullscreen ? 16 : 14,
               fontWeight: FontWeight.w500,
             ),
@@ -268,7 +263,7 @@ class QRCodeDisplay extends StatelessWidget {
           Text(
             'Generated ${order.qrCodeGeneratedTime}',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
+              color: const Color(0xFF83808E),
               fontSize: isFullscreen ? 14 : 12,
             ),
           ),
@@ -281,7 +276,7 @@ class QRCodeDisplay extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: Colors.white.withOpacity(0.1),
+                color: const Color(0xFFF2F0EB),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,7 +284,7 @@ class QRCodeDisplay extends StatelessWidget {
                   Text(
                     'Workshop Details',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: const Color(0xFF121116),
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -320,14 +315,9 @@ class QRCodeDisplay extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(isFullscreen ? 0 : 20),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
+        color: const Color(0xFFFFFFFF),
         border: Border.all(
-          color: Colors.white.withOpacity(0.2),
+          color: const Color(0x1F111113),
           width: 1.5,
         ),
       ),
@@ -339,7 +329,7 @@ class QRCodeDisplay extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              color: Colors.white.withOpacity(0.1),
+              color: const Color(0xFFF2F0EB),
             ),
             child: Column(
               children: [
@@ -367,7 +357,7 @@ class QRCodeDisplay extends StatelessWidget {
                 Text(
                   '${qrCodesData.length} Workshop QR Codes',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
+                    color: const Color(0xFF52505C),
                     fontSize: isFullscreen ? 16 : 14,
                     fontWeight: FontWeight.w500,
                   ),
@@ -376,7 +366,7 @@ class QRCodeDisplay extends StatelessWidget {
                 Text(
                   'Bundle Purchase',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.6),
+                    color: const Color(0xFF83808E),
                     fontSize: isFullscreen ? 14 : 12,
                   ),
                 ),
@@ -402,12 +392,12 @@ class QRCodeDisplay extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: const Color(0xFF00D4FF).withOpacity(0.2),
+                      color: const Color(0xFFE11D48).withOpacity(0.2),
                       width: 1,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00D4FF).withOpacity(0.3),
+                        color: const Color(0xFFE11D48).withOpacity(0.3),
                         blurRadius: 12,
                         spreadRadius: 1,
                       ),
@@ -420,7 +410,7 @@ class QRCodeDisplay extends StatelessWidget {
                         workshopTitle,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: const Color(0xFF00D4FF),
+                          color: const Color(0xFFE11D48),
                           fontSize: isFullscreen ? 16 : 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -511,7 +501,7 @@ class QRCodeDisplay extends StatelessWidget {
           Text(
             'Generated ${order.qrCodeGeneratedTime}',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
+              color: const Color(0xFF83808E),
               fontSize: isFullscreen ? 14 : 12,
             ),
           ),
@@ -708,7 +698,7 @@ class QRCodeDisplay extends StatelessWidget {
             order.qrCodeStatus,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white,
+              color: const Color(0xFF121116),
               fontSize: isFullscreen ? 20 : 18,
               fontWeight: FontWeight.bold,
             ),
@@ -720,7 +710,7 @@ class QRCodeDisplay extends StatelessWidget {
               : 'Complete your payment to receive your QR code.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: const Color(0xFF52505C),
               fontSize: isFullscreen ? 16 : 14,
             ),
           ),
@@ -740,7 +730,7 @@ class QRCodeDisplay extends StatelessWidget {
             child: Text(
               '$label:',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
+                color: const Color(0xFF52505C),
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -750,7 +740,7 @@ class QRCodeDisplay extends StatelessWidget {
             child: Text(
               value,
               style: const TextStyle(
-                color: Colors.white,
+                color: const Color(0xFF121116),
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -797,14 +787,8 @@ class QRCodeDisplay extends StatelessWidget {
       }
 
       final fileName = 'qr_code_${workshopTitle.replaceAll(' ', '_')}.png';
-      final result = await ImageGallerySaver.saveImage(bytes, name: fileName);
-
-      if (result['isSuccess'] == true) {
-        _showSnackBar(context, 'QR code saved to gallery!');
-      } else {
-        final errorMsg = result['errorMessage'] ?? 'Unknown error';
-        _showSnackBar(context, 'Failed to save QR code: $errorMsg', isError: true);
-      }
+      await Gal.putImageBytes(bytes, name: fileName);
+      _showSnackBar(context, 'QR code saved to gallery!');
     } catch (e) {
       _showSnackBar(context, 'Failed to save QR code', isError: true);
     }

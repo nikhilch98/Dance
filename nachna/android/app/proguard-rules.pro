@@ -10,4 +10,6 @@
 # Keep Gson/JSON serialization models if used by plugins
 -keepattributes Signature
 -keepattributes *Annotation*
+# Optional Flutter Play Store deferred components (not used)
+-dontwarn com.google.android.play.core.**
 -dontwarn com.google.errorprone.annotations.**
