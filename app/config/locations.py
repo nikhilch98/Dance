@@ -150,6 +150,7 @@ STUDIO_DEFAULT_AREAS: Dict[str, str] = {
     "theroyaldancespace": "Koramangala",
     "beinrtribe": "Koramangala",
     "goodmove_studios": "Koramangala",
+    "chapterone.move": "Koramangala",
     # Mumbai
     "tangerineartsstudio": "Bandra West",
     "taranggstudio": "Bandra / Khar",
