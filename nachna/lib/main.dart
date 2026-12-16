@@ -49,9 +49,10 @@ void main() async {
     return true; // Prevent app crash by marking error as handled
   };
 
-  // Preload GlobalConfig and local auth credentials in parallel for instant cold start
+  // Lock portrait orientation + preload GlobalConfig and local auth credentials in parallel
   AppLogger.info('Initializing Global Config & Auth cache', tag: 'App');
   await Future.wait([
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
     GlobalConfig().initialize(),
     AuthService.preload(),
   ]);
