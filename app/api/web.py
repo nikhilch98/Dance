@@ -547,7 +547,32 @@ async def order_status_page(request: Request, order_id: str = None):
 @router.get("/admin/", response_class=HTMLResponse, include_in_schema=False)
 async def admin_portal_page(request: Request):
     """Serve the unified Nachna Admin Portal (Super Admin & Studio/Artist Admins)."""
-    return templates.TemplateResponse(request, "admin/portal.html", {"request": request})
+    from app.services.admin_portal import ADMIN_COOKIE_NAME, get_current_admin
+
+    admin_account = None
+    session_cookie = request.cookies.get(ADMIN_COOKIE_NAME)
+    if session_cookie:
+        try:
+            admin_account = get_current_admin(authorization=None, session_cookie=session_cookie)
+        except Exception:
+            admin_account = None
+
+    response = templates.TemplateResponse(
+        request,
+        "admin/portal.html",
+        {
+            "request": request,
+            "is_authenticated": admin_account is not None,
+            "initial_admin_name": (
+                f"{admin_account.get('name', '')} (@{admin_account.get('username', '')})"
+                if admin_account
+                else ""
+            ),
+            "initial_is_super": bool(admin_account and admin_account.get("role") == "super_admin"),
+        },
+    )
+    response.headers["Cache-Control"] = "no-store, private"
+    return response
 
 
 @router.get("/web/admin/workshop_details", response_class=HTMLResponse)

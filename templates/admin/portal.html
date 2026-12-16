@@ -766,7 +766,7 @@
 <body>
 
   <!-- LOGIN VIEW -->
-  <div id="loginView" class="login-wrap">
+  <div id="loginView" class="login-wrap{% if is_authenticated %} hidden{% endif %}">
     <div class="login-card">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <a href="/" class="brand">nachna<span class="brand-dot"></span></a>
@@ -793,13 +793,13 @@
   </div>
 
   <!-- PORTAL APP SHELL -->
-  <div id="portalView" class="hidden">
+  <div id="portalView" class="{% if not is_authenticated %}hidden{% endif %}">
     <header class="topbar">
       <div class="topbar-inner">
         <div class="top-left">
           <a href="/" class="brand" target="_blank" rel="noopener">nachna<span class="brand-dot"></span></a>
-          <span id="roleBadge" class="role-pill">Admin</span>
-          <span id="adminDisplayName" style="font-size:13px;color:var(--ink-2);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+          <span id="roleBadge" class="role-pill{% if not initial_is_super %} normal{% endif %}">{% if initial_is_super %}Super Admin{% else %}Studio / Artist Admin{% endif %}</span>
+          <span id="adminDisplayName" style="font-size:13px;color:var(--ink-2);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ initial_admin_name or '' }}</span>
         </div>
         <div class="top-right">
           <button type="button" class="btn btn-outline btn-sm" onclick="openPasswordModal()">Password</button>
@@ -1552,6 +1552,9 @@
 
   function switchTab(tab) {
     ACTIVE_TAB = tab;
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", `#${tab}`);
+    }
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
     ["analytics", "workshops", "pages", "accounts"].forEach(id => {
       document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== tab);
@@ -1646,7 +1649,10 @@
       document.getElementById("newArtistBtn").classList.remove("hidden");
     }
 
-    switchTab(isSuper ? "analytics" : "workshops");
+    const allowedTabIds = tabs.map(t => t.id);
+    const hashTab = (window.location.hash || "").replace(/^#/, "");
+    const initialTab = allowedTabIds.includes(hashTab) ? hashTab : (isSuper ? "analytics" : "workshops");
+    switchTab(initialTab);
   }
 
   // ---- LOGIN & LOGOUT ----
