@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/nachna_theme.dart';
+import '../utils/url_launcher_utils.dart';
 import 'cached_image.dart';
 
 /// Day section header with coral timeline dot and class count pill.
@@ -367,6 +368,7 @@ class WorkshopTimelineCard extends StatelessWidget {
   final int tierCount;
   final bool hasEarlyBird;
   final bool hasChoreoReel;
+  final String? choreoInstaLink;
   final String? artistImageUrl;
   final List<String>? artistImageUrls;
   final VoidCallback onTap;
@@ -383,6 +385,7 @@ class WorkshopTimelineCard extends StatelessWidget {
     required this.tierCount,
     required this.hasEarlyBird,
     required this.hasChoreoReel,
+    this.choreoInstaLink,
     this.artistImageUrl,
     this.artistImageUrls,
     required this.onTap,
@@ -467,22 +470,39 @@ class WorkshopTimelineCard extends StatelessWidget {
                                           ),
                                         ),
                                       if (hasChoreoReel)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 7,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: NachnaTheme.subtle,
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                          ),
-                                          child: const Text(
-                                            '▶ Reel',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: NachnaTheme.ink2,
+                                        Tooltip(
+                                          message: 'Watch Choreo Reel',
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: (choreoInstaLink != null &&
+                                                    choreoInstaLink!.isNotEmpty)
+                                                ? () => UrlLauncherUtils
+                                                    .launchInstagram(
+                                                      choreoInstaLink!,
+                                                    )
+                                                : null,
+                                            child: Container(
+                                              width: 24,
+                                              height: 24,
+                                              decoration: BoxDecoration(
+                                                color: NachnaTheme.accent,
+                                                shape: BoxShape.circle,
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: NachnaTheme.accent
+                                                        .withOpacity(0.32),
+                                                    blurRadius: 6,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: const Center(
+                                                child: Icon(
+                                                  Icons.play_arrow_rounded,
+                                                  size: 16,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),

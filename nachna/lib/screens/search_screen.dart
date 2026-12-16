@@ -495,6 +495,7 @@ class _SearchScreenState extends State<SearchScreen>
               NachnaTheme.parsePriceTiers(w.currentPrice, w.pricingInfo).length,
           hasEarlyBird: NachnaTheme.hasEarlyBird(w.pricingInfo),
           hasChoreoReel: w.choreoInstaLink?.isNotEmpty ?? false,
+          choreoInstaLink: w.choreoInstaLink,
           artistImageUrls: artistImgs,
           onTap: () => _openWorkshop(w),
         );

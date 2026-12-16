@@ -253,7 +253,7 @@ window.NachnaWeb = (() => {
           <div class="tl-time-row">
             <span class="tl-time tabular">${esc(w.time)}</span>
             ${w.hasEarlyBird ? `<span class="badge-eb">Early Bird</span>` : ""}
-            ${w.choreoLink ? `<span class="badge-reel">▶ Choreo Reel</span>` : ""}
+            ${w.choreoLink ? `<a class="reel-play-btn" href="${esc(w.choreoLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="Watch Choreo Reel" title="Watch Choreo Reel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z"/></svg></a>` : ""}
           </div>
           <div class="tl-song">${esc(w.song)}</div>
           <div class="tl-artist">${esc(w.artist)}</div>
@@ -336,13 +336,8 @@ window.NachnaWeb = (() => {
         ${w.tiers.map((t) => `<div class="tier-row tabular">${esc(t)}</div>`).join("")}
       </div>
 
-      ${w.choreoLink ? `
-        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-          <a class="btn-outline" style="height:36px;font-size:12.5px;" href="${esc(w.choreoLink)}" target="_blank" rel="noopener">Watch Choreo Reel &nearr;</a>
-        </div>
-      ` : ""}
-
-      <div style="display:flex;gap:8px;margin-top:18px;">
+      <div style="display:flex;gap:8px;margin-top:18px;align-items:center;">
+        ${w.choreoLink ? `<a class="reel-play-btn reel-play-lg" href="${esc(w.choreoLink)}" target="_blank" rel="noopener" aria-label="Watch Choreo Reel" title="Watch Choreo Reel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z"/></svg></a>` : ""}
         <a class="btn-black" style="flex:1;height:44px;font-size:14px;" href="${esc(regHref)}" target="_blank" rel="noopener">
           ${esc(regLabel)}
         </a>

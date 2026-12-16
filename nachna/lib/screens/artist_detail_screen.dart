@@ -415,6 +415,7 @@ class _ArtistDetailScreenState extends State<ArtistDetailScreen> {
                                     NachnaTheme.hasEarlyBird(w.pricingInfo),
                                 hasChoreoReel:
                                     w.choreoInstaLink?.isNotEmpty ?? false,
+                                choreoInstaLink: w.choreoInstaLink,
                                 artistImageUrls: collabImgs.isNotEmpty
                                     ? collabImgs
                                     : (avatarUrl != null && avatarUrl.isNotEmpty

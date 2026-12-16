@@ -339,36 +339,38 @@ class WorkshopDetailModal extends StatelessWidget {
               ],
             ),
           ),
-          if (workshop.choreoInstaLink?.isNotEmpty ?? false) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => UrlLauncherUtils.launchInstagram(
-                    workshop.choreoInstaLink!,
-                  ),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                  label: const Text('Choreo Reel'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: NachnaTheme.ink,
-                    side: const BorderSide(color: NachnaTheme.border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
           const SizedBox(height: 18),
           Row(
             children: [
+              if (workshop.choreoInstaLink?.isNotEmpty ?? false) ...[
+                Tooltip(
+                  message: 'Watch Choreo Reel',
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Material(
+                      color: NachnaTheme.accent,
+                      shape: const CircleBorder(),
+                      elevation: 2,
+                      shadowColor: NachnaTheme.accent.withOpacity(0.4),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => UrlLauncherUtils.launchInstagram(
+                          workshop.choreoInstaLink!,
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.play_arrow_rounded,
+                            size: 26,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
               if (canRegister)
                 Expanded(
                   child: SizedBox(
