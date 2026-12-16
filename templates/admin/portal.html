@@ -159,6 +159,7 @@
       outline: none;
       transition: border-color 0.14s, box-shadow 0.14s;
     }
+    .input { min-height: 40px; }
     .input:focus, .select:focus, .textarea:focus {
       border-color: var(--ink);
       box-shadow: 0 0 0 3px rgba(18, 17, 22, 0.07);
@@ -166,6 +167,259 @@
     .textarea { min-height: 82px; resize: vertical; }
     .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .field-hint { font-size: 11.5px; color: var(--ink-3); margin-top: 4px; }
+
+    /* Custom Editorial Dropdown (NSelect) */
+    .nsel {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+    .nsel-trigger {
+      width: 100%;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .nsel-trigger:hover {
+      border-color: rgba(18, 17, 22, 0.34);
+      background: #fdfcfa;
+    }
+    .nsel.open .nsel-trigger,
+    .nsel-trigger:focus-visible {
+      outline: none;
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(18, 17, 22, 0.08);
+    }
+    .nsel-trigger-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .nsel-trigger-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .nsel-trigger-label.placeholder { color: var(--ink-3); font-weight: 400; }
+    .nsel-chevron {
+      width: 15px;
+      height: 15px;
+      color: var(--ink-3);
+      flex-shrink: 0;
+      transition: transform 0.16s ease, color 0.15s ease;
+    }
+    .nsel.open .nsel-chevron { transform: rotate(180deg); color: var(--ink); }
+    .nsel-menu {
+      position: fixed;
+      z-index: 350;
+      background: var(--surface);
+      border: 1px solid rgba(18, 17, 22, 0.12);
+      border-radius: 12px;
+      box-shadow: 0 18px 46px rgba(18, 17, 22, 0.16), 0 4px 12px rgba(18, 17, 22, 0.06);
+      padding: 5px;
+      max-height: 248px;
+      overflow-y: auto;
+      display: none;
+    }
+    .nsel-menu.open { display: block; }
+    .nsel-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.1s ease, color 0.1s ease;
+    }
+    .nsel-opt:hover { background: var(--subtle); }
+    .nsel-opt.selected {
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .nsel-opt-sub { font-size: 11.5px; color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+    .nsel-check {
+      width: 14px;
+      height: 14px;
+      color: var(--accent);
+      flex-shrink: 0;
+      opacity: 0;
+    }
+    .nsel-opt.selected .nsel-check { opacity: 1; }
+
+    /* Locked Studio Pill */
+    .studio-locked-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .studio-locked-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .studio-locked-left img {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #fff;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .studio-locked-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .studio-locked-area {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .studio-locked-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-3);
+      flex-shrink: 0;
+    }
+
+    /* Structured Pricing Tiers Builder */
+    .tiers-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tier-builder-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) 34px;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 7px 8px;
+    }
+    .tier-name-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .rupee-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .rupee-prefix {
+      position: absolute;
+      left: 11px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+    .rupee-input-wrap .input {
+      padding-left: 26px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tier-del-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-3);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .tier-del-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(225, 29, 72, 0.18);
+    }
+    .tiers-footer {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .tier-chip {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px dashed var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tier-chip:hover {
+      border-style: solid;
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--subtle);
+    }
+
+    /* Registration split */
+    .wa-phone-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+    .reg-split-grid {
+      display: grid;
+      grid-template-columns: 168px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
 
     .alert {
       padding: 10px 13px;
@@ -357,7 +611,7 @@
       margin-bottom: 16px;
     }
     .filter-row .input { max-width: 280px; }
-    .filter-row .select { max-width: 210px; }
+    .filter-row .nsel { max-width: 220px; }
 
     .item-list { display: flex; flex-direction: column; gap: 10px; }
     .ws-card {
@@ -503,6 +757,8 @@
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .analytics-grid { grid-template-columns: 1fr; }
       .field-grid { grid-template-columns: 1fr; }
+      .reg-split-grid { grid-template-columns: 1fr; }
+      .tier-builder-row { grid-template-columns: minmax(0, 1fr) 110px 32px; }
       .topbar-inner, .tabs-bar, .container { padding-left: 14px; padding-right: 14px; }
     }
   </style>
@@ -581,8 +837,8 @@
         </div>
         <div class="filter-row">
           <input id="wsSearch" class="input" type="search" placeholder="Search song, artist, or studio..." oninput="renderWorkshops()" />
-          <select id="wsStudioFilter" class="select" onchange="renderWorkshops()"></select>
-          <select id="wsCityFilter" class="select hidden" onchange="renderWorkshops()"></select>
+          <div id="wsStudioFilterWrap" class="nsel"></div>
+          <div id="wsCityFilterWrap" class="nsel hidden"></div>
         </div>
         <div id="workshopsRoot" class="item-list"></div>
       </section>
@@ -634,16 +890,19 @@
         <button type="button" class="modal-close" onclick="closeModal('workshopModal')">&times;</button>
       </div>
       <div id="wsModalErr" class="alert alert-error hidden"></div>
-      <form id="wsForm">
+      <form id="wsForm" novalidate>
         <input type="hidden" id="wsEditId" />
+        <input type="hidden" id="wsEditEventType" value="workshop" />
         <div class="field-grid">
           <div class="field">
             <label for="wsSong">Song / Workshop Title *</label>
             <input id="wsSong" class="input" required placeholder="e.g. Akh Lad Jave" />
           </div>
           <div class="field">
-            <label for="wsStudio">Studio *</label>
-            <select id="wsStudio" class="select" required></select>
+            <label>Studio *</label>
+            <input type="hidden" id="wsStudioVal" />
+            <div id="wsStudioSelectWrap" class="nsel"></div>
+            <div id="wsStudioLocked" class="studio-locked-pill hidden"></div>
           </div>
         </div>
 
@@ -653,19 +912,9 @@
           <div id="wsArtistBox" class="scope-box" style="max-height:130px;"></div>
         </div>
 
-        <div class="field-grid">
-          <div class="field">
-            <label for="wsBy">Display Artist Name</label>
-            <input id="wsBy" class="input" placeholder="Auto-filled from linked artist, or type name" />
-          </div>
-          <div class="field">
-            <label for="wsType">Event Type</label>
-            <select id="wsType" class="select">
-              <option value="workshop">Workshop</option>
-              <option value="intensive">Intensive</option>
-              <option value="regulars">Regulars</option>
-            </select>
-          </div>
+        <div class="field">
+          <label for="wsBy">Display Artist Name</label>
+          <input id="wsBy" class="input" placeholder="Auto-filled from linked artist, or type name" />
         </div>
 
         <div class="field-grid">
@@ -675,30 +924,45 @@
           </div>
           <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div>
-              <label for="wsStart">Start *</label>
-              <input id="wsStart" class="input" required placeholder="05:00 PM" />
+              <label>Start *</label>
+              <div id="wsStartWrap" class="nsel"></div>
             </div>
             <div>
-              <label for="wsEnd">End</label>
-              <input id="wsEnd" class="input" placeholder="07:00 PM" />
+              <label>End</label>
+              <div id="wsEndWrap" class="nsel"></div>
             </div>
           </div>
         </div>
 
         <div class="field">
-          <label for="wsPricing">Pricing Tiers (one per line)</label>
-          <textarea id="wsPricing" class="textarea" placeholder="Early Bird: ₹850&#10;Regular: ₹950&#10;OTS: ₹1200"></textarea>
+          <label>Pricing Tiers</label>
+          <div id="wsPricingRows" class="tiers-wrap"></div>
+          <div id="wsPricingFooter" class="tiers-footer"></div>
         </div>
 
-        <div class="field-grid">
-          <div class="field">
-            <label for="wsPayLink">Registration Link or Phone *</label>
-            <input id="wsPayLink" class="input" required placeholder="https://..." />
+        <div class="field">
+          <div class="reg-split-grid">
+            <div>
+              <label>Registration Type *</label>
+              <div id="wsPayTypeWrap" class="nsel"></div>
+            </div>
+            <div id="wsPayUrlGroup">
+              <label for="wsPayUrl">Registration Link *</label>
+              <input id="wsPayUrl" class="input" type="url" placeholder="https://rzp.io/... or booking link" />
+            </div>
+            <div id="wsPayWaGroup" class="hidden">
+              <label for="wsWaPhone">WhatsApp Phone Number *</label>
+              <div class="wa-phone-row">
+                <div id="wsWaCodeWrap" class="nsel"></div>
+                <input id="wsWaPhone" class="input tabular" type="tel" inputmode="numeric" maxlength="15" placeholder="99789 92575" />
+              </div>
+            </div>
           </div>
-          <div class="field">
-            <label for="wsChoreo">Choreo Reel Instagram URL (optional)</label>
-            <input id="wsChoreo" class="input" placeholder="https://www.instagram.com/reel/..." />
-          </div>
+        </div>
+
+        <div class="field">
+          <label for="wsChoreo">Choreo Reel Instagram URL (optional)</label>
+          <input id="wsChoreo" class="input" placeholder="https://www.instagram.com/reel/..." />
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
@@ -731,11 +995,8 @@
         </div>
         <div class="field-grid">
           <div class="field">
-            <label for="accRole">Role</label>
-            <select id="accRole" class="select" onchange="toggleAccScopeVisibility()">
-              <option value="admin">Studio / Artist Admin</option>
-              <option value="super_admin">Super Admin</option>
-            </select>
+            <label>Role</label>
+            <div id="accRoleWrap" class="nsel"></div>
           </div>
           <div class="field" id="accPasswordField">
             <label for="accPassword">Password (optional)</label>
@@ -781,7 +1042,7 @@
         <div class="field"><label>Studio Name</label><input id="stEditName" class="input" required /></div>
         <div class="field-grid">
           <div class="field"><label>Neighborhood / Area</label><input id="stEditArea" class="input" placeholder="e.g. Koramangala" /></div>
-          <div class="field"><label>City</label><select id="stEditCity" class="select"></select></div>
+          <div class="field"><label>City</label><div id="stEditCityWrap" class="nsel"></div></div>
         </div>
         <div class="field"><label>Instagram Link</label><input id="stEditInsta" class="input" /></div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
@@ -849,10 +1110,422 @@
   let WS_SELECTED_ARTISTS = new Set();
   let ACC_SELECTED_STUDIOS = new Set();
   let ACC_SELECTED_ARTISTS = new Set();
+  let WS_PRICING_ROWS = [];
+  let WS_END_MANUALLY_SET = false;
 
   const esc = (s) => String(s ?? "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+  // ---- REUSABLE CUSTOM EDITORIAL DROPDOWN (NSelect) ----
+  const CHEVRON_SVG = `<svg class="nsel-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5"/></svg>`;
+  const CHECK_SVG = `<svg class="nsel-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5L8.2 14.2L15.8 6.3"/></svg>`;
+  const LOCK_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+  const CLOCK_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-3);flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+
+  let ACTIVE_NSEL = null;
+  const NSEL_REGISTRY = new Map();
+
+  function closeAllSelects() {
+    if (!ACTIVE_NSEL) return;
+    const inst = ACTIVE_NSEL;
+    ACTIVE_NSEL = null;
+    inst.container.classList.remove("open");
+    inst.menu.classList.remove("open");
+  }
+
+  function positionSelectMenu(inst) {
+    const rect = inst.trigger.getBoundingClientRect();
+    const menu = inst.menu;
+    const menuW = Math.max(rect.width, inst.minMenuWidth || 0);
+    menu.style.width = `${menuW}px`;
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - menuW - 8));
+    menu.style.left = `${left}px`;
+
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const estH = Math.min(248, (inst.options.length * 36) + 12);
+    if (spaceBelow < estH && spaceAbove > spaceBelow) {
+      menu.style.top = "auto";
+      menu.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+      menu.style.maxHeight = `${Math.min(248, Math.max(120, spaceAbove - 6))}px`;
+    } else {
+      menu.style.bottom = "auto";
+      menu.style.top = `${rect.bottom + 6}px`;
+      menu.style.maxHeight = `${Math.min(248, Math.max(120, spaceBelow - 6))}px`;
+    }
+  }
+
+  function createNSelect(containerOrId, opts = {}) {
+    const container = typeof containerOrId === "string" ? document.getElementById(containerOrId) : containerOrId;
+    if (!container) return null;
+    const prev = NSEL_REGISTRY.get(container);
+    if (prev && prev.menu && prev.menu.parentNode) {
+      prev.menu.parentNode.removeChild(prev.menu);
+    }
+
+    const menu = document.createElement("div");
+    menu.className = "nsel-menu";
+    document.body.appendChild(menu);
+
+    const inst = {
+      container,
+      menu,
+      trigger: null,
+      options: opts.options || [],
+      value: opts.value ?? "",
+      placeholder: opts.placeholder || "Select...",
+      iconHtml: opts.iconHtml || "",
+      tabular: Boolean(opts.tabular),
+      minMenuWidth: opts.minMenuWidth || 0,
+      onChange: opts.onChange || null,
+      setOptions(newOpts, newVal) {
+        this.options = newOpts || [];
+        if (newVal !== undefined) this.value = newVal;
+        else if (!this.options.some(o => String(o.value) === String(this.value))) {
+          this.value = this.options.length ? this.options[0].value : "";
+        }
+        this.render();
+      },
+      setValue(val, fire = false) {
+        this.value = val ?? "";
+        this.render();
+        if (fire && this.onChange) this.onChange(this.value);
+      },
+      getValue() {
+        return this.value;
+      },
+      render() {
+        const sel = this.options.find(o => String(o.value) === String(this.value));
+        const label = sel ? sel.label : this.placeholder;
+        const isPlaceholder = !sel || (sel.isPlaceholder === true);
+        this.container.innerHTML = `
+          <button type="button" class="nsel-trigger${this.tabular ? " tabular" : ""}" aria-haspopup="listbox">
+            <span class="nsel-trigger-main">
+              ${sel && sel.iconHtml ? sel.iconHtml : this.iconHtml}
+              <span class="nsel-trigger-label${isPlaceholder ? " placeholder" : ""}">${esc(label)}</span>
+            </span>
+            ${CHEVRON_SVG}
+          </button>
+        `;
+        this.trigger = this.container.querySelector(".nsel-trigger");
+        this.trigger.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const wasOpen = ACTIVE_NSEL === this;
+          closeAllSelects();
+          if (!wasOpen) {
+            this.renderMenu();
+            ACTIVE_NSEL = this;
+            this.container.classList.add("open");
+            this.menu.classList.add("open");
+            positionSelectMenu(this);
+            const activeEl = this.menu.querySelector(".nsel-opt.selected");
+            if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
+          }
+        });
+      },
+      renderMenu() {
+        this.menu.innerHTML = this.options.map((o, idx) => {
+          const isSel = String(o.value) === String(this.value);
+          return `
+            <button type="button" class="nsel-opt${isSel ? " selected" : ""}${this.tabular ? " tabular" : ""}" data-idx="${idx}">
+              <span style="display:inline-flex;align-items:center;gap:7px;min-width:0;overflow:hidden;">
+                ${o.iconHtml || ""}
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(o.label)}${o.sub ? `<span class="nsel-opt-sub">${esc(o.sub)}</span>` : ""}</span>
+              </span>
+              ${CHECK_SVG}
+            </button>
+          `;
+        }).join("");
+        this.menu.querySelectorAll(".nsel-opt").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const chosen = this.options[Number(btn.dataset.idx)];
+            if (!chosen) return;
+            const changed = String(chosen.value) !== String(this.value);
+            this.value = chosen.value;
+            this.render();
+            closeAllSelects();
+            if (changed && this.onChange) this.onChange(this.value);
+          });
+        });
+      },
+      destroy() {
+        if (ACTIVE_NSEL === this) closeAllSelects();
+        if (this.menu && this.menu.parentNode) this.menu.parentNode.removeChild(this.menu);
+        NSEL_REGISTRY.delete(this.container);
+      },
+    };
+    NSEL_REGISTRY.set(container, inst);
+    inst.render();
+    return inst;
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!ACTIVE_NSEL) return;
+    if (!ACTIVE_NSEL.container.contains(e.target) && !ACTIVE_NSEL.menu.contains(e.target)) {
+      closeAllSelects();
+    }
+  });
+  window.addEventListener("resize", () => { if (ACTIVE_NSEL) positionSelectMenu(ACTIVE_NSEL); });
+  window.addEventListener("scroll", (e) => {
+    if (!ACTIVE_NSEL) return;
+    if (ACTIVE_NSEL.menu.contains(e.target)) return;
+    positionSelectMenu(ACTIVE_NSEL);
+  }, true);
+
+  // ---- TIME SLOT HELPERS ----
+  function formatMinutes12h(totalMins) {
+    const minsNorm = ((totalMins % 1440) + 1440) % 1440;
+    const h24 = Math.floor(minsNorm / 60);
+    const m = minsNorm % 60;
+    const ampm = h24 >= 12 ? "PM" : "AM";
+    const h12 = h24 % 12 || 12;
+    return `${String(h12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+  }
+
+  function parseTimeToMinutes(str) {
+    if (!str) return null;
+    const s = String(str).trim().toUpperCase();
+    const m12 = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/);
+    if (m12) {
+      let h = parseInt(m12[1], 10);
+      const mi = parseInt(m12[2] || "0", 10);
+      if (m12[3] === "PM" && h !== 12) h += 12;
+      if (m12[3] === "AM" && h === 12) h = 0;
+      return h * 60 + mi;
+    }
+    const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+    if (m24) {
+      return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
+    }
+    return null;
+  }
+
+  function buildTimeOptions(includeNone = false, extraTime = "") {
+    const slots = [];
+    const seen = new Set();
+    if (includeNone) {
+      slots.push({ value: "", label: "None (optional)", isPlaceholder: true });
+    }
+    const minsList = [];
+    for (let m = 6 * 60; m <= 23 * 60 + 45; m += 15) minsList.push(m);
+    const extraMin = parseTimeToMinutes(extraTime);
+    if (extraMin !== null && !minsList.includes(extraMin)) {
+      minsList.push(extraMin);
+      minsList.sort((a, b) => a - b);
+    }
+    for (const m of minsList) {
+      const lbl = formatMinutes12h(m);
+      if (seen.has(lbl)) continue;
+      seen.add(lbl);
+      slots.push({ value: lbl, label: lbl });
+    }
+    return slots;
+  }
+
+  // ---- PRICING TIER BUILDER HELPERS ----
+  const TIER_PRESETS = [
+    { value: "Early Bird", label: "Early Bird" },
+    { value: "Regular", label: "Regular" },
+    { value: "Phase 1", label: "Phase 1" },
+    { value: "Phase 2", label: "Phase 2" },
+    { value: "OTS", label: "On the Spot (OTS)" },
+    { value: "Group of 3", label: "Group of 3" },
+    { value: "Student", label: "Student" },
+    { value: "__custom__", label: "Custom tier..." },
+  ];
+  const PRESET_VALUES = new Set(TIER_PRESETS.filter(t => t.value !== "__custom__").map(t => t.value));
+  const TIER_ROW_SELECTS = [];
+
+  function parsePricingInfoToRows(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return [{ preset: "Early Bird", customLabel: "", price: "" }];
+    const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const rows = [];
+    for (const line of lines) {
+      let label = "";
+      let price = "";
+      // Format: "Early Bird: ₹850" or "Early Bird - Rs 850"
+      const m1 = line.match(/^([^:₹]+?)[\s:\-]+(?:₹|Rs\.?|INR)?\s*(\d[\d,]*)/i);
+      // Format: "₹850 (Early Bird)"
+      const m2 = line.match(/^(?:₹|Rs\.?|INR)\s*(\d[\d,]*)\s*(?:\(([^)]+)\)|[-:]\s*(.+))?$/i);
+      if (m2) {
+        price = m2[1].replace(/,/g, "");
+        label = (m2[2] || m2[3] || "Regular").trim();
+      } else if (m1) {
+        label = m1[1].trim();
+        price = m1[2].replace(/,/g, "");
+      } else {
+        const mNum = line.match(/(\d[\d,]*)/);
+        price = mNum ? mNum[1].replace(/,/g, "") : "";
+        label = line.replace(/(?:₹|Rs\.?|INR)?\s*\d[\d,]*/gi, "").replace(/[:\-()]/g, "").trim() || "Regular";
+      }
+      // Normalize OTS aliases
+      if (/^(on[\s-]*the[\s-]*spot|ots)$/i.test(label)) label = "OTS";
+      else if (/^early\s*bird$/i.test(label)) label = "Early Bird";
+      else if (/^regular$/i.test(label)) label = "Regular";
+      else if (/^phase\s*1$/i.test(label)) label = "Phase 1";
+      else if (/^phase\s*2$/i.test(label)) label = "Phase 2";
+
+      if (PRESET_VALUES.has(label)) {
+        rows.push({ preset: label, customLabel: "", price });
+      } else {
+        rows.push({ preset: "__custom__", customLabel: label, price });
+      }
+    }
+    return rows.length ? rows : [{ preset: "Early Bird", customLabel: "", price: "" }];
+  }
+
+  function serializePricingRows() {
+    const lines = [];
+    for (const r of WS_PRICING_ROWS) {
+      const priceClean = String(r.price || "").replace(/[^\d]/g, "");
+      if (!priceClean) continue;
+      const tierName = r.preset === "__custom__" ? (r.customLabel || "").trim() : r.preset;
+      lines.push(tierName ? `${tierName}: ₹${priceClean}` : `₹${priceClean}`);
+    }
+    return lines.join("\n");
+  }
+
+  function renderPricingBuilder() {
+    while (TIER_ROW_SELECTS.length) TIER_ROW_SELECTS.pop().destroy();
+    const wrap = document.getElementById("wsPricingRows");
+    const footer = document.getElementById("wsPricingFooter");
+
+    if (!WS_PRICING_ROWS.length) {
+      wrap.innerHTML = `<div style="font-size:12.5px;color:var(--ink-3);padding:8px 10px;border:1px dashed var(--border-strong);border-radius:10px;background:var(--bg);">No pricing tiers added yet (will show as TBA / See details).</div>`;
+    } else {
+      wrap.innerHTML = WS_PRICING_ROWS.map((r, idx) => `
+        <div class="tier-builder-row" data-row="${idx}">
+          <div class="tier-name-stack">
+            <div class="nsel" id="wsTierSel_${idx}"></div>
+            <input type="text" class="input${r.preset === "__custom__" ? "" : " hidden"}" id="wsTierCustom_${idx}" value="${esc(r.customLabel || "")}" placeholder="e.g. Combo Both Classes" style="min-height:36px;padding:6px 10px;font-size:13px;" />
+          </div>
+          <div class="rupee-input-wrap">
+            <span class="rupee-prefix">₹</span>
+            <input type="number" class="input" id="wsTierPrice_${idx}" min="0" step="1" inputmode="numeric" value="${esc(r.price || "")}" placeholder="850" />
+          </div>
+          <button type="button" class="tier-del-btn" onclick="removePricingTier(${idx})" title="Remove tier" aria-label="Remove tier">&times;</button>
+        </div>
+      `).join("");
+
+      WS_PRICING_ROWS.forEach((r, idx) => {
+        const selInst = createNSelect(`wsTierSel_${idx}`, {
+          options: TIER_PRESETS,
+          value: r.preset || "Early Bird",
+          minMenuWidth: 190,
+          onChange: (val) => {
+            WS_PRICING_ROWS[idx].preset = val;
+            const customEl = document.getElementById(`wsTierCustom_${idx}`);
+            if (customEl) {
+              customEl.classList.toggle("hidden", val !== "__custom__");
+              if (val === "__custom__") customEl.focus();
+            }
+          },
+        });
+        if (selInst) TIER_ROW_SELECTS.push(selInst);
+
+        const customEl = document.getElementById(`wsTierCustom_${idx}`);
+        if (customEl) {
+          customEl.addEventListener("input", () => {
+            WS_PRICING_ROWS[idx].customLabel = customEl.value;
+          });
+        }
+        const priceEl = document.getElementById(`wsTierPrice_${idx}`);
+        if (priceEl) {
+          priceEl.addEventListener("input", () => {
+            WS_PRICING_ROWS[idx].price = priceEl.value;
+          });
+        }
+      });
+    }
+
+    const usedPresets = new Set(WS_PRICING_ROWS.map(r => r.preset));
+    const quickChips = ["Early Bird", "Regular", "Phase 2", "OTS"].filter(p => !usedPresets.has(p));
+    footer.innerHTML = `
+      <button type="button" class="btn btn-outline btn-sm" onclick="addPricingTier()">+ Add Tier</button>
+      ${quickChips.map(p => `<button type="button" class="tier-chip" onclick="addPricingTier('${esc(p)}')">+ ${esc(p)}</button>`).join("")}
+    `;
+  }
+
+  window.addPricingTier = (presetName = "") => {
+    const used = new Set(WS_PRICING_ROWS.map(r => r.preset));
+    const fallback = ["Early Bird", "Regular", "OTS", "Phase 2", "Group of 3"].find(p => !used.has(p)) || "__custom__";
+    WS_PRICING_ROWS.push({ preset: presetName || fallback, customLabel: "", price: "" });
+    renderPricingBuilder();
+    const lastIdx = WS_PRICING_ROWS.length - 1;
+    const focusEl = (WS_PRICING_ROWS[lastIdx].preset === "__custom__")
+      ? document.getElementById(`wsTierCustom_${lastIdx}`)
+      : document.getElementById(`wsTierPrice_${lastIdx}`);
+    if (focusEl) focusEl.focus();
+  };
+
+  window.removePricingTier = (idx) => {
+    WS_PRICING_ROWS.splice(idx, 1);
+    renderPricingBuilder();
+  };
+
+  // ---- COUNTRY CODES & REGISTRATION SPLIT ----
+  const COUNTRY_CODES = [
+    { value: "+91", label: "+91", sub: "India" },
+    { value: "+1", label: "+1", sub: "US / CA" },
+    { value: "+44", label: "+44", sub: "UK" },
+    { value: "+971", label: "+971", sub: "UAE" },
+    { value: "+65", label: "+65", sub: "Singapore" },
+    { value: "+61", label: "+61", sub: "Australia" },
+  ];
+
+  const REG_TYPE_OPTIONS = [
+    {
+      value: "url",
+      label: "Link",
+      iconHtml: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-2);flex-shrink:0;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+    },
+    {
+      value: "whatsapp",
+      label: "WhatsApp",
+      iconHtml: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+    },
+  ];
+
+  let SEL_STUDIO_FILTER = null;
+  let SEL_CITY_FILTER = null;
+  let SEL_WS_STUDIO = null;
+  let SEL_WS_START = null;
+  let SEL_WS_END = null;
+  let SEL_WS_PAY_TYPE = null;
+  let SEL_WS_WA_CODE = null;
+  let SEL_ACC_ROLE = null;
+  let SEL_ST_CITY = null;
+
+  function updateRegTypeFields(typeVal) {
+    const isWa = typeVal === "whatsapp";
+    document.getElementById("wsPayUrlGroup").classList.toggle("hidden", isWa);
+    document.getElementById("wsPayWaGroup").classList.toggle("hidden", !isWa);
+  }
+
+  function parseWhatsAppPhone(raw) {
+    let s = String(raw || "").trim();
+    const waMatch = s.match(/wa\.me\/(\d+)/i);
+    if (waMatch) s = waMatch[1];
+    const hasPlus = s.startsWith("+");
+    let digits = s.replace(/[^\d]/g, "");
+    if (digits.length === 10) return { code: "+91", phone: digits };
+    for (const cc of COUNTRY_CODES) {
+      const ccDigits = cc.value.slice(1);
+      if ((hasPlus || digits.length > 10) && digits.startsWith(ccDigits) && digits.length - ccDigits.length >= 7) {
+        return { code: cc.value, phone: digits.slice(ccDigits.length) };
+      }
+    }
+    return { code: "+91", phone: digits };
+  }
+
+  document.getElementById("wsWaPhone").addEventListener("input", (e) => {
+    e.target.value = e.target.value.replace(/[^\d\s-]/g, "");
+  });
 
   function toast(msg) {
     const el = document.getElementById("toast");
@@ -872,7 +1545,10 @@
     return data;
   }
 
-  window.closeModal = (id) => document.getElementById(id).classList.remove("open");
+  window.closeModal = (id) => {
+    closeAllSelects();
+    document.getElementById(id).classList.remove("open");
+  };
 
   function switchTab(tab) {
     ACTIVE_TAB = tab;
@@ -917,20 +1593,54 @@
     ).join("");
     document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
-    // Populate studio/city filters
-    const studioFilter = document.getElementById("wsStudioFilter");
+    // Populate studio/city filters using custom editorial dropdowns
+    const studioFilterWrap = document.getElementById("wsStudioFilterWrap");
     const filterStudios = isSuper ? ME.all_studios : (ME.allowed_studios.length ? ME.allowed_studios : ME.all_studios);
-    studioFilter.innerHTML = `<option value="">All studios</option>` +
-      filterStudios.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-
-    const cityFilter = document.getElementById("wsCityFilter");
-    if (isSuper) {
-      cityFilter.classList.remove("hidden");
-      cityFilter.innerHTML = `<option value="">All cities</option>` +
-        ME.cities.map(c => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("");
+    if (filterStudios.length <= 1) {
+      studioFilterWrap.classList.add("hidden");
+      if (SEL_STUDIO_FILTER) SEL_STUDIO_FILTER.setValue("");
     } else {
-      cityFilter.classList.add("hidden");
+      studioFilterWrap.classList.remove("hidden");
+      SEL_STUDIO_FILTER = createNSelect(studioFilterWrap, {
+        options: [{ value: "", label: "All studios" }, ...filterStudios.map(s => ({ value: s.id, label: s.name, sub: s.area || s.city }))],
+        value: "",
+        onChange: () => renderWorkshops(),
+      });
     }
+
+    const cityFilterWrap = document.getElementById("wsCityFilterWrap");
+    if (isSuper) {
+      cityFilterWrap.classList.remove("hidden");
+      SEL_CITY_FILTER = createNSelect(cityFilterWrap, {
+        options: [{ value: "", label: "All cities" }, ...ME.cities.map(c => ({ value: c.slug, label: c.name }))],
+        value: "",
+        onChange: () => renderWorkshops(),
+      });
+    } else {
+      cityFilterWrap.classList.add("hidden");
+      if (SEL_CITY_FILTER) SEL_CITY_FILTER.setValue("");
+    }
+
+    // Initialize static modal custom dropdowns
+    SEL_WS_PAY_TYPE = createNSelect("wsPayTypeWrap", {
+      options: REG_TYPE_OPTIONS,
+      value: "url",
+      onChange: (val) => updateRegTypeFields(val),
+    });
+    SEL_WS_WA_CODE = createNSelect("wsWaCodeWrap", {
+      options: COUNTRY_CODES,
+      value: "+91",
+      tabular: true,
+      minMenuWidth: 165,
+    });
+    SEL_ACC_ROLE = createNSelect("accRoleWrap", {
+      options: [
+        { value: "admin", label: "Studio / Artist Admin" },
+        { value: "super_admin", label: "Super Admin" },
+      ],
+      value: "admin",
+      onChange: () => toggleAccScopeVisibility(),
+    });
 
     if (isSuper || ME.allowed_studios.length) {
       document.getElementById("newArtistBtn").classList.remove("hidden");
@@ -1120,8 +1830,8 @@
 
   window.renderWorkshops = () => {
     const q = (document.getElementById("wsSearch").value || "").trim().toLowerCase();
-    const st = document.getElementById("wsStudioFilter").value;
-    const ct = document.getElementById("wsCityFilter").value;
+    const st = SEL_STUDIO_FILTER ? SEL_STUDIO_FILTER.getValue() : "";
+    const ct = SEL_CITY_FILTER ? SEL_CITY_FILTER.getValue() : "";
 
     const list = WORKSHOPS.filter(w => {
       if (st && w.studio_id !== st) return false;
@@ -1182,12 +1892,70 @@
   };
 
   window.openWorkshopModal = (editId = "") => {
+    closeAllSelects();
     document.getElementById("wsModalErr").classList.add("hidden");
     const isSuper = ME.account.role === "super_admin";
     const studioOptions = (isSuper || ME.allowed_artists.length) ? ME.all_studios : ME.allowed_studios;
-    document.getElementById("wsStudio").innerHTML = studioOptions.map(s =>
-      `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.area || s.city)})</option>`
-    ).join("");
+    const studioSelectWrap = document.getElementById("wsStudioSelectWrap");
+    const studioLocked = document.getElementById("wsStudioLocked");
+    const studioHidden = document.getElementById("wsStudioVal");
+
+    const configureStudioControl = (selectedId) => {
+      const targetId = selectedId || (studioOptions[0] ? studioOptions[0].id : "");
+      studioHidden.value = targetId;
+      if (studioOptions.length === 1) {
+        const only = studioOptions[0];
+        studioSelectWrap.classList.add("hidden");
+        studioLocked.classList.remove("hidden");
+        studioLocked.innerHTML = `
+          <span class="studio-locked-left">
+            <img src="/api/image/studio/${esc(only.id)}" alt="" onerror="this.style.display='none'" />
+            <span class="studio-locked-name">${esc(only.name)} <span class="studio-locked-area">(${esc(only.area || only.city)})</span></span>
+          </span>
+          <span class="studio-locked-badge" title="Assigned studio">${LOCK_SVG}</span>
+        `;
+      } else {
+        studioLocked.classList.add("hidden");
+        studioSelectWrap.classList.remove("hidden");
+        SEL_WS_STUDIO = createNSelect(studioSelectWrap, {
+          options: studioOptions.map(s => ({ value: s.id, label: s.name, sub: s.area || s.city })),
+          value: targetId,
+          onChange: (val) => { studioHidden.value = val; },
+        });
+      }
+    };
+
+    const configureTimePickers = (startVal, endVal, isEdit) => {
+      WS_END_MANUALLY_SET = Boolean(isEdit && endVal);
+      const startOpts = buildTimeOptions(false, startVal);
+      const endOpts = buildTimeOptions(true, endVal);
+      const initStart = startVal || "05:00 PM";
+      const initEnd = endVal !== undefined ? endVal : "07:00 PM";
+
+      SEL_WS_START = createNSelect("wsStartWrap", {
+        options: startOpts,
+        value: initStart,
+        iconHtml: CLOCK_SVG,
+        tabular: true,
+        minMenuWidth: 148,
+        onChange: (newStart) => {
+          if (!WS_END_MANUALLY_SET && SEL_WS_END) {
+            const mins = parseTimeToMinutes(newStart);
+            if (mins !== null && mins + 120 <= 23 * 60 + 45) {
+              SEL_WS_END.setValue(formatMinutes12h(mins + 120));
+            }
+          }
+        },
+      });
+      SEL_WS_END = createNSelect("wsEndWrap", {
+        options: endOpts,
+        value: initEnd,
+        iconHtml: CLOCK_SVG,
+        tabular: true,
+        minMenuWidth: 158,
+        onChange: () => { WS_END_MANUALLY_SET = true; },
+      });
+    };
 
     document.getElementById("wsArtistFilter").value = "";
     WS_SELECTED_ARTISTS = new Set();
@@ -1197,24 +1965,50 @@
       if (!w) return;
       document.getElementById("wsModalTitle").textContent = "Edit Workshop";
       document.getElementById("wsEditId").value = w.id;
+      document.getElementById("wsEditEventType").value = w.event_type || "workshop";
       document.getElementById("wsSong").value = w.song;
-      document.getElementById("wsStudio").value = w.studio_id;
+      configureStudioControl(w.studio_id);
       document.getElementById("wsBy").value = w.by || "";
-      document.getElementById("wsType").value = w.event_type || "workshop";
       document.getElementById("wsDate").value = w.date || "";
-      document.getElementById("wsStart").value = w.start_time || "";
-      document.getElementById("wsEnd").value = w.end_time || "";
-      document.getElementById("wsPricing").value = w.pricing_info || "";
-      document.getElementById("wsPayLink").value = w.payment_link || "";
+      configureTimePickers(w.start_time || "05:00 PM", w.end_time || "", true);
+      WS_PRICING_ROWS = parsePricingInfoToRows(w.pricing_info || "");
+      renderPricingBuilder();
+
+      const rawPay = (w.payment_link || "").trim();
+      const isWa = w.payment_link_type === "whatsapp" || (!/^https?:\/\//i.test(rawPay) && /\d{7,}/.test(rawPay)) || /wa\.me\//i.test(rawPay);
+      if (isWa) {
+        const parsed = parseWhatsAppPhone(rawPay);
+        SEL_WS_PAY_TYPE.setValue("whatsapp");
+        updateRegTypeFields("whatsapp");
+        SEL_WS_WA_CODE.setValue(parsed.code);
+        document.getElementById("wsWaPhone").value = parsed.phone;
+        document.getElementById("wsPayUrl").value = "";
+      } else {
+        SEL_WS_PAY_TYPE.setValue("url");
+        updateRegTypeFields("url");
+        document.getElementById("wsPayUrl").value = rawPay;
+        document.getElementById("wsWaPhone").value = "";
+      }
+
       document.getElementById("wsChoreo").value = w.choreo_insta_link || "";
       (w.artist_id_list || []).forEach(a => WS_SELECTED_ARTISTS.add(a));
     } else {
       document.getElementById("wsModalTitle").textContent = "Add Workshop";
       document.getElementById("wsEditId").value = "";
+      document.getElementById("wsEditEventType").value = "workshop";
       document.getElementById("wsForm").reset();
-      if (!isSuper && ME.allowed_studios.length === 1) {
-        document.getElementById("wsStudio").value = ME.allowed_studios[0].id;
-      }
+      const defaultStudioId = (!isSuper && ME.allowed_studios.length === 1) ? ME.allowed_studios[0].id : (studioOptions[0]?.id || "");
+      configureStudioControl(defaultStudioId);
+      configureTimePickers("05:00 PM", "07:00 PM", false);
+      WS_PRICING_ROWS = [{ preset: "Early Bird", customLabel: "", price: "" }];
+      renderPricingBuilder();
+
+      SEL_WS_PAY_TYPE.setValue("url");
+      updateRegTypeFields("url");
+      SEL_WS_WA_CODE.setValue("+91");
+      document.getElementById("wsPayUrl").value = "";
+      document.getElementById("wsWaPhone").value = "";
+
       if (!isSuper && ME.allowed_artists.length === 1 && !ME.allowed_studios.length) {
         WS_SELECTED_ARTISTS.add(ME.allowed_artists[0].id);
         document.getElementById("wsBy").value = ME.allowed_artists[0].name;
@@ -1228,20 +2022,76 @@
     e.preventDefault();
     const errEl = document.getElementById("wsModalErr");
     errEl.classList.add("hidden");
+    const showErr = (msg) => {
+      errEl.textContent = msg;
+      errEl.classList.remove("hidden");
+      errEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
     const editId = document.getElementById("wsEditId").value;
-    const payVal = document.getElementById("wsPayLink").value.trim();
+    const songVal = document.getElementById("wsSong").value.trim();
+    const studioId = document.getElementById("wsStudioVal").value;
+    const dateVal = document.getElementById("wsDate").value;
+    const startVal = SEL_WS_START ? SEL_WS_START.getValue() : "";
+    const endVal = SEL_WS_END ? SEL_WS_END.getValue() : "";
+
+    if (!songVal) return showErr("Please enter a song or workshop title.");
+    if (!studioId) return showErr("Please select a studio.");
+    if (!dateVal) return showErr("Please select a workshop date.");
+    if (!startVal) return showErr("Please select a start time.");
+    if (endVal) {
+      const sMin = parseTimeToMinutes(startVal);
+      const eMin = parseTimeToMinutes(endVal);
+      if (sMin !== null && eMin !== null && eMin <= sMin) {
+        return showErr("End time must be after start time.");
+      }
+    }
+
+    // Validate custom tier names if a price is entered
+    for (const r of WS_PRICING_ROWS) {
+      const pClean = String(r.price || "").replace(/[^\d]/g, "");
+      if (pClean && r.preset === "__custom__" && !(r.customLabel || "").trim()) {
+        return showErr("Please enter a name for your custom pricing tier.");
+      }
+    }
+
+    // Registration Type & Value validation
+    const regType = SEL_WS_PAY_TYPE ? SEL_WS_PAY_TYPE.getValue() : "url";
+    let paymentLink = "";
+    if (regType === "whatsapp") {
+      const cc = SEL_WS_WA_CODE ? SEL_WS_WA_CODE.getValue() : "+91";
+      const digits = (document.getElementById("wsWaPhone").value || "").replace(/[^\d]/g, "");
+      if (cc === "+91") {
+        if (digits.length !== 10) return showErr("Please enter a valid 10-digit Indian WhatsApp number.");
+        paymentLink = digits; // Matches iOS/Android PaymentLinkUtils (prepends 91) and web wa.me builder
+      } else {
+        if (digits.length < 7 || digits.length > 15) return showErr("Please enter a valid WhatsApp phone number.");
+        paymentLink = `${cc}${digits}`;
+      }
+    } else {
+      let urlVal = (document.getElementById("wsPayUrl").value || "").trim();
+      if (!urlVal) return showErr("Please enter a registration link.");
+      if (!/^https?:\/\//i.test(urlVal)) urlVal = `https://${urlVal}`;
+      try {
+        new URL(urlVal);
+      } catch (_) {
+        return showErr("Please enter a valid registration URL (e.g. https://rzp.io/...).");
+      }
+      paymentLink = urlVal;
+    }
+
     const payload = {
-      studio_id: document.getElementById("wsStudio").value,
-      song: document.getElementById("wsSong").value.trim(),
+      studio_id: studioId,
+      song: songVal,
       by: document.getElementById("wsBy").value.trim() || null,
       artist_id_list: Array.from(WS_SELECTED_ARTISTS),
-      date: document.getElementById("wsDate").value,
-      start_time: document.getElementById("wsStart").value.trim(),
-      end_time: document.getElementById("wsEnd").value.trim() || null,
-      pricing_info: document.getElementById("wsPricing").value.trim(),
-      payment_link: payVal,
-      payment_link_type: /^https?:\/\//i.test(payVal) ? "url" : "whatsapp",
-      event_type: document.getElementById("wsType").value,
+      date: dateVal,
+      start_time: startVal,
+      end_time: endVal || null,
+      pricing_info: serializePricingRows(),
+      payment_link: paymentLink,
+      payment_link_type: regType,
+      event_type: document.getElementById("wsEditEventType").value || "workshop",
       choreo_insta_link: document.getElementById("wsChoreo").value.trim() || null,
     };
 
@@ -1258,8 +2108,7 @@
       closeModal("workshopModal");
       await loadWorkshops();
     } catch (err) {
-      errEl.textContent = err.message;
-      errEl.classList.remove("hidden");
+      showErr(err.message);
     } finally {
       btn.disabled = false;
     }
@@ -1332,9 +2181,10 @@
     document.getElementById("stEditId").value = s.id;
     document.getElementById("stEditName").value = s.name;
     document.getElementById("stEditArea").value = s.area || "";
-    document.getElementById("stEditCity").innerHTML = ME.cities.map(c =>
-      `<option value="${esc(c.slug)}" ${c.slug === s.city ? "selected" : ""}>${esc(c.name)}</option>`
-    ).join("");
+    SEL_ST_CITY = createNSelect("stEditCityWrap", {
+      options: ME.cities.map(c => ({ value: c.slug, label: c.name })),
+      value: s.city || (ME.cities[0]?.slug || "bengaluru"),
+    });
     document.getElementById("stEditInsta").value = s.instagram_link || "";
     document.getElementById("studioModal").classList.add("open");
   };
@@ -1348,7 +2198,7 @@
         body: JSON.stringify({
           studio_name: document.getElementById("stEditName").value.trim(),
           area: document.getElementById("stEditArea").value.trim(),
-          city: document.getElementById("stEditCity").value,
+          city: SEL_ST_CITY ? SEL_ST_CITY.getValue() : "bengaluru",
           instagram_link: document.getElementById("stEditInsta").value.trim(),
         }),
       });
@@ -1493,7 +2343,7 @@
   };
 
   window.toggleAccScopeVisibility = () => {
-    const role = document.getElementById("accRole").value;
+    const role = SEL_ACC_ROLE ? SEL_ACC_ROLE.getValue() : "admin";
     document.getElementById("accScopesWrap").classList.toggle("hidden", role === "super_admin");
   };
 
@@ -1532,7 +2382,7 @@
       document.getElementById("accName").value = a.name;
       document.getElementById("accUsername").value = a.username;
       document.getElementById("accUsername").disabled = true;
-      document.getElementById("accRole").value = a.role;
+      if (SEL_ACC_ROLE) SEL_ACC_ROLE.setValue(a.role);
       document.getElementById("accPasswordField").classList.add("hidden");
       document.getElementById("accNotes").value = a.notes || "";
       (a.studio_ids || []).forEach(s => ACC_SELECTED_STUDIOS.add(s));
@@ -1542,6 +2392,7 @@
       document.getElementById("accSaveBtn").textContent = "Create Account";
       document.getElementById("accEditId").value = "";
       document.getElementById("accForm").reset();
+      if (SEL_ACC_ROLE) SEL_ACC_ROLE.setValue("admin");
       document.getElementById("accUsername").disabled = false;
       document.getElementById("accPasswordField").classList.remove("hidden");
     }
@@ -1561,7 +2412,7 @@
           method: "PUT",
           body: JSON.stringify({
             name: document.getElementById("accName").value.trim(),
-            role: document.getElementById("accRole").value,
+            role: SEL_ACC_ROLE ? SEL_ACC_ROLE.getValue() : "admin",
             studio_ids: Array.from(ACC_SELECTED_STUDIOS),
             artist_ids: Array.from(ACC_SELECTED_ARTISTS),
             notes: document.getElementById("accNotes").value.trim(),
@@ -1574,7 +2425,7 @@
           body: JSON.stringify({
             name: document.getElementById("accName").value.trim(),
             username: document.getElementById("accUsername").value.trim(),
-            role: document.getElementById("accRole").value,
+            role: SEL_ACC_ROLE ? SEL_ACC_ROLE.getValue() : "admin",
             password: document.getElementById("accPassword").value.trim() || null,
             studio_ids: Array.from(ACC_SELECTED_STUDIOS),
             artist_ids: Array.from(ACC_SELECTED_ARTISTS),
@@ -1653,6 +2504,10 @@
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
+      if (ACTIVE_NSEL) {
+        closeAllSelects();
+        return;
+      }
       document.querySelectorAll(".modal-bg.open").forEach(m => m.classList.remove("open"));
     }
   });
