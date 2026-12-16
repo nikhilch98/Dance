@@ -1,0 +1,11 @@
+# Copy this file to android/key.properties (gitignored) after generating your upload keystore:
+#   keytool -genkey -v -keystore ~/nachna-upload-keystore.jks \
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias nachna-upload
+#
+# Then fill in your values below and run:
+#   flutter build appbundle --release
+
+storePassword=REPLACE_WITH_KEYSTORE_PASSWORD
+keyPassword=REPLACE_WITH_KEY_PASSWORD
+keyAlias=nachna-upload
+storeFile=/absolute/path/to/nachna-upload-keystore.jks

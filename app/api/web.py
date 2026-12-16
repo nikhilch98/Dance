@@ -1,7 +1,8 @@
 """Web routes for serving static pages."""
 
-from typing import Optional
+import os
 import re
+from typing import Optional
 
 from fastapi import APIRouter, Request, HTTPException, Depends
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
@@ -79,9 +80,10 @@ BUNDLE_TEMPLATES = {
     }
 }
 
-# Constants for Apple App Site Association (Universal Links)
+# Constants for Apple App Site Association (Universal Links) & Android App Links
 APPLE_TEAM_ID = "TJ9YTH589R"
 IOS_BUNDLE_ID = "com.nachna.nachna"
+ANDROID_PACKAGE_NAME = "com.nachna.nachna"
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -159,6 +161,33 @@ async def aasa_well_known() -> JSONResponse:
 async def aasa_root() -> JSONResponse:
     """Serve AASA from the root as an additional location."""
     return JSONResponse(content=_aasa_payload(), media_type="application/json")
+
+
+# --- Android App Links (Digital Asset Links) ---
+# Set ANDROID_APP_SHA256_FINGERPRINTS in .env (comma-separated SHA-256 cert fingerprints
+# from Google Play Console -> App signing and/or local upload keystore).
+
+def _assetlinks_payload() -> list:
+    raw = os.environ.get("ANDROID_APP_SHA256_FINGERPRINTS", "")
+    fingerprints = [fp.strip() for fp in raw.split(",") if fp.strip()]
+    if not fingerprints:
+        return []
+    return [
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": ANDROID_PACKAGE_NAME,
+                "sha256_cert_fingerprints": fingerprints,
+            },
+        }
+    ]
+
+
+@router.get("/.well-known/assetlinks.json", include_in_schema=False)
+async def android_assetlinks() -> JSONResponse:
+    """Serve Digital Asset Links for Android App Links verification."""
+    return JSONResponse(content=_assetlinks_payload(), media_type="application/json")
 
 
 @router.get("/web/artist/{artist_id}", response_class=HTMLResponse)
