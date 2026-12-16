@@ -36,6 +36,7 @@ from studios.manifest import ManifestStudio
 from studios.rtribe import RtribeStudio
 from studios.good_move import GoodMoveStudio
 from studios.tangerine import TangerineStudio
+from studios.all_things_studio import AllThingsStudio
 from studios.wix_sitemap import WixSitemapStudio
 from studios.malang import MalangStudio
 from studios.ten_ft_down import TenFtDownStudio
@@ -1153,6 +1154,7 @@ def parse_arguments():
             "rtribe",
             "goodmove",
             "tangerine",
+            "allthings",
             "tarang",
             "ysdc",
             "malang",
@@ -1239,6 +1241,7 @@ def main():
         GoodMoveStudio(),
         # Mumbai
         TangerineStudio(),
+        AllThingsStudio(),
         WixSitemapStudio(
             "https://www.taranggstudio.com/event-pages-sitemap.xml",
             "taranggstudio",
@@ -1270,6 +1273,7 @@ def main():
         "rtribe": "beinrtribe",
         "goodmove": "goodmove_studios",
         "tangerine": "tangerineartsstudio",
+        "allthings": "allthingsstudio",
         "tarang": "taranggstudio",
         "ysdc": "yellowstripedance",
         "malang": "malangdancecompany",

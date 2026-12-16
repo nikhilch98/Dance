@@ -135,6 +135,14 @@ else
     log_message "SUCCESS: Tangerine Arts Studio workshop population completed"
 fi
 
+$TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio allthings --ai_model claude 2>&1 | tee -a "$LOG_FILE"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    log_message "ERROR: All Things Studio workshop population failed"
+    ((ERROR_COUNT++))
+else
+    log_message "SUCCESS: All Things Studio workshop population completed"
+fi
+
 # Direct API / Linktree scrapers (Delhi NCR)
 $TIMEOUT_CMD $PYTHON_CMD scripts/populate_workshops.py --env prod --studio malang --ai_model claude 2>&1 | tee -a "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then

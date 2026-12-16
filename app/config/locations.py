@@ -153,6 +153,7 @@ STUDIO_DEFAULT_AREAS: Dict[str, str] = {
     # Mumbai
     "tangerineartsstudio": "Bandra West",
     "taranggstudio": "Bandra / Khar",
+    "allthingsstudio": "Andheri West",
     # Delhi NCR
     "yellowstripedance": "Saket",
     "malangdancecompany": "Ashok Vihar",
