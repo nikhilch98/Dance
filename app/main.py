@@ -32,6 +32,9 @@ from app.api import (
     reels_router,
 )
 from app.api.health import router as health_router
+from app.api.admin_portal import router as admin_portal_router
+from app.services.admin_portal import record_web_visit
+from starlette.concurrency import run_in_threadpool
 from app.database.indexes import ensure_indexes
 from app.utils.error_handlers import register_exception_handlers
 from app.services.notifications import notification_service
@@ -201,6 +204,18 @@ def create_app() -> FastAPI:
     # Add response time logging middleware
     app.middleware("http")(log_response_time_middleware)
 
+    # Lightweight privacy-friendly visitor analytics middleware for public HTML pages
+    @app.middleware("http")
+    async def track_public_page_visits(request, call_next):
+        response = await call_next(request)
+        if request.method == "GET" and response.status_code < 400:
+            path = request.url.path
+            if path in ("/", "/marketing", "/bundles", "/support", "/privacy-policy", "/terms-of-service") or (
+                path.startswith("/web/") and not path.startswith("/web/admin")
+            ) or path.startswith("/bundles/"):
+                asyncio.create_task(run_in_threadpool(record_web_visit, request, response.status_code))
+        return response
+
     # Include health check router (no prefix for standard paths)
     app.include_router(health_router, tags=["Health"])
 
@@ -216,6 +231,7 @@ def create_app() -> FastAPI:
     app.include_router(version_router, prefix="/api/version", tags=["Version Management"])
     app.include_router(mcp_router, prefix="/mcp", tags=["MCP (Model Context Protocol)"])
     app.include_router(admin_router, prefix="/admin/api", tags=["Admin"])
+    app.include_router(admin_portal_router, prefix="/admin/api/portal", tags=["Admin Portal"])
     app.include_router(reels_router, prefix="/api/reels", tags=["Reels"])
     app.include_router(web_router, tags=["Web"])
 
