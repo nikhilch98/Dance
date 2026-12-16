@@ -95,6 +95,9 @@ class ArtistMatcher:
             candidates = self._first_name_map.get(tokens[0], set())
             if len(candidates) == 1:
                 return next(iter(candidates))
+            if len(candidates) > 1:
+                # Ambiguous first name (e.g. "prakhar", "sagar", "harsh") — don't fuzzy-guess a handle
+                return None
 
         # 4. High-confidence fuzzy match (handles small typos like "shazeb sheikh" <-> "shazeb sheik")
         best_id: Optional[str] = None

@@ -174,26 +174,27 @@ def _format_pricing(
     return "\n".join(lines) if lines else None
 
 
+_MATCHER_CACHE: Dict[int, Any] = {}
+
+
 def match_artists(artist_text: Optional[str], artists_data: List[Dict[str, Any]]) -> List[str]:
-    """Match extracted choreographer string against discovery.artists_v2 records."""
-    if not artist_text:
+    """Match extracted choreographer string against discovery.artists_v2 records.
+
+    Delegates to `pipeline.artist_matcher.ArtistMatcher` for consistent exact,
+    alias, unambiguous single-first-name, fuzzy typo, and collab (`X` / `&`) matching.
+    """
+    if not artist_text or not artists_data:
         return []
-    norm = re.sub(r"\s+", " ", artist_text.strip().lower())
-    matched: List[str] = []
-    for art in artists_data:
-        aid = art.get("artist_id")
-        if not aid:
-            continue
-        candidates = [art.get("artist_name") or ""] + list(art.get("artist_aliases") or [])
-        for cand in candidates:
-            c = re.sub(r"\s+", " ", str(cand).strip().lower())
-            if not c:
-                continue
-            if c == norm or re.search(rf"(?:^|\b){re.escape(c)}(?:\b|$)", norm):
-                if aid not in matched:
-                    matched.append(aid)
-                break
-    return sorted(matched)
+    from pipeline.artist_matcher import ArtistMatcher
+
+    cache_key = (id(artists_data), len(artists_data))
+    matcher = _MATCHER_CACHE.get(cache_key)
+    if matcher is None:
+        matcher = ArtistMatcher(artists_data)
+        if len(_MATCHER_CACHE) > 8:
+            _MATCHER_CACHE.clear()
+        _MATCHER_CACHE[cache_key] = matcher
+    return matcher.match([artist_text])
 
 
 class RtribeStudio(BaseStudio):
