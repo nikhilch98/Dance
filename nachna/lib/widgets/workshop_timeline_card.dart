@@ -6,17 +6,19 @@ import 'cached_image.dart';
 class TimelineDayHeader extends StatelessWidget {
   final String label;
   final int count;
+  final EdgeInsetsGeometry padding;
 
   const TimelineDayHeader({
     super.key,
     required this.label,
     required this.count,
+    this.padding = const EdgeInsets.only(top: 18, bottom: 10),
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 10),
+      padding: padding,
       child: Row(
         children: [
           Container(
@@ -42,6 +44,8 @@ class TimelineDayHeader extends StatelessWidget {
           Expanded(
             child: Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
@@ -50,6 +54,7 @@ class TimelineDayHeader extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
@@ -68,6 +73,72 @@ class TimelineDayHeader extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Pinned SliverPersistentHeaderDelegate that sticks the current day & date at
+/// the top of a SliverMainAxisGroup until the next date section pushes it out.
+class StickyTimelineDayHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final String label;
+  final int count;
+  final double textScale;
+
+  StickyTimelineDayHeaderDelegate({
+    required this.label,
+    required this.count,
+    this.textScale = 1.0,
+  });
+
+  double get _clampedScale => textScale.clamp(1.0, 1.45);
+
+  @override
+  double get minExtent => (46.0 * _clampedScale).ceilToDouble();
+
+  @override
+  double get maxExtent => (52.0 * _clampedScale).ceilToDouble();
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final isPinned = overlapsContent || shrinkOffset > 0.5;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isPinned ? NachnaTheme.bg : Colors.transparent,
+        border: Border(
+          bottom: BorderSide(
+            color: isPinned ? NachnaTheme.border : Colors.transparent,
+            width: 1,
+          ),
+        ),
+        boxShadow: isPinned
+            ? [
+                BoxShadow(
+                  color: NachnaTheme.ink.withOpacity(0.045),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : const [],
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: TimelineDayHeader(
+          label: label,
+          count: count,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant StickyTimelineDayHeaderDelegate oldDelegate) {
+    return label != oldDelegate.label ||
+        count != oldDelegate.count ||
+        textScale != oldDelegate.textScale;
   }
 }
 

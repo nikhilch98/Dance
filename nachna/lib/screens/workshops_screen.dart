@@ -755,21 +755,29 @@ class _WorkshopsScreenState extends State<WorkshopsScreen>
                         ),
                       ),
                     )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
-                      sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final entry = grouped.entries.elementAt(index);
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                TimelineDayHeader(
-                                  label: entry.key,
-                                  count: entry.value.length,
-                                ),
-                                ...entry.value.map((w) {
+                  else ...[
+                    const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                    ...grouped.entries.map((entry) {
+                      final dayItems = entry.value;
+                      final textScale =
+                          MediaQuery.textScalerOf(context).scale(16) / 16.0;
+                      return SliverMainAxisGroup(
+                        key: ValueKey('day-group-${entry.key}'),
+                        slivers: [
+                          SliverPersistentHeader(
+                            pinned: true,
+                            delegate: StickyTimelineDayHeaderDelegate(
+                              label: entry.key,
+                              count: dayItems.length,
+                              textScale: textScale,
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, idx) {
+                                  final w = dayItems[idx];
                                   final studio = _studioMap[w.studioId];
                                   final tiers = NachnaTheme.parsePriceTiers(
                                       w.currentPrice, w.pricingInfo);
@@ -796,14 +804,16 @@ class _WorkshopsScreenState extends State<WorkshopsScreen>
                                     artistImageUrl: _primaryArtistImg(w),
                                     onTap: () => _openWorkshopModal(w),
                                   );
-                                }),
-                              ],
-                            );
-                          },
-                          childCount: grouped.length,
-                        ),
-                      ),
-                    ),
+                                },
+                                childCount: dayItems.length,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
+                    const SliverToBoxAdapter(child: SizedBox(height: 98)),
+                  ],
                 ],
               ],
             ),
