@@ -209,6 +209,16 @@ class AllThingsStudio(BaseStudio):
                     sm = re.search(r"Song\s*:\s*([^<\n]{2,80})", str(ats.get("desc") or ""), re.I)
                     song_raw = sm.group(1).strip() if sm else ""
 
+                # Skip non-dance wellness/flexibility sessions (e.g. yoga, splits, pilates, breathwork)
+                non_dance_blob = f"{song_raw} {artist_raw} {ats.get('desc') or ''}"
+                if re.search(
+                    r"\b(?:yoga|pilates|splits?|stretch(?:ing)?|flexibility|mobility|meditation|breathwork|sound\s*healing|inner\s*thighs?)\b",
+                    non_dance_blob,
+                    re.I,
+                ):
+                    ignored_links[url] = f"non-dance wellness/fitness session ({song_raw or artist_raw})"
+                    continue
+
                 artist_ids = match_artists(artist_raw, artists_data)
                 pricing = _format_pricing(ats)
                 pid = str(ats.get("pid") or url.rstrip("/").split("/")[-1])
