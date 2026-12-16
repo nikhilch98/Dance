@@ -184,8 +184,8 @@ class WorkshopDetailModal extends StatelessWidget {
                           const SizedBox(width: 7),
                           InstagramIconButton(
                             instagramUrl: artistInsta!,
-                            size: 26,
-                            iconSize: 13,
+                            size: 22,
+                            iconSize: 14,
                             tooltip: 'Open $artist on Instagram',
                           ),
                         ],

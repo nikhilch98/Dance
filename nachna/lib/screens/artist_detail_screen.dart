@@ -244,8 +244,8 @@ class _ArtistDetailScreenState extends State<ArtistDetailScreen> {
                                                 InstagramIconButton(
                                                   instagramUrl:
                                                       artist.instagramLink,
-                                                  size: 32,
-                                                  iconSize: 15,
+                                                  size: 30,
+                                                  iconSize: 19,
                                                   tooltip:
                                                       'Open $displayName on Instagram',
                                                 ),

@@ -352,8 +352,8 @@ class _StudiosScreenState extends State<StudiosScreen> {
                                                     InstagramIconButton(
                                                       instagramUrl:
                                                           studio.instagramLink,
-                                                      size: 30,
-                                                      iconSize: 14,
+                                                      size: 26,
+                                                      iconSize: 16,
                                                       tooltip:
                                                           'Open ${studio.name} on Instagram',
                                                     ),

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../theme/nachna_theme.dart';
 import '../utils/url_launcher_utils.dart';
 
-/// Compact circular Instagram icon linkout button for artist & studio headers.
+/// Official-style Instagram gradient squircle icon button for artist & studio headers.
 class InstagramIconButton extends StatelessWidget {
   final String instagramUrl;
   final double size;
@@ -13,32 +12,52 @@ class InstagramIconButton extends StatelessWidget {
   const InstagramIconButton({
     super.key,
     required this.instagramUrl,
-    this.size = 32,
-    this.iconSize = 15,
+    this.size = 30,
+    this.iconSize = 18,
     this.tooltip = 'Open on Instagram',
   });
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.27);
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: NachnaTheme.surface,
-        shape: const CircleBorder(),
+        color: Colors.transparent,
+        borderRadius: radius,
         child: InkWell(
           onTap: () => UrlLauncherUtils.launchInstagram(instagramUrl),
-          customBorder: const CircleBorder(),
-          child: Container(
+          borderRadius: radius,
+          child: Ink(
             width: size,
             height: size,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: NachnaTheme.border),
+              borderRadius: radius,
+              gradient: const RadialGradient(
+                center: Alignment(-0.4, 1.14),
+                radius: 1.35,
+                colors: [
+                  Color(0xFFFDF497),
+                  Color(0xFFFDF497),
+                  Color(0xFFFD5949),
+                  Color(0xFFD6249F),
+                  Color(0xFF285AEB),
+                ],
+                stops: [0.0, 0.05, 0.45, 0.60, 0.90],
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x38D6249F),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
-            alignment: Alignment.center,
-            child: CustomPaint(
-              size: Size.square(iconSize),
-              painter: const _InstagramGlyphPainter(color: NachnaTheme.ink2),
+            child: Center(
+              child: CustomPaint(
+                size: Size.square(iconSize),
+                painter: const _InstagramGlyphPainter(color: Colors.white),
+              ),
             ),
           ),
         ),
@@ -55,7 +74,7 @@ class _InstagramGlyphPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
-    final strokeWidth = (s * 0.115).clamp(1.2, 2.2);
+    final strokeWidth = (s * 0.115).clamp(1.25, 2.2);
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke

@@ -298,8 +298,8 @@ class _StudioDetailScreenState extends State<StudioDetailScreen> {
                                                 InstagramIconButton(
                                                   instagramUrl: widget
                                                       .studio.instagramLink,
-                                                  size: 32,
-                                                  iconSize: 15,
+                                                  size: 30,
+                                                  iconSize: 19,
                                                   tooltip:
                                                       'Open $studioName on Instagram',
                                                 ),

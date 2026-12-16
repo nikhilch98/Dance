@@ -1753,39 +1753,40 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: var(--ink-2);
-  border: 1px solid var(--border-strong);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
+  color: #ffffff;
+  border: none;
   text-decoration: none;
   flex-shrink: 0;
-  transition: color 0.15s, border-color 0.15s, background 0.15s, transform 0.15s;
+  box-shadow: 0 2px 8px rgba(214, 36, 159, 0.25);
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
 }
 
 .ig-icon-btn:hover,
 .ig-icon-btn:focus-visible {
-  color: #e1306c;
-  border-color: #f4b6cc;
-  background: #fff5f8;
-  transform: translateY(-1px);
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 4px 12px rgba(214, 36, 159, 0.36);
+  filter: brightness(1.04);
 }
 
 .ig-icon-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 19px;
+  height: 19px;
   display: block;
 }
 
 .ig-icon-btn.ig-sm {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
 }
 
 .ig-icon-btn.ig-sm svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
 }
 
 .modal-artist-row {
