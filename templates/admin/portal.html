@@ -1859,7 +1859,7 @@
             <span>${esc(w.date || "TBA")}</span>
             <span>&middot;</span>
             <span>${esc(w.start_time)}${w.end_time ? " - " + esc(w.end_time) : ""}</span>
-            <span class="badge ${w.managed_by_admin ? "badge-admin" : "badge-sync"}">${w.managed_by_admin ? "Admin Managed" : "Auto-Synced"}</span>
+            ${w.managed_by_admin ? `<span class="badge badge-admin">Admin Managed</span>` : ""}
           </div>
           <div class="ws-song">${esc(w.song)}</div>
           <div class="ws-sub">

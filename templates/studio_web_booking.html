@@ -202,7 +202,7 @@
       root.innerHTML = `
         <div class="info-card" style="text-align:center;padding:44px 24px;">
           <h2 style="margin-bottom:8px;">No upcoming workshops posted yet</h2>
-          <p style="margin-bottom:18px;">${esc(STUDIO_NAME)} schedules sync automatically every 6 hours. Check back soon or explore other ${esc(STUDIO_CITY_NAME)} studios.</p>
+          <p style="margin-bottom:18px;">Check back soon for newly announced classes at ${esc(STUDIO_NAME)}, or explore other ${esc(STUDIO_CITY_NAME)} studios.</p>
           <a href="/" class="btn-black">Browse All ${esc(STUDIO_CITY_NAME)} Workshops</a>
         </div>
       `;
@@ -255,7 +255,7 @@
       DATES = buildDates(WORKSHOPS);
 
       document.getElementById("studioStats").textContent =
-        `${WORKSHOPS.length} upcoming workshop${WORKSHOPS.length === 1 ? "" : "s"} · Auto-synced every 6h`;
+        `${WORKSHOPS.length} upcoming workshop${WORKSHOPS.length === 1 ? "" : "s"}`;
 
       // Date chips + Early Bird toggle
       if (WORKSHOPS.length) {
