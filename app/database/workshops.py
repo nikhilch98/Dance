@@ -512,6 +512,7 @@ class DatabaseOperations:
                     "name": a["artist_name"],
                     "image_url": a.get("image_url"),
                     "instagram_link": a["instagram_link"],
+                    "follower_count": a.get("follower_count"),
                 }
                 for a in artists_docs
                 if a["artist_id"] in active_artist_ids

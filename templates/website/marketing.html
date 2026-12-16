@@ -36,11 +36,15 @@
     <!-- Subtle dismissible notice when auto-detected outside active cities -->
     <div class="loc-notice" id="locNotice" style="display:none;"></div>
 
-    <!-- Weekend Visual Spotlight (3 Real Artist Photo Cards) -->
+    <!-- Featured Workshops (Top 5 in city sorted by artist follower count) -->
     <div class="spotlight-wrap" id="spotlightWrap" style="display:none;">
       <div class="spotlight-head">
-        <h2>Spotlight This Weekend</h2>
-        <span>Featured sessions</span>
+        <h2>Featured Workshops</h2>
+        <div class="spotlight-controls">
+          <span>Top 5 by artist following</span>
+          <button type="button" class="spot-nav-btn" id="spotPrev" aria-label="Scroll featured workshops left">&lsaquo;</button>
+          <button type="button" class="spot-nav-btn" id="spotNext" aria-label="Scroll featured workshops right">&rsaquo;</button>
+        </div>
       </div>
       <div class="spotlight-grid" id="spotlightGrid"></div>
     </div>
@@ -222,9 +226,14 @@
     };
   }
 
-  function normalizeWorkshop(w, bucket, dayLabel, studioMap, fallbackCityName) {
+  function normalizeWorkshop(w, bucket, dayLabel, studioMap, fallbackCityName, artistFollowerMap) {
     const dateParts = parseDateParts(w.date, dayLabel);
-    const artistId = Array.isArray(w.artist_id_list) && w.artist_id_list[0] ? w.artist_id_list[0] : "";
+    const artistIds = Array.isArray(w.artist_id_list) ? w.artist_id_list.filter(Boolean) : [];
+    const artistId = artistIds[0] || "";
+    const followerCount = artistIds.reduce((best, id) => {
+      const fc = artistFollowerMap && artistFollowerMap[id] ? Number(artistFollowerMap[id]) : 0;
+      return fc > best ? fc : best;
+    }, 0);
     const artistImg =
       Array.isArray(w.artist_image_urls) && w.artist_image_urls[0]
         ? w.artist_image_urls[0]
@@ -243,6 +252,8 @@
       song: titleCase(w.song || "Choreography Session"),
       artist: titleCase(w.by || "Guest Choreographer"),
       artistId,
+      artistIds,
+      followerCount,
       artistInsta,
       studioId: w.studio_id || "",
       studioName: w.studio_name || (studioObj && studioObj.name) || titleCase(w.studio_id || ""),
@@ -637,19 +648,26 @@
       const studioMap = {};
       (Array.isArray(sJson) ? sJson : []).forEach(s => { studioMap[s.id] = s; });
 
+      const artistFollowerMap = {};
+      (Array.isArray(aJson) ? aJson : []).forEach(a => {
+        if (a && a.id && a.follower_count != null) {
+          artistFollowerMap[a.id] = Number(a.follower_count) || 0;
+        }
+      });
+
       const workshops = [];
       (wJson.this_week || []).forEach(grp => {
         if (Array.isArray(grp.workshops)) {
-          grp.workshops.forEach(item => workshops.push(normalizeWorkshop(item, "this_week", grp.day, studioMap, cityName)));
+          grp.workshops.forEach(item => workshops.push(normalizeWorkshop(item, "this_week", grp.day, studioMap, cityName, artistFollowerMap)));
         } else {
-          workshops.push(normalizeWorkshop(grp, "this_week", grp.day, studioMap, cityName));
+          workshops.push(normalizeWorkshop(grp, "this_week", grp.day, studioMap, cityName, artistFollowerMap));
         }
       });
       (wJson.post_this_week || []).forEach(item => {
         if (Array.isArray(item.workshops)) {
-          item.workshops.forEach(sub => workshops.push(normalizeWorkshop(sub, "upcoming", item.day, studioMap, cityName)));
+          item.workshops.forEach(sub => workshops.push(normalizeWorkshop(sub, "upcoming", item.day, studioMap, cityName, artistFollowerMap)));
         } else {
-          workshops.push(normalizeWorkshop(item, "upcoming", "", studioMap, cityName));
+          workshops.push(normalizeWorkshop(item, "upcoming", "", studioMap, cityName, artistFollowerMap));
         }
       });
       workshops.sort((a, b) => (a.timestamp || 9e12) - (b.timestamp || 9e12));
@@ -675,26 +693,47 @@
       const artists = (Array.isArray(aJson) ? aJson : []).map(a => ({
         id: a.id,
         name: titleCase(a.name),
+        followerCount: Number(a.follower_count) || 0,
         imageUrl: `/api/image/artist/${a.id}`,
         webUrl: `/web/artist/${a.id}`,
       }));
 
       DATA = { workshops, dates: Array.from(dateMap.values()), studios, artists };
 
-      // Populate 3-card Weekend Visual Spotlight (diverse artists/studios with real photos)
+      // Populate Featured Workshops: top 5 in the city sorted by artist follower count
       const spotWrap = document.getElementById("spotlightWrap");
-      const withPhotos = workshops.filter(w => w.artistImg);
+      const spotGrid = document.getElementById("spotlightGrid");
+      const rankedForFeatured = [...workshops]
+        .filter(w => w.artistImg)
+        .sort((a, b) => {
+          if (b.followerCount !== a.followerCount) return b.followerCount - a.followerCount;
+          return (a.timestamp || 9e12) - (b.timestamp || 9e12);
+        });
       const picks = [];
       const seenArtists = new Set();
-      for (const w of withPhotos) {
-        if (!seenArtists.has(w.artist)) {
+      const pickedUuids = new Set();
+      // Pass 1: up to 5 distinct top-followed artists
+      for (const w of rankedForFeatured) {
+        const artistKey = w.artistId || w.artist.toLowerCase();
+        if (!seenArtists.has(artistKey)) {
           picks.push(w);
-          seenArtists.add(w.artist);
+          seenArtists.add(artistKey);
+          pickedUuids.add(w.uuid);
         }
-        if (picks.length === 3) break;
+        if (picks.length === 5) break;
+      }
+      // Pass 2: if city has fewer than 5 unique artists, fill remaining slots up to 5
+      if (picks.length < 5) {
+        for (const w of rankedForFeatured) {
+          if (!pickedUuids.has(w.uuid)) {
+            picks.push(w);
+            pickedUuids.add(w.uuid);
+          }
+          if (picks.length === 5) break;
+        }
       }
       if (picks.length) {
-        document.getElementById("spotlightGrid").innerHTML = picks.map(w => `
+        spotGrid.innerHTML = picks.map(w => `
           <button type="button" class="spot-card" onclick="openModal('${esc(w.uuid)}')">
             <img class="spot-bg" src="${esc(w.artistImg)}" alt="${esc(w.artist)}" />
             <div class="spot-top">
@@ -707,6 +746,7 @@
             </div>
           </button>
         `).join("");
+        spotGrid.scrollLeft = 0;
         spotWrap.dataset.ready = "1";
         spotWrap.style.display = "block";
       } else if (spotWrap) {
@@ -795,6 +835,12 @@
         };
         document.getElementById("deskSearch")?.addEventListener("input", onSearch);
         document.getElementById("mobSearch")?.addEventListener("input", onSearch);
+        const spotScrollBy = delta => {
+          const grid = document.getElementById("spotlightGrid");
+          if (grid) grid.scrollBy({ left: delta, behavior: "smooth" });
+        };
+        document.getElementById("spotPrev")?.addEventListener("click", () => spotScrollBy(-250));
+        document.getElementById("spotNext")?.addEventListener("click", () => spotScrollBy(250));
       }
 
       renderTimeline();
