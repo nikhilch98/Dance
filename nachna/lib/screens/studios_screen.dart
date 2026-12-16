@@ -6,9 +6,9 @@ import '../models/workshop.dart';
 import '../providers/city_provider.dart';
 import '../services/api_service.dart';
 import '../theme/nachna_theme.dart';
-import '../utils/url_launcher_utils.dart';
 import '../widgets/cached_image.dart';
 import '../widgets/city_selector_pill.dart';
+import '../widgets/instagram_icon_button.dart';
 import 'studio_detail_screen.dart';
 
 class StudiosScreen extends StatefulWidget {
@@ -348,21 +348,14 @@ class _StudiosScreenState extends State<StudiosScreen> {
                                                   ),
                                                   if (studio.instagramLink
                                                       .isNotEmpty) ...[
-                                                    const SizedBox(width: 6),
-                                                    IconButton(
-                                                      onPressed: () =>
-                                                          UrlLauncherUtils
-                                                              .launchInstagram(
-                                                        studio.instagramLink,
-                                                      ),
-                                                      icon: const Icon(
-                                                        Icons
-                                                            .open_in_new_rounded,
-                                                        size: 17,
-                                                        color: NachnaTheme.ink3,
-                                                      ),
-                                                      visualDensity:
-                                                          VisualDensity.compact,
+                                                    const SizedBox(width: 8),
+                                                    InstagramIconButton(
+                                                      instagramUrl:
+                                                          studio.instagramLink,
+                                                      size: 30,
+                                                      iconSize: 14,
+                                                      tooltip:
+                                                          'Open ${studio.name} on Instagram',
                                                     ),
                                                   ],
                                                 ],

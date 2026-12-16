@@ -1734,12 +1734,68 @@ main {
   place-items: center;
 }
 
+.profile-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .profile-hero-title {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   font-size: clamp(1.5rem, 2.8vw, 2rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.15;
+}
+
+.ig-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink-2);
+  border: 1px solid var(--border-strong);
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.ig-icon-btn:hover,
+.ig-icon-btn:focus-visible {
+  color: #e1306c;
+  border-color: #f4b6cc;
+  background: #fff5f8;
+  transform: translateY(-1px);
+}
+
+.ig-icon-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.ig-icon-btn.ig-sm {
+  width: 26px;
+  height: 26px;
+}
+
+.ig-icon-btn.ig-sm svg {
+  width: 13px;
+  height: 13px;
+}
+
+.modal-artist-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  margin-top: 3px;
 }
 
 .profile-hero-meta {

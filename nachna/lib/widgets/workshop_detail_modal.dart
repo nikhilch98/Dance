@@ -6,6 +6,7 @@ import '../utils/url_launcher_utils.dart';
 import '../services/share_service.dart';
 import '../services/deep_link_service.dart';
 import 'cached_image.dart';
+import 'instagram_icon_button.dart';
 
 /// Editorial light-theme workshop detail modal matching nachna.com.
 class WorkshopDetailModal extends StatelessWidget {
@@ -161,19 +162,34 @@ class WorkshopDetailModal extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    GestureDetector(
-                      onTap: onOpenArtist,
-                      child: Text(
-                        artist,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: NachnaTheme.ink2,
-                          decoration: onOpenArtist != null
-                              ? TextDecoration.underline
-                              : TextDecoration.none,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: GestureDetector(
+                            onTap: onOpenArtist,
+                            child: Text(
+                              artist,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: NachnaTheme.ink2,
+                                decoration: onOpenArtist != null
+                                    ? TextDecoration.underline
+                                    : TextDecoration.none,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        if (artistInsta?.isNotEmpty ?? false) ...[
+                          const SizedBox(width: 7),
+                          InstagramIconButton(
+                            instagramUrl: artistInsta!,
+                            size: 26,
+                            iconSize: 13,
+                            tooltip: 'Open $artist on Instagram',
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -331,50 +347,30 @@ class WorkshopDetailModal extends StatelessWidget {
               ],
             ),
           ),
-          if ((workshop.choreoInstaLink?.isNotEmpty ?? false) ||
-              (artistInsta?.isNotEmpty ?? false)) ...[
+          if (workshop.choreoInstaLink?.isNotEmpty ?? false) ...[
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                if (workshop.choreoInstaLink?.isNotEmpty ?? false)
-                  OutlinedButton.icon(
-                    onPressed: () => UrlLauncherUtils.launchInstagram(
-                      workshop.choreoInstaLink!,
+                OutlinedButton.icon(
+                  onPressed: () => UrlLauncherUtils.launchInstagram(
+                    workshop.choreoInstaLink!,
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                  label: const Text('Choreo Reel'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: NachnaTheme.ink,
+                    side: const BorderSide(color: NachnaTheme.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                    icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                    label: const Text('Choreo Reel'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: NachnaTheme.ink,
-                      side: const BorderSide(color: NachnaTheme.border),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
                     ),
                   ),
-                if (artistInsta?.isNotEmpty ?? false)
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        UrlLauncherUtils.launchInstagram(artistInsta!),
-                    icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                    label: const Text('Artist Instagram'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: NachnaTheme.ink,
-                      side: const BorderSide(color: NachnaTheme.border),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                    ),
-                  ),
+                ),
               ],
             ),
           ],

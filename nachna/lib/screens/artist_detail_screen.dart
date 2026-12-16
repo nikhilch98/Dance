@@ -10,8 +10,8 @@ import '../services/deep_link_service.dart';
 import '../services/share_service.dart';
 import '../theme/nachna_theme.dart';
 import '../utils/error_handler.dart';
-import '../utils/url_launcher_utils.dart';
 import '../widgets/cached_image.dart';
+import '../widgets/instagram_icon_button.dart';
 import '../widgets/reaction_buttons.dart';
 import '../widgets/workshop_detail_modal.dart';
 import '../widgets/workshop_timeline_card.dart';
@@ -224,14 +224,33 @@ class _ArtistDetailScreenState extends State<ArtistDetailScreen> {
                                             ],
                                           ),
                                           const SizedBox(height: 4),
-                                          Text(
-                                            displayName,
-                                            style: const TextStyle(
-                                              fontSize: 23,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: -0.5,
-                                              color: NachnaTheme.ink,
-                                            ),
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  displayName,
+                                                  style: const TextStyle(
+                                                    fontSize: 23,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: -0.5,
+                                                    color: NachnaTheme.ink,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (artist != null &&
+                                                  artist.instagramLink
+                                                      .isNotEmpty) ...[
+                                                const SizedBox(width: 8),
+                                                InstagramIconButton(
+                                                  instagramUrl:
+                                                      artist.instagramLink,
+                                                  size: 32,
+                                                  iconSize: 15,
+                                                  tooltip:
+                                                      'Open $displayName on Instagram',
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                           const SizedBox(height: 3),
                                           Text(
@@ -253,33 +272,6 @@ class _ArtistDetailScreenState extends State<ArtistDetailScreen> {
                                 const SizedBox(height: 16),
                                 Row(
                                   children: [
-                                    if (artist != null &&
-                                        artist.instagramLink.isNotEmpty) ...[
-                                      Expanded(
-                                        child: OutlinedButton.icon(
-                                          onPressed: () =>
-                                              UrlLauncherUtils.launchInstagram(
-                                            artist.instagramLink,
-                                          ),
-                                          icon: const Icon(
-                                              Icons.open_in_new_rounded,
-                                              size: 15),
-                                          label: const Text('Instagram'),
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: NachnaTheme.ink,
-                                            side: const BorderSide(
-                                                color: NachnaTheme.border),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                            ),
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 11),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                    ],
                                     Expanded(
                                       child: OutlinedButton.icon(
                                         onPressed: _shareArtist,

@@ -7,8 +7,8 @@ import '../services/api_service.dart';
 import '../services/deep_link_service.dart';
 import '../services/share_service.dart';
 import '../theme/nachna_theme.dart';
-import '../utils/url_launcher_utils.dart';
 import '../widgets/cached_image.dart';
+import '../widgets/instagram_icon_button.dart';
 import '../widgets/workshop_detail_modal.dart';
 import '../widgets/workshop_timeline_card.dart';
 import 'artist_detail_screen.dart';
@@ -279,14 +279,32 @@ class _StudioDetailScreenState extends State<StudioDetailScreen> {
                                             ],
                                           ),
                                           const SizedBox(height: 4),
-                                          Text(
-                                            studioName,
-                                            style: const TextStyle(
-                                              fontSize: 24,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: -0.6,
-                                              color: NachnaTheme.ink,
-                                            ),
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  studioName,
+                                                  style: const TextStyle(
+                                                    fontSize: 24,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: -0.6,
+                                                    color: NachnaTheme.ink,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (widget.studio.instagramLink
+                                                  .isNotEmpty) ...[
+                                                const SizedBox(width: 8),
+                                                InstagramIconButton(
+                                                  instagramUrl: widget
+                                                      .studio.instagramLink,
+                                                  size: 32,
+                                                  iconSize: 15,
+                                                  tooltip:
+                                                      'Open $studioName on Instagram',
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
@@ -306,33 +324,6 @@ class _StudioDetailScreenState extends State<StudioDetailScreen> {
                                 const SizedBox(height: 16),
                                 Row(
                                   children: [
-                                    if (widget
-                                        .studio.instagramLink.isNotEmpty) ...[
-                                      Expanded(
-                                        child: OutlinedButton.icon(
-                                          onPressed: () =>
-                                              UrlLauncherUtils.launchInstagram(
-                                            widget.studio.instagramLink,
-                                          ),
-                                          icon: const Icon(
-                                              Icons.open_in_new_rounded,
-                                              size: 15),
-                                          label: const Text('Instagram'),
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: NachnaTheme.ink,
-                                            side: const BorderSide(
-                                                color: NachnaTheme.border),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                            ),
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 11),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                    ],
                                     Expanded(
                                       child: OutlinedButton.icon(
                                         onPressed: _shareStudio,

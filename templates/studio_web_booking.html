@@ -35,7 +35,14 @@
       </div>
       <div style="min-width:0;">
         <div class="city-eyebrow" id="studioAreaLabel">{{ studio_area | default(studio_city_name | default('Bengaluru')) }}, {{ studio_city_name | default('Bengaluru') }}</div>
-        <h1 class="profile-hero-title">{{ studio_name }}</h1>
+        <div class="profile-title-row">
+          <h1 class="profile-hero-title">{{ studio_name }}</h1>
+          {% if studio.instagram_link %}
+          <a class="ig-icon-btn" href="{{ studio.instagram_link }}" target="_blank" rel="noopener" aria-label="Open {{ studio_name }} on Instagram" title="Open {{ studio_name }} on Instagram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </a>
+          {% endif %}
+        </div>
         <div class="profile-hero-meta">
           <span id="studioStats" class="tabular">Loading live schedule...</span>
         </div>
@@ -43,9 +50,6 @@
     </div>
 
     <div class="profile-hero-actions">
-      {% if studio.instagram_link %}
-      <a class="btn-outline" href="{{ studio.instagram_link }}" target="_blank" rel="noopener">Instagram &nearr;</a>
-      {% endif %}
       <button type="button" class="btn-outline" onclick="NachnaWeb.copyLink('/web/{{ studio_id }}', this)">Share Studio</button>
       <a class="btn-coral" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">Get Alerts</a>
     </div>
@@ -103,7 +107,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/nachna_web.js?v=20261216c"></script>
+<script src="/static/js/nachna_web.js?v=20261216d"></script>
 <script>
 (() => {
   const STUDIO_ID = {{ studio_id|tojson }};

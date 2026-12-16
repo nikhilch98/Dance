@@ -36,7 +36,14 @@
       </div>
       <div style="min-width:0;">
         <div class="city-eyebrow">Choreographer &middot; {{ active_city_name | default('Bengaluru') }}</div>
-        <h1 class="profile-hero-title">{{ artist_name }}</h1>
+        <div class="profile-title-row">
+          <h1 class="profile-hero-title">{{ artist_name }}</h1>
+          {% if artist.instagram_link %}
+          <a class="ig-icon-btn" href="{{ artist.instagram_link }}" target="_blank" rel="noopener" aria-label="Open {{ artist_name }} on Instagram" title="Open {{ artist_name }} on Instagram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </a>
+          {% endif %}
+        </div>
         <div class="profile-hero-meta">
           <span id="artistStats" class="tabular">Loading upcoming classes...</span>
         </div>
@@ -44,9 +51,6 @@
     </div>
 
     <div class="profile-hero-actions">
-      {% if artist.instagram_link %}
-      <a class="btn-outline" href="{{ artist.instagram_link }}" target="_blank" rel="noopener">Instagram &nearr;</a>
-      {% endif %}
       <button type="button" class="btn-outline" onclick="NachnaWeb.copyLink('/web/artist/{{ artist_id }}', this)">Share Profile</button>
       <a class="btn-coral" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">Follow in App</a>
     </div>
@@ -98,7 +102,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/nachna_web.js?v=20261216c"></script>
+<script src="/static/js/nachna_web.js?v=20261216d"></script>
 <script>
 (() => {
   const ARTIST_ID = {{ artist_id|tojson }};
@@ -150,11 +154,8 @@
         <div class="info-card" style="text-align:center;padding:44px 24px;">
           <h2 style="margin-bottom:8px;">No upcoming workshops right now</h2>
           <p style="margin-bottom:18px;">Follow ${esc(ARTIST_NAME)} in the nachna iOS app to get notified as soon as their next class is announced.</p>
-          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;">
             <a href="/" class="btn-black">Browse All Workshops</a>
-            {% if artist.instagram_link %}
-            <a href="{{ artist.instagram_link }}" target="_blank" rel="noopener" class="btn-outline">View Instagram &nearr;</a>
-            {% endif %}
           </div>
         </div>
       `;

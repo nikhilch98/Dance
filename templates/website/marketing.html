@@ -324,8 +324,9 @@
           <div style="min-width:0;">
             <div style="font-size:12px;font-weight:600;color:var(--ink-3);" class="tabular">${esc(w.date.longLabel)} &middot; ${esc(w.time)}</div>
             <h3 id="modalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.25;margin-top:2px;">${esc(w.song)}</h3>
-            <div style="font-size:13.5px;color:var(--ink-2);margin-top:2px;">
+            <div class="modal-artist-row">
               ${w.artistUrl ? `<a href="${esc(w.artistUrl)}" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">${esc(w.artist)}</a>` : esc(w.artist)}
+              ${w.artistInsta ? `<a class="ig-icon-btn ig-sm" href="${esc(w.artistInsta)}" target="_blank" rel="noopener" aria-label="Open ${esc(w.artist)} on Instagram" title="Open ${esc(w.artist)} on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>` : ""}
             </div>
           </div>
         </div>
@@ -348,10 +349,9 @@
         ${w.tiers.map(t => `<div class="tier-row tabular">${esc(t)}</div>`).join("")}
       </div>
 
-      ${(w.choreoLink || w.artistInsta) ? `
+      ${w.choreoLink ? `
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-          ${w.choreoLink ? `<a class="btn-outline" style="height:36px;font-size:12.5px;" href="${esc(w.choreoLink)}" target="_blank" rel="noopener">Watch Choreo Reel &nearr;</a>` : ""}
-          ${w.artistInsta ? `<a class="btn-outline" style="height:36px;font-size:12.5px;" href="${esc(w.artistInsta)}" target="_blank" rel="noopener">Artist Instagram &nearr;</a>` : ""}
+          <a class="btn-outline" style="height:36px;font-size:12.5px;" href="${esc(w.choreoLink)}" target="_blank" rel="noopener">Watch Choreo Reel &nearr;</a>
         </div>
       ` : ""}
 
