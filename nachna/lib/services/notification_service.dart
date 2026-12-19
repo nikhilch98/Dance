@@ -80,11 +80,14 @@ class NotificationService {
     AppLogger.startOperation('Notification service initialization', tag: 'Notifications');
     AppLogger.debug('Platform: ${Platform.isIOS ? 'iOS' : Platform.isAndroid ? 'Android' : 'Other'}', tag: 'Notifications');
 
-    _onNotificationTap = onNotificationTap;
+    // Preserve existing deep-link handler when re-initialized without one (e.g. from GlobalConfig)
+    if (onNotificationTap != null) {
+      _onNotificationTap = onNotificationTap;
+    }
 
     try {
       AppLogger.debug('Setting up method call handler', tag: 'Notifications');
-      // Set up method call handler for notifications from native side
+      // Set up method call handler for all native iOS/Android callbacks (including onTokenRefresh)
       _channel.setMethodCallHandler(_handleMethodCall);
 
       AppLogger.debug('Requesting native initialization', tag: 'Notifications');
@@ -93,9 +96,10 @@ class NotificationService {
 
       if (result != null && result is Map) {
         final deviceToken = result['deviceToken'] as String?;
-        final isAuthorized = result['isAuthorized'] as bool?;
+        final isAuthorized = result['isAuthorized'] as bool? ?? false;
         final authStatus = result['authorizationStatus'] as String?;
 
+        _permissionsGranted = isAuthorized;
         AppLogger.debug('Authorization status: $authStatus, isAuthorized: $isAuthorized', tag: 'Notifications');
 
         if (deviceToken != null && deviceToken.isNotEmpty) {
@@ -104,15 +108,16 @@ class NotificationService {
           AppLogger.endOperation('Notification service initialization', tag: 'Notifications', success: true);
           return _deviceToken;
         } else {
-          AppLogger.warning('No device token received - may be simulator or permissions not granted', tag: 'Notifications');
-          // Try to get more info about the current state
+          // Token may arrive asynchronously via onTokenRefresh right after registerForRemoteNotifications()
+          _isInitialized = true;
+          AppLogger.debug('Device token pending async APNs registration (status: $authStatus)', tag: 'Notifications');
           await _debugCurrentState();
         }
       } else {
         AppLogger.warning('Invalid initialization result', tag: 'Notifications');
       }
 
-      return null;
+      return _deviceToken;
     } catch (e) {
       AppLogger.error('Error initializing notification service', tag: 'Notifications', error: e);
       return null;
@@ -303,9 +308,9 @@ class NotificationService {
     // Store token locally
     await _storeTokenLocally(token);
 
-    // Only register with server if we have auth token and token changed (non-blocking)
-    if (previousToken != token) {
-      AppLogger.debug('Token changed, scheduling background server registration', tag: 'Notifications');
+    // Register with server if token changed or has not yet been acknowledged by the server
+    if (previousToken != token || _lastRegisteredToken != token) {
+      AppLogger.debug('Scheduling background server token registration', tag: 'Notifications');
       unawaited(_registerTokenWithServer(token));
     }
 
@@ -689,28 +694,44 @@ class NotificationService {
 
   Future<dynamic> _handleMethodCall(MethodCall call) async {
     switch (call.method) {
+      case 'onTokenRefresh':
+        await _handleTokenRefresh(call.arguments);
+        break;
+
+      case 'onPermissionStatusChanged':
+        await _handlePermissionStatusChanged(call.arguments);
+        break;
+
+      case 'onRegistrationError':
+        _handleRegistrationError(call.arguments);
+        break;
+
       case 'onNotificationReceived':
-        final arguments = call.arguments as Map<dynamic, dynamic>;
-        // Notification received
-        // You can handle the notification here if needed
-        break;
-        
-      case 'onNotificationTapped':
-        final arguments = call.arguments as Map<dynamic, dynamic>;
-        // Notification tapped
-        
-        // Extract artist_id from notification data
-        final artistId = arguments['artist_id'] as String?;
-        if (artistId != null && _onNotificationTap != null) {
-          _onNotificationTap!(artistId);
-        }
-        break;
-        
-      default:
-        throw PlatformException(
-          code: 'Unimplemented',
-          details: 'Notification service method ${call.method} not implemented',
+        final arguments = Map<String, dynamic>.from(
+          (call.arguments as Map?) ?? const {},
         );
+        if (!_isDisposed &&
+            _messageStreamController != null &&
+            !_messageStreamController!.isClosed) {
+          _safeMessageStreamController.add(arguments);
+        }
+        // Note: iOS AppDelegate.userNotificationCenter(willPresent:) already presents
+        // the foreground banner/sound/badge natively, so we don't fire a duplicate local banner on iOS.
+        break;
+
+      case 'onNotificationTapped':
+        final arguments = Map<String, dynamic>.from(
+          (call.arguments as Map?) ?? const {},
+        );
+        await _handleNotificationTapped(arguments);
+        break;
+
+      default:
+        AppLogger.warning(
+          'Unhandled notification method call: ${call.method}',
+          tag: 'Notifications',
+        );
+        break;
     }
   }
 

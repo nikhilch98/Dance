@@ -380,9 +380,11 @@ class NotificationService:
             artist_name = artist.get("artist_name", "Your favorite artist") if artist else "Your favorite artist"
             
             # Create notification content based on type
+            from app.config.locations import get_city_name
+            city_name = get_city_name(workshop_data.get("city"))
             if notification_type == "new_workshop":
                 title = f"🎉 {artist_name} is back!"
-                body = f"New workshop tickets are now available in Bengaluru! Book ASAP before they run out! 💃"
+                body = f"New workshop tickets are now available in {city_name}! Book ASAP before they run out! 💃"
             elif notification_type == "schedule_change":
                 title = f"📅 Schedule Update: {artist_name}"
                 body = f"The workshop schedule has been updated. Check the new timings!"
