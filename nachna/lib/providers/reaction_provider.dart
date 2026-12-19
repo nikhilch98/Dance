@@ -87,6 +87,63 @@ class ReactionProvider with ChangeNotifier {
     }
   }
 
+  /// Create or toggle a reaction for a studio (e.g. workshop alerts)
+  Future<ReactionResponse?> toggleStudioReaction(
+    String studioId,
+    ReactionType reactionType,
+  ) async {
+    _setError(null);
+
+    try {
+      final hasReaction = reactionType == ReactionType.NOTIFY
+          ? isStudioNotified(studioId)
+          : isStudioLiked(studioId);
+
+      if (hasReaction) {
+        await removeStudioReactionByEntity(studioId, reactionType);
+        return null;
+      } else {
+        final request = ReactionRequest(
+          entityId: studioId,
+          entityType: EntityType.STUDIO,
+          reaction: reactionType,
+        );
+
+        final response = await _reactionService.createReaction(request);
+        _activeReactions[response.id] = response;
+        await loadUserReactions();
+        return response;
+      }
+    } catch (e) {
+      _setError(e.toString());
+      return null;
+    }
+  }
+
+  /// Remove a studio reaction by entity and reaction type
+  Future<bool> removeStudioReactionByEntity(
+    String studioId,
+    ReactionType reactionType,
+  ) async {
+    _setError(null);
+
+    try {
+      final success = await _reactionService.deleteReactionByEntity(
+        studioId,
+        EntityType.STUDIO,
+        reactionType,
+      );
+
+      if (success) {
+        await loadUserReactions();
+      }
+      return success;
+    } catch (e) {
+      _setError(e.toString());
+      return false;
+    }
+  }
+
   /// Remove a reaction by entity and reaction type (for unlike/unfollow)
   Future<bool> removeReactionByEntity(String artistId, ReactionType reactionType) async {
     _setError(null);
@@ -158,6 +215,22 @@ class ReactionProvider with ChangeNotifier {
     final notifiedArtists = _userReactions?.notifiedArtists;
     if (notifiedArtists == null) return false;
     return notifiedArtists.contains(artistId);
+  }
+
+  /// Check if user has liked a studio
+  bool isStudioLiked(String studioId) {
+    if (studioId.isEmpty) return false;
+    final likedStudios = _userReactions?.likedStudios;
+    if (likedStudios == null) return false;
+    return likedStudios.contains(studioId);
+  }
+
+  /// Check if user has notifications enabled for a studio
+  bool isStudioNotified(String studioId) {
+    if (studioId.isEmpty) return false;
+    final notifiedStudios = _userReactions?.notifiedStudios;
+    if (notifiedStudios == null) return false;
+    return notifiedStudios.contains(studioId);
   }
 
   /// Get the existing reaction ID for an artist and reaction type

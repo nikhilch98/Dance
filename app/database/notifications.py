@@ -352,6 +352,82 @@ class NotificationOperations:
         return False
     
     @staticmethod
+    def claim_notification_slot(dedup_key: str, metadata: Optional[dict] = None) -> bool:
+        """Atomically claim a notification dedup key across multiple uvicorn workers.
+
+        Returns True if this worker won the claim (and should send), False if already claimed.
+        """
+        from pymongo.errors import DuplicateKeyError
+
+        client = get_mongo_client()
+        claims = client["dance_app"]["notification_claims"]
+        try:
+            claims.create_index("dedup_key", unique=True, background=True)
+        except Exception:
+            pass
+        doc = {
+            "dedup_key": dedup_key,
+            "claimed_at": datetime.utcnow(),
+        }
+        if metadata:
+            doc.update(metadata)
+        try:
+            claims.insert_one(doc)
+            return True
+        except DuplicateKeyError:
+            return False
+        except Exception as e:
+            print(f"Error claiming notification slot {dedup_key}: {e}")
+            return False
+
+    @staticmethod
+    def release_notification_slot(dedup_key: str) -> None:
+        """Release a claimed slot if delivery failed transiently and should be retried."""
+        try:
+            client = get_mongo_client()
+            client["dance_app"]["notification_claims"].delete_one({"dedup_key": dedup_key})
+        except Exception:
+            pass
+
+    @staticmethod
+    def has_studio_notification_been_sent_recently(user_id: str, studio_id: str, hours: int = 24) -> bool:
+        """Check if a studio-follow alert was sent for this user + studio within `hours`."""
+        client = get_mongo_client()
+        cutoff = datetime.utcnow() - timedelta(hours=hours)
+        existing = client["dance_app"]["notification_history"].find_one({
+            "user_id": user_id,
+            "studio_id": studio_id,
+            "notification_type": "new_studio_workshop",
+            "is_sent": True,
+            "sent_at": {"$gte": cutoff},
+        })
+        return existing is not None
+
+    @staticmethod
+    def record_generic_notification(
+        user_id: str,
+        notification_type: str,
+        title: str,
+        body: str,
+        extra: Optional[dict] = None,
+    ) -> bool:
+        """Record any notification (studio alert, weekend digest, booking/QR push) in history."""
+        client = get_mongo_client()
+        record = {
+            "user_id": user_id,
+            "notification_type": notification_type,
+            "title": title,
+            "body": body,
+            "is_sent": True,
+            "sent_at": datetime.utcnow(),
+            "created_at": datetime.utcnow(),
+        }
+        if extra:
+            record.update(extra)
+        res = client["dance_app"]["notification_history"].insert_one(record)
+        return res.inserted_id is not None
+
+    @staticmethod
     def cleanup_old_notifications(days_to_keep: int = 90) -> int:
         """Clean up old notification history records."""
         client = get_mongo_client()

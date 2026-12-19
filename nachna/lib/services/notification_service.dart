@@ -35,8 +35,9 @@ class NotificationService {
   String? _lastRegisteredToken;
   bool _isDisposed = false;
 
-  // Navigation callback for deep linking
+  // Navigation callbacks for deep linking
   Function(String)? _onNotificationTap;
+  Function(Map<String, dynamic>)? _onNotificationPayloadTap;
 
   // Stream controllers for handling notification events - lazily initialized
   StreamController<Map<String, dynamic>>? _messageStreamController;
@@ -76,13 +77,17 @@ class NotificationService {
   /// Initialize the notification service
   Future<String?> initialize({
     Function(String)? onNotificationTap,
+    Function(Map<String, dynamic>)? onNotificationPayloadTap,
   }) async {
     AppLogger.startOperation('Notification service initialization', tag: 'Notifications');
     AppLogger.debug('Platform: ${Platform.isIOS ? 'iOS' : Platform.isAndroid ? 'Android' : 'Other'}', tag: 'Notifications');
 
-    // Preserve existing deep-link handler when re-initialized without one (e.g. from GlobalConfig)
+    // Preserve existing deep-link handlers when re-initialized without one (e.g. from GlobalConfig)
     if (onNotificationTap != null) {
       _onNotificationTap = onNotificationTap;
+    }
+    if (onNotificationPayloadTap != null) {
+      _onNotificationPayloadTap = onNotificationPayloadTap;
     }
 
     try {
@@ -332,8 +337,11 @@ class NotificationService {
 
   /// Handle notification tapped
   Future<void> _handleNotificationTapped(Map<String, dynamic> arguments) async {
-    // Notification tapped
-    // Extract artist_id for deep linking
+    if (_onNotificationPayloadTap != null) {
+      _onNotificationPayloadTap!(arguments);
+      return;
+    }
+    // Legacy fallback: extract artist_id for deep linking
     final artistId = _extractArtistIdFromPayload(arguments);
     if (artistId != null && _onNotificationTap != null) {
       _onNotificationTap!(artistId);
@@ -482,6 +490,10 @@ class NotificationService {
       if (response.payload != null) {
         final payload = jsonDecode(response.payload!);
         if (payload is Map<String, dynamic>) {
+          if (_onNotificationPayloadTap != null) {
+            _onNotificationPayloadTap!(payload);
+            return;
+          }
           final artistId = _extractArtistIdFromPayload(payload);
           if (artistId != null && _onNotificationTap != null) {
             _onNotificationTap!(artistId);

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 class EntityType(str, Enum):
     """Enum for entity types that can be reacted to."""
     ARTIST = "ARTIST"
+    STUDIO = "STUDIO"
 
 
 class ReactionType(str, Enum):
@@ -45,6 +46,8 @@ class UserReactionsResponse(BaseModel):
     """Response model for user's reactions grouped by entity type."""
     liked_artists: List[str] = []
     notified_artists: List[str] = []
+    liked_studios: List[str] = []
+    notified_studios: List[str] = []
 
 
 class ReactionStatsResponse(BaseModel):

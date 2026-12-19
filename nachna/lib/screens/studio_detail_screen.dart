@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/artist.dart';
+import '../models/reaction.dart';
 import '../models/studio.dart';
 import '../models/workshop.dart';
+import '../providers/reaction_provider.dart';
 import '../services/api_service.dart';
 import '../services/deep_link_service.dart';
+import '../services/notification_service.dart';
 import '../services/share_service.dart';
 import '../theme/nachna_theme.dart';
 import '../widgets/cached_image.dart';
@@ -324,6 +328,79 @@ class _StudioDetailScreenState extends State<StudioDetailScreen> {
                                 const SizedBox(height: 16),
                                 Row(
                                   children: [
+                                    Expanded(
+                                      child: Consumer<ReactionProvider>(
+                                        builder: (context, reactionProvider, _) {
+                                          final isNotified = reactionProvider
+                                              .isStudioNotified(widget.studio.id);
+                                          return ElevatedButton.icon(
+                                            onPressed: () async {
+                                              final wasNotified = isNotified;
+                                              final messenger =
+                                                  ScaffoldMessenger.of(context);
+                                              await reactionProvider
+                                                  .toggleStudioReaction(
+                                                widget.studio.id,
+                                                ReactionType.NOTIFY,
+                                              );
+                                              if (!wasNotified &&
+                                                  !NotificationService()
+                                                      .permissionsGranted) {
+                                                await NotificationService()
+                                                    .requestPermissionsAndGetToken();
+                                              }
+                                              if (!mounted) return;
+                                              messenger.showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    wasNotified
+                                                        ? 'Alerts turned off for $studioName'
+                                                        : 'You\'ll get alerts when $studioName posts new workshops',
+                                                  ),
+                                                  duration:
+                                                      const Duration(seconds: 2),
+                                                ),
+                                              );
+                                            },
+                                            icon: Icon(
+                                              isNotified
+                                                  ? Icons
+                                                      .notifications_active_rounded
+                                                  : Icons
+                                                      .notifications_none_rounded,
+                                              size: 16,
+                                            ),
+                                            label: Text(
+                                              isNotified
+                                                  ? 'Alerts On'
+                                                  : 'Get Alerts',
+                                            ),
+                                            style: ElevatedButton.styleFrom(
+                                              elevation: 0,
+                                              backgroundColor: isNotified
+                                                  ? NachnaTheme.accent
+                                                  : NachnaTheme.subtle,
+                                              foregroundColor: isNotified
+                                                  ? Colors.white
+                                                  : NachnaTheme.ink,
+                                              side: BorderSide(
+                                                color: isNotified
+                                                    ? NachnaTheme.accent
+                                                    : NachnaTheme.border,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      vertical: 11),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
                                     Expanded(
                                       child: OutlinedButton.icon(
                                         onPressed: _shareStudio,

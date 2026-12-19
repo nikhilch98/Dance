@@ -344,46 +344,26 @@ async def admin_send_test_notification(
                 "message": "No device tokens found for the target users."
             }
         
-        print("🔍 [ADMIN] Step 5: Filtering iOS tokens...")
-        ios_tokens = [token for token in device_tokens if token.get('platform') == 'ios']
-        print(f"✅ [ADMIN] Found {len(ios_tokens)} iOS tokens out of {len(device_tokens)} total")
-        
-        success_count = 0
-        total_sent = 0
-        
-        print(f"🔍 [ADMIN] Step 6: Sending notifications to {len(ios_tokens)} iOS devices...")
+        ios_tokens = [token for token in device_tokens if (token.get('platform') or 'ios').lower() == 'ios']
+        android_tokens = [token for token in device_tokens if (token.get('platform') or '').lower() == 'android']
+        print(f"✅ [ADMIN] Found {len(ios_tokens)} iOS + {len(android_tokens)} Android tokens out of {len(device_tokens)} total")
+
+        print(f"🔍 [ADMIN] Step 6: Sending notifications via APNs & FCM...")
         print(f"🔍 [ADMIN] Notification title: '{title}'")
         print(f"🔍 [ADMIN] Notification body: '{body}'")
-        
-        # Send to iOS devices using APNs
-        if ios_tokens:
-            for i, token_data in enumerate(ios_tokens):
-                device_token = token_data.get('device_token')
-                if device_token:
-                    print(f"🔍 [ADMIN] Sending to device {i+1}/{len(ios_tokens)}: {device_token[:10]}...")
-                    try:
-                        success = await notification_service.apns_service.send_notification(
-                            device_token=device_token,
-                            title=title,
-                            body=body,
-                            data={"type": "admin_test", "timestamp": str(datetime.now())}
-                        )
-                        total_sent += 1
-                        if success:
-                            success_count += 1
-                            print(f"✅ [ADMIN] Successfully sent to device {i+1}")
-                        else:
-                            print(f"❌ [ADMIN] Failed to send to device {i+1}")
-                    except Exception as e:
-                        print(f"❌ [ADMIN] Error sending to iOS device {device_token[:10]}...: {e}")
-                else:
-                    print(f"⚠️ [ADMIN] Skipping token {i+1} - no device_token field")
-        else:
-            print("⚠️ [ADMIN] No iOS tokens to send to")
-        
+
+        send_result = await notification_service.send_push_to_tokens(
+            device_tokens=device_tokens,
+            title=title,
+            body=body,
+            data={"type": "admin_test", "timestamp": str(datetime.now())},
+        )
+        success_count = send_result.get("sent", 0)
+        total_sent = success_count + send_result.get("failed", 0)
+
         print(f"✅ [ADMIN] Step 7: Notification sending complete")
         print(f"✅ [ADMIN] Results: {success_count}/{total_sent} successful sends")
-        
+
         return {
             "success": True,
             "message": f"Test notification sent successfully to {success_count}/{total_sent} devices.",
@@ -391,9 +371,10 @@ async def admin_send_test_notification(
                 "total_users": len(notified_user_ids),
                 "total_tokens": len(device_tokens),
                 "ios_tokens": len(ios_tokens),
+                "android_tokens": len(android_tokens),
                 "successful_sends": success_count,
-                "total_attempts": total_sent
-            }
+                "total_attempts": total_sent,
+            },
         }
         
     except Exception as e:

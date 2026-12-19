@@ -17,11 +17,11 @@ class ReactionOperations:
         """Create or update a user reaction for artists only."""
         client = get_mongo_client()
         
-        # Only allow artist reactions
-        if entity_type != EntityType.ARTIST:
+        # Allow artist and studio reactions
+        if entity_type not in (EntityType.ARTIST, EntityType.STUDIO):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Only artist reactions are supported"
+                detail="Only artist and studio reactions are supported"
             )
         
         # Check if an active reaction already exists
@@ -101,11 +101,11 @@ class ReactionOperations:
         """Soft delete a reaction by entity and reaction type, ensuring the user owns it."""
         client = get_mongo_client()
         
-        # Only allow artist reactions
-        if entity_type != EntityType.ARTIST:
+        # Allow artist and studio reactions
+        if entity_type not in (EntityType.ARTIST, EntityType.STUDIO):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Only artist reactions are supported"
+                detail="Only artist and studio reactions are supported"
             )
         
         result = client["dance_app"]["reactions"].update_one(
@@ -138,6 +138,8 @@ class ReactionOperations:
         
         liked_artists = []
         notified_artists = []
+        liked_studios = []
+        notified_studios = []
         
         for reaction in reactions:
             if reaction["entity_type"] == EntityType.ARTIST.value:
@@ -145,10 +147,17 @@ class ReactionOperations:
                     liked_artists.append(reaction["entity_id"])
                 elif reaction["reaction"] == ReactionType.NOTIFY.value:
                     notified_artists.append(reaction["entity_id"])
+            elif reaction["entity_type"] == EntityType.STUDIO.value:
+                if reaction["reaction"] == ReactionType.LIKE.value:
+                    liked_studios.append(reaction["entity_id"])
+                elif reaction["reaction"] == ReactionType.NOTIFY.value:
+                    notified_studios.append(reaction["entity_id"])
         
         return UserReactionsResponse(
             liked_artists=liked_artists,
-            notified_artists=notified_artists
+            notified_artists=notified_artists,
+            liked_studios=liked_studios,
+            notified_studios=notified_studios,
         )
     
     @staticmethod
@@ -156,11 +165,11 @@ class ReactionOperations:
         """Get reaction statistics for a specific entity (excluding deleted reactions)."""
         client = get_mongo_client()
         
-        # Only allow artist reactions
-        if entity_type != EntityType.ARTIST:
+        # Allow artist and studio reactions
+        if entity_type not in (EntityType.ARTIST, EntityType.STUDIO):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Only artist reactions are supported"
+                detail="Only artist and studio reactions are supported"
             )
         
         pipeline = [
@@ -205,6 +214,20 @@ class ReactionOperations:
             "is_deleted": {"$ne": True}
         }))
         
+        return [user["user_id"] for user in notified_users]
+
+    @staticmethod
+    def get_notified_users_of_studio(studio_id: str) -> List[str]:
+        """Get all user IDs who actively have notifications enabled for a specific studio."""
+        client = get_mongo_client()
+
+        notified_users = list(client["dance_app"]["reactions"].find({
+            "entity_id": studio_id,
+            "entity_type": EntityType.STUDIO.value,
+            "reaction": ReactionType.NOTIFY.value,
+            "is_deleted": {"$ne": True}
+        }))
+
         return [user["user_id"] for user in notified_users]
     
     @staticmethod

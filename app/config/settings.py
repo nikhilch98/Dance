@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     apns_key_path: str = os.getenv("APNS_KEY_PATH", "./AuthKey_W5H5A6ZUS2.p8")
     apns_use_sandbox: bool = os.getenv("APNS_USE_SANDBOX", "false").lower() == "true"
 
+    # Firebase Cloud Messaging (Android HTTP v1) - Optional
+    fcm_service_account_path: Optional[str] = os.getenv("FCM_SERVICE_ACCOUNT_PATH")
+    fcm_project_id: Optional[str] = os.getenv("FCM_PROJECT_ID")
+
     @validator("secret_key", pre=True, always=True)
     def validate_secret_key(cls, v):
         """Validate that secret key is set and secure."""

@@ -91,4 +91,14 @@ def apply_payment_result(
                     logger.warning(f"Order {order_id}: failed to roll back pending redemption of ₹{rewards_redeemed}")
         except Exception as e:
             logger.error(f"Order {order_id}: error settling reward redemption: {e}")
+
+    if new_status == OrderStatusEnum.PAID:
+        try:
+            from app.services.notifications import notification_service
+
+            notification_service.dispatch_booking_notification_background(
+                order, "booking_confirmed"
+            )
+        except Exception as e:
+            logger.warning(f"Order {order_id}: failed to dispatch booking_confirmed push: {e}")
     return True

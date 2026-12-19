@@ -1,4 +1,4 @@
-enum EntityType { ARTIST }
+enum EntityType { ARTIST, STUDIO }
 
 enum ReactionType { LIKE, NOTIFY }
 
@@ -80,16 +80,22 @@ class ReactionResponse {
 class UserReactionsResponse {
   final List<String> likedArtists;
   final List<String> notifiedArtists;
+  final List<String> likedStudios;
+  final List<String> notifiedStudios;
 
   UserReactionsResponse({
     required this.likedArtists,
     required this.notifiedArtists,
+    this.likedStudios = const [],
+    this.notifiedStudios = const [],
   });
 
   factory UserReactionsResponse.fromJson(Map<String, dynamic> json) {
     return UserReactionsResponse(
       likedArtists: List<String>.from(json['liked_artists'] ?? []),
       notifiedArtists: List<String>.from(json['notified_artists'] ?? []),
+      likedStudios: List<String>.from(json['liked_studios'] ?? []),
+      notifiedStudios: List<String>.from(json['notified_studios'] ?? []),
     );
   }
 
@@ -97,6 +103,8 @@ class UserReactionsResponse {
     return {
       'liked_artists': likedArtists,
       'notified_artists': notifiedArtists,
+      'liked_studios': likedStudios,
+      'notified_studios': notifiedStudios,
     };
   }
 }

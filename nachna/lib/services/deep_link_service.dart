@@ -457,6 +457,29 @@ class DeepLinkService {
     }
   }
 
+  /// Navigate to order status screen (e.g. from booking_confirmed / qr_pass_ready push)
+  static Future<void> navigateToOrderStatus(BuildContext context, String orderId) async {
+    final sanitizedId = PathValidator.sanitizeId(orderId);
+    if (sanitizedId == null || sanitizedId.isEmpty) {
+      AppLogger.warning('Invalid order ID provided to navigateToOrderStatus', tag: 'DeepLink');
+      return;
+    }
+    await instance._navigateToOrderStatusInternal(sanitizedId);
+  }
+
+  /// Navigate to home workshops schedule (e.g. from weekend_digest push)
+  static Future<void> navigateToWorkshops(BuildContext context) async {
+    final navigator = MyApp.navigatorKey.currentState;
+    if (navigator == null) {
+      AppLogger.warning('Navigator not available, cannot navigate to workshops', tag: 'DeepLink');
+      return;
+    }
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const HomeScreen(initialTabIndex: 2)),
+      (route) => false,
+    );
+  }
+
   /// Internal method to navigate to order status (used by deep link handler)
   Future<void> _navigateToOrderStatusInternal(String orderId) async {
     try {

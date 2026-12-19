@@ -190,6 +190,14 @@ class BackgroundQRService:
             
             if success:
                 logger.info(f"Successfully generated and saved QR code for order {order_id}")
+                try:
+                    from app.services.notifications import notification_service
+
+                    notification_service.dispatch_booking_notification_background(
+                        order_doc, "qr_pass_ready"
+                    )
+                except Exception as push_err:
+                    logger.warning(f"Order {order_id}: failed to dispatch qr_pass_ready push: {push_err}")
             else:
                 logger.error(f"Failed to save QR code for order {order_id}")
             
@@ -429,6 +437,14 @@ class BackgroundQRService:
 
             if success:
                 logger.debug(f"Successfully generated and saved QR code for order {order_id}")
+                try:
+                    from app.services.notifications import notification_service
+
+                    notification_service.dispatch_booking_notification_background(
+                        order_doc, "qr_pass_ready"
+                    )
+                except Exception as push_err:
+                    logger.warning(f"Order {order_id}: failed to dispatch qr_pass_ready push: {push_err}")
             else:
                 logger.error(f"Failed to save QR code for order {order_id}")
 

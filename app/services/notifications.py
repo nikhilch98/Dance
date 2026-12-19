@@ -1,10 +1,13 @@
 """Notification services."""
 
 import asyncio
+import json
+import os
 import threading
 import time as time_module
 from datetime import datetime, timedelta
-from typing import Dict, Optional
+from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 import httpx
 import jwt
@@ -167,11 +170,224 @@ class APNsService:
             return APNsResult(False, reason="exception")
 
 
+# FCM HTTP v1 error codes that mean the device registration token is permanently dead
+INVALID_FCM_ERRORS = {"UNREGISTERED", "INVALID_ARGUMENT"}
+
+
+class FCMResult:
+    """Outcome of one FCM HTTP v1 send."""
+
+    def __init__(self, ok: bool, status_code: Optional[int] = None, reason: Optional[str] = None):
+        self.ok = ok
+        self.status_code = status_code
+        self.reason = reason
+
+    def __bool__(self) -> bool:
+        return self.ok
+
+    @property
+    def token_invalid(self) -> bool:
+        return self.status_code == 404 or (self.reason in INVALID_FCM_ERRORS)
+
+
+class FCMService:
+    """Firebase Cloud Messaging (Android) HTTP v1 sender using Google Service Account OAuth2 JWT."""
+
+    TOKEN_URL = "https://oauth2.googleapis.com/token"
+    SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+
+    def __init__(self):
+        self.service_account_path = settings.fcm_service_account_path
+        self.project_id = settings.fcm_project_id
+        self._sa_info: Optional[Dict[str, Any]] = None
+        self._access_token: Optional[str] = None
+        self._access_token_exp: float = 0.0
+        self._lock = threading.Lock()
+        self._load_service_account()
+
+    @property
+    def is_configured(self) -> bool:
+        return bool(self._sa_info and self.project_id)
+
+    def _load_service_account(self):
+        if not self.service_account_path:
+            return
+        try:
+            with open(self.service_account_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not data.get("private_key") or not data.get("client_email"):
+                print("❌ FCM service account JSON missing private_key or client_email")
+                return
+            self._sa_info = data
+            if not self.project_id:
+                self.project_id = data.get("project_id")
+            print(f"✅ FCM HTTP v1 configured for project {self.project_id}")
+        except FileNotFoundError:
+            print(f"⚠️ FCM service account file not found: {self.service_account_path}")
+        except Exception as e:
+            print(f"❌ Error loading FCM service account: {e}")
+
+    async def _get_access_token(self) -> Optional[str]:
+        if not self.is_configured:
+            return None
+        now = time_module.time()
+        with self._lock:
+            if self._access_token and now < self._access_token_exp - 60:
+                return self._access_token
+
+        iat = int(now)
+        assertion = jwt.encode(
+            {
+                "iss": self._sa_info["client_email"],
+                "scope": self.SCOPE,
+                "aud": self.TOKEN_URL,
+                "iat": iat,
+                "exp": iat + 3600,
+            },
+            self._sa_info["private_key"],
+            algorithm="RS256",
+        )
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                self.TOKEN_URL,
+                data={
+                    "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                    "assertion": assertion,
+                },
+            )
+            if resp.status_code != 200:
+                print(f"❌ FCM OAuth2 token error: {resp.status_code} - {resp.text[:200]}")
+                return None
+            tok_data = resp.json()
+            token = tok_data.get("access_token")
+            expires_in = int(tok_data.get("expires_in", 3600))
+            with self._lock:
+                self._access_token = token
+                self._access_token_exp = now + expires_in
+            return token
+
+    async def send_notification(
+        self,
+        device_token: str,
+        title: str,
+        body: str,
+        data: Optional[dict] = None,
+    ) -> FCMResult:
+        if not self.is_configured:
+            return FCMResult(False, reason="fcm_not_configured")
+
+        try:
+            access_token = await self._get_access_token()
+            if not access_token:
+                return FCMResult(False, reason="fcm_auth_failed")
+
+            # FCM v1 requires all data values to be strings
+            str_data = {str(k): str(v) for k, v in (data or {}).items() if v is not None}
+            payload = {
+                "message": {
+                    "token": device_token,
+                    "notification": {
+                        "title": title,
+                        "body": body,
+                    },
+                    "android": {
+                        "priority": "high",
+                        "notification": {
+                            "channel_id": "high_importance_channel",
+                            "sound": "default",
+                        },
+                    },
+                    "data": str_data,
+                }
+            }
+            url = f"https://fcm.googleapis.com/v1/projects/{self.project_id}/messages:send"
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.post(
+                    url,
+                    headers={
+                        "Authorization": f"Bearer {access_token}",
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                )
+            if resp.status_code == 200:
+                print(f"✅ FCM notification sent to {device_token[:10]}...")
+                return FCMResult(True, 200)
+
+            reason = None
+            try:
+                err_obj = resp.json().get("error", {})
+                reason = err_obj.get("status")
+                for det in err_obj.get("details", []):
+                    if det.get("errorCode"):
+                        reason = det["errorCode"]
+                        break
+            except Exception:
+                pass
+            print(f"❌ FCM error: {resp.status_code} ({reason}) - {resp.text[:200]}")
+            return FCMResult(False, resp.status_code, reason)
+        except Exception as e:
+            print(f"❌ FCM exception: {e}")
+            return FCMResult(False, reason="exception")
+
+
 class NotificationService:
-    """Service for handling workshop notifications and watchers."""
+    """Service for handling workshop notifications, studio alerts, digests, and booking pushes."""
     
     def __init__(self):
         self.apns_service = APNsService(use_sandbox=settings.apns_use_sandbox)
+        self.fcm_service = FCMService()
+
+    async def send_push_to_tokens(
+        self,
+        tokens: List[dict],
+        title: str,
+        body: str,
+        data: Optional[dict] = None,
+    ) -> Dict[str, int]:
+        """Deliver a push notification to a list of iOS (APNs) and Android (FCM) device token docs."""
+        ios_sent = 0
+        android_sent = 0
+        failed = 0
+
+        for token_doc in tokens:
+            device_token = token_doc.get("device_token")
+            platform = (token_doc.get("platform") or "ios").lower()
+            if not device_token:
+                continue
+            try:
+                if platform == "ios":
+                    res = await self.apns_service.send_notification(
+                        device_token=device_token, title=title, body=body, data=data
+                    )
+                    if res:
+                        ios_sent += 1
+                    else:
+                        failed += 1
+                        if getattr(res, "token_invalid", False):
+                            PushNotificationOperations.deactivate_device_token(device_token)
+                elif platform == "android":
+                    if not self.fcm_service.is_configured:
+                        continue
+                    res = await self.fcm_service.send_notification(
+                        device_token=device_token, title=title, body=body, data=data
+                    )
+                    if res:
+                        android_sent += 1
+                    else:
+                        failed += 1
+                        if getattr(res, "token_invalid", False):
+                            PushNotificationOperations.deactivate_device_token(device_token)
+            except Exception as e:
+                failed += 1
+                print(f"Error sending {platform} push to {device_token[:10]}...: {e}")
+
+        return {
+            "sent": ios_sent + android_sent,
+            "ios_sent": ios_sent,
+            "android_sent": android_sent,
+            "failed": failed,
+        }
     
     def start_workshop_notification_watcher(self):
         """Start watching for new workshop insertions and updates to send notifications."""
@@ -229,17 +445,29 @@ class NotificationService:
                             continue
                             
                         # Extract artist IDs from the workshop
-                        artist_ids = workshop.get('artist_id_list', [])
-                        if not artist_ids:
-                            print(f"No artist IDs found in workshop {workshop_uuid}")
-                            continue
-                            
+                        artist_ids = workshop.get('artist_id_list', []) or []
+                        studio_id = workshop.get('studio_id')
+
                         # Determine notification type based on operation and changes
                         if operation_type == "insert":
-                            # New workshop - send new workshop notifications
+                            already_notified_users = set()
+                            # 1) Followed-artist alerts
                             for artist_id in artist_ids:
                                 if artist_id and artist_id not in [None, "", "TBA", "tba", "N/A", "n/a"]:
-                                    asyncio.run(self.send_workshop_notifications(artist_id, workshop, "new_workshop"))
+                                    sent_users = asyncio.run(
+                                        self.send_workshop_notifications(artist_id, workshop, "new_workshop")
+                                    )
+                                    if sent_users:
+                                        already_notified_users.update(sent_users)
+                            # 2) Followed-studio alerts (skipping users already pinged via artist follow)
+                            if studio_id:
+                                asyncio.run(
+                                    self.send_studio_workshop_notifications(
+                                        studio_id,
+                                        workshop,
+                                        exclude_user_ids=already_notified_users,
+                                    )
+                                )
                             
                         elif operation_type in ["update", "replace"]:
                             # Check if this is a significant change
@@ -319,11 +547,27 @@ class NotificationService:
                     import traceback
                     traceback.print_exc()
         
+        def weekend_digest_scheduler():
+            """Send a city-scoped Weekend Digest push every Thursday evening (18:00–19:00 IST)."""
+            ist = ZoneInfo("Asia/Kolkata")
+            while True:
+                try:
+                    time_module.sleep(900)  # Check every 15 minutes
+                    now_ist = datetime.now(ist)
+                    # Thursday (weekday == 3) between 18:00 and 18:59 IST
+                    if now_ist.weekday() == 3 and now_ist.hour == 18:
+                        asyncio.run(self.send_weekend_digest())
+                except Exception as e:
+                    print(f"Error in weekend digest scheduler: {e}")
+
         # Start the watcher in a separate thread
         threading.Thread(target=workshop_notification_watcher, daemon=True).start()
         
         # Start the reminder scheduler in a separate thread
         threading.Thread(target=reminder_notification_scheduler, daemon=True).start()
+
+        # Start the weekly Thursday evening Weekend Digest scheduler
+        threading.Thread(target=weekend_digest_scheduler, daemon=True).start()
     
     async def send_workshop_notifications(self, artist_id: str, workshop_data: dict, notification_type: str = "new_workshop"):
         """Send push notifications to users with notifications enabled when a new workshop is added."""
@@ -414,58 +658,380 @@ class NotificationService:
             print(f"Workshop UUID: {workshop_uuid}")
             print(f"Artist ID: {artist_id}")
             
-            # Send APNs notifications to iOS devices
-            ios_tokens = [token for token in device_tokens if token.get('platform') == 'ios']
-            android_tokens = [token for token in device_tokens if token.get('platform') == 'android']
-            
+            # Send to iOS (APNs) and Android (FCM) with atomic multi-worker dedup
             success_count = 0
             total_sent = 0
-            
-            # Send to iOS devices using APNs
-            if ios_tokens:
-                print(f"Sending to {len(ios_tokens)} iOS devices...")
-                for token_data in ios_tokens:
-                    device_token = token_data.get('device_token')
-                    user_id = token_data.get('user_id')
-                    if device_token and user_id:
-                        try:
-                            success = await self.apns_service.send_notification(
-                                device_token=device_token,
-                                title=title,
-                                body=body,
-                                data=notification_data
-                            )
-                            total_sent += 1
-                            if success:
-                                success_count += 1
-                                # Record that notification was sent
-                                NotificationOperations.record_notification_sent(
-                                    user_id=user_id,
-                                    workshop_uuid=workshop_uuid,
-                                    artist_id=artist_id,
-                                    notification_type=notification_type,
-                                    title=title,
-                                    body=body,
-                                    workshop=workshop_data,
-                                )
-                            elif getattr(success, "token_invalid", False):
-                                # APNs says this token is gone (410 / BadDeviceToken / Unregistered)
-                                PushNotificationOperations.deactivate_device_token(device_token)
-                                print(f"Deactivated invalid device token: {device_token[:10]}...")
-                        except Exception as e:
-                            print(f"Error sending to iOS device {device_token[:10]}...: {e}")
-            
-            # For Android devices, you would typically use Firebase Cloud Messaging (FCM)
-            if android_tokens:
-                print(f"Android FCM notifications not implemented yet for {len(android_tokens)} devices")
+            notified_ok_users = set()
+
+            for token_data in device_tokens:
+                device_token = token_data.get('device_token')
+                user_id = token_data.get('user_id')
+                platform = (token_data.get('platform') or 'ios').lower()
+                if not device_token or not user_id:
+                    continue
+
+                dedup_key = f"ws:{notification_type}:{workshop_uuid}:{artist_id}:{user_id}:{platform}"
+                if not NotificationOperations.claim_notification_slot(
+                    dedup_key,
+                    {"user_id": user_id, "workshop_uuid": workshop_uuid, "artist_id": artist_id, "type": notification_type},
+                ):
+                    continue
+
+                try:
+                    if platform == 'ios':
+                        res = await self.apns_service.send_notification(
+                            device_token=device_token,
+                            title=title,
+                            body=body,
+                            data=notification_data,
+                        )
+                    elif platform == 'android':
+                        if not self.fcm_service.is_configured:
+                            NotificationOperations.release_notification_slot(dedup_key)
+                            continue
+                        res = await self.fcm_service.send_notification(
+                            device_token=device_token,
+                            title=title,
+                            body=body,
+                            data=notification_data,
+                        )
+                    else:
+                        continue
+
+                    total_sent += 1
+                    if res:
+                        success_count += 1
+                        notified_ok_users.add(user_id)
+                        NotificationOperations.record_notification_sent(
+                            user_id=user_id,
+                            workshop_uuid=workshop_uuid,
+                            artist_id=artist_id,
+                            notification_type=notification_type,
+                            title=title,
+                            body=body,
+                            workshop=workshop_data,
+                        )
+                    elif getattr(res, "token_invalid", False):
+                        PushNotificationOperations.deactivate_device_token(device_token)
+                        print(f"Deactivated invalid {platform} device token: {device_token[:10]}...")
+                    else:
+                        NotificationOperations.release_notification_slot(dedup_key)
+                except Exception as e:
+                    NotificationOperations.release_notification_slot(dedup_key)
+                    print(f"Error sending to {platform} device {device_token[:10]}...: {e}")
             
             print(f"✅ Notification sending complete: {success_count}/{total_sent} successful")
             print(f"📊 Filtered out {len(notified_user_ids) - len(users_to_notify)} users due to recent notifications")
+            return notified_ok_users
             
         except Exception as e:
             print(f"❌ Error sending workshop notifications: {str(e)}")
             import traceback
             traceback.print_exc()
+            return set()
+
+    async def send_studio_workshop_notifications(
+        self,
+        studio_id: str,
+        workshop_data: dict,
+        exclude_user_ids: Optional[set] = None,
+    ) -> Dict[str, int]:
+        """Notify users who follow/subscribed to a studio when a new workshop is posted (24h cooldown per studio)."""
+        try:
+            workshop_uuid = workshop_data.get("uuid", "")
+            if not studio_id or not workshop_uuid:
+                return {"sent": 0, "failed": 0}
+
+            followers = ReactionOperations.get_notified_users_of_studio(studio_id)
+            if not followers:
+                return {"sent": 0, "failed": 0}
+
+            excluded = exclude_user_ids or set()
+            eligible = [
+                uid for uid in followers
+                if uid not in excluded
+                and not NotificationOperations.has_studio_notification_been_sent_recently(uid, studio_id, hours=24)
+            ]
+            if not eligible:
+                return {"sent": 0, "failed": 0}
+
+            tokens = PushNotificationOperations.get_device_tokens(eligible)
+            if not tokens:
+                return {"sent": 0, "failed": 0}
+
+            client = get_mongo_client()
+            studio_doc = client["discovery"]["studios"].find_one({"studio_id": studio_id}) or {}
+            studio_name = studio_doc.get("studio_name") or studio_id
+            song = (workshop_data.get("song") or "").strip()
+            artist_by = (workshop_data.get("by") or "").strip()
+
+            title = f"🔥 New class at {studio_name}"
+            if song and artist_by:
+                body = f"{song.title()} with {artist_by.title()} just dropped — tap to check slots & Early Bird pricing!"
+            elif song:
+                body = f"{song.title()} just dropped at {studio_name} — tap to view the lineup!"
+            else:
+                body = f"New workshop schedule is live at {studio_name}. Check slots before Early Bird sells out!"
+
+            payload_data = {
+                "type": "new_studio_workshop",
+                "studio_id": studio_id,
+                "workshop_id": workshop_uuid,
+            }
+
+            ist_day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
+            sent = 0
+            failed = 0
+            for tok in tokens:
+                uid = tok.get("user_id")
+                platform = (tok.get("platform") or "ios").lower()
+                dedup_key = f"studio_new:{studio_id}:{uid}:{ist_day}:{platform}"
+                if not NotificationOperations.claim_notification_slot(
+                    dedup_key, {"user_id": uid, "studio_id": studio_id, "type": "new_studio_workshop"}
+                ):
+                    continue
+                res = await self.send_push_to_tokens([tok], title, body, payload_data)
+                if res["sent"] > 0:
+                    sent += res["sent"]
+                    NotificationOperations.record_generic_notification(
+                        user_id=uid,
+                        notification_type="new_studio_workshop",
+                        title=title,
+                        body=body,
+                        extra={"studio_id": studio_id, "workshop_uuid": workshop_uuid},
+                    )
+                else:
+                    failed += res["failed"]
+                    NotificationOperations.release_notification_slot(dedup_key)
+
+            print(f"✅ Studio alert ({studio_name}): sent={sent}, failed={failed}")
+            return {"sent": sent, "failed": failed}
+        except Exception as e:
+            print(f"❌ Error sending studio notifications for {studio_id}: {e}")
+            return {"sent": 0, "failed": 1}
+
+    async def send_weekend_digest(
+        self,
+        city_filter: Optional[str] = None,
+        target_user_ids: Optional[List[str]] = None,
+        force: bool = False,
+    ) -> Dict[str, Any]:
+        """Send a city-aware Weekly Weekend Digest push highlighting Fri–Sun workshops."""
+        from app.config.locations import DEFAULT_CITY, get_city_name, normalize_city_slug
+
+        ist = ZoneInfo("Asia/Kolkata")
+        now_ist = datetime.now(ist)
+        today = now_ist.date()
+        iso_year, iso_week, _ = today.isocalendar()
+        week_key = f"{iso_year}-W{iso_week:02d}"
+
+        # Compute upcoming Fri–Sun date window (today through coming Sunday, max 4 days ahead)
+        days_until_sun = (6 - today.weekday()) % 7
+        window_end = today + timedelta(days=max(days_until_sun, 3))
+
+        client = get_mongo_client()
+        disc = client["discovery"]
+
+        # Load artist follower counts for highlighting top choreographers
+        artist_docs = {
+            a["artist_id"]: {
+                "name": a.get("artist_name") or a["artist_id"],
+                "followers": int(a.get("follower_count") or 0),
+            }
+            for a in disc["artists_v2"].find({}, {"artist_id": 1, "artist_name": 1, "follower_count": 1})
+        }
+
+        # Aggregate weekend workshops per city
+        city_stats: Dict[str, Dict[str, Any]] = {}
+        for ws in disc["workshops_v2"].find({"is_archived": {"$ne": True}}):
+            c_slug = normalize_city_slug(ws.get("city")) or DEFAULT_CITY
+            if city_filter and c_slug != normalize_city_slug(city_filter):
+                continue
+            in_weekend = False
+            for td in ws.get("time_details") or []:
+                try:
+                    d = datetime(int(td["year"]), int(td["month"]), int(td["day"])).date()
+                    if today <= d <= window_end and d.weekday() in (4, 5, 6):
+                        in_weekend = True
+                        break
+                except Exception:
+                    continue
+            if not in_weekend:
+                continue
+
+            entry = city_stats.setdefault(c_slug, {"count": 0, "studios": set(), "artists": {}})
+            entry["count"] += 1
+            if ws.get("studio_id"):
+                entry["studios"].add(ws["studio_id"])
+            for aid in ws.get("artist_id_list") or []:
+                info = artist_docs.get(aid)
+                if info and aid not in entry["artists"]:
+                    entry["artists"][aid] = info
+
+        if not city_stats:
+            return {"status": "no_weekend_workshops", "week_key": week_key, "sent": 0}
+
+        # Pick active device tokens (all active users or specific target_user_ids)
+        if target_user_ids:
+            all_tokens = PushNotificationOperations.get_device_tokens(target_user_ids)
+        else:
+            all_tokens = PushNotificationOperations.get_all_active_device_tokens()
+
+        if not all_tokens:
+            return {"status": "no_active_tokens", "week_key": week_key, "sent": 0}
+
+        # Map users to their preferred city if stored, defaulting to DEFAULT_CITY
+        uids = list({t["user_id"] for t in all_tokens if t.get("user_id")})
+        user_city_map: Dict[str, str] = {}
+        try:
+            from bson import ObjectId
+            oids = [ObjectId(u) for u in uids if ObjectId.is_valid(u)]
+            for udoc in client["dance_app"]["users"].find({"_id": {"$in": oids}}, {"city": 1, "preferred_city": 1}):
+                raw_c = udoc.get("preferred_city") or udoc.get("city")
+                norm_c = normalize_city_slug(raw_c)
+                if norm_c and norm_c in city_stats:
+                    user_city_map[str(udoc["_id"])] = norm_c
+        except Exception:
+            pass
+
+        fallback_city = normalize_city_slug(city_filter) if city_filter else DEFAULT_CITY
+        if fallback_city not in city_stats:
+            fallback_city = next(iter(city_stats.keys()))
+
+        sent_total = 0
+        failed_total = 0
+        skipped_total = 0
+
+        for tok in all_tokens:
+            uid = tok.get("user_id")
+            platform = (tok.get("platform") or "ios").lower()
+            if not uid:
+                continue
+            c_slug = normalize_city_slug(city_filter) if city_filter else user_city_map.get(uid, fallback_city)
+            stats = city_stats.get(c_slug)
+            if not stats:
+                continue
+
+            dedup_key = f"weekend_digest:{week_key}:{c_slug}:{uid}:{platform}"
+            if not force and not NotificationOperations.claim_notification_slot(
+                dedup_key, {"user_id": uid, "city": c_slug, "week_key": week_key, "type": "weekend_digest"}
+            ):
+                skipped_total += 1
+                continue
+
+            city_name = get_city_name(c_slug)
+            top_artists = sorted(stats["artists"].values(), key=lambda x: x["followers"], reverse=True)
+            names = [a["name"] for a in top_artists[:2]]
+            ws_cnt = stats["count"]
+            st_cnt = len(stats["studios"])
+
+            title = f"🔥 This Weekend in {city_name}"
+            if len(names) >= 2:
+                body = f"{ws_cnt} dance workshops across {st_cnt} studios — featuring {names[0]}, {names[1]} & more!"
+            elif len(names) == 1:
+                body = f"{ws_cnt} dance workshops across {st_cnt} studios — featuring {names[0]} & more!"
+            else:
+                body = f"{ws_cnt} dance workshops across {st_cnt} studios this weekend. Tap to see the lineup!"
+
+            payload_data = {
+                "type": "weekend_digest",
+                "city": c_slug,
+                "week_key": week_key,
+            }
+            res = await self.send_push_to_tokens([tok], title, body, payload_data)
+            if res["sent"] > 0:
+                sent_total += res["sent"]
+                NotificationOperations.record_generic_notification(
+                    user_id=uid,
+                    notification_type="weekend_digest",
+                    title=title,
+                    body=body,
+                    extra={"city": c_slug, "week_key": week_key},
+                )
+            else:
+                failed_total += res["failed"]
+                if not force:
+                    NotificationOperations.release_notification_slot(dedup_key)
+
+        return {
+            "status": "completed",
+            "week_key": week_key,
+            "cities": {k: {"workshops": v["count"], "studios": len(v["studios"])} for k, v in city_stats.items()},
+            "sent": sent_total,
+            "failed": failed_total,
+            "skipped": skipped_total,
+        }
+
+    async def send_booking_notification(
+        self,
+        order_doc: dict,
+        notification_type: str = "booking_confirmed",
+    ) -> Dict[str, int]:
+        """Send transactional push for 'booking_confirmed' or 'qr_pass_ready'."""
+        try:
+            order_id = order_doc.get("order_id")
+            user_id = order_doc.get("user_id")
+            if not order_id or not user_id:
+                return {"sent": 0, "failed": 0}
+
+            tokens = PushNotificationOperations.get_device_tokens([user_id])
+            if not tokens:
+                return {"sent": 0, "failed": 0}
+
+            ws_details = order_doc.get("workshop_details") or {}
+            title_raw = ws_details.get("title") or order_doc.get("bundle_name") or "your dance workshop"
+            studio_raw = ws_details.get("studio_name") or ""
+            where = f" at {studio_raw}" if studio_raw else ""
+
+            if notification_type == "qr_pass_ready":
+                title = "🎟️ Your Check-In QR Pass is Ready"
+                body = f"Your QR pass for {title_raw}{where} is ready — tap to view it anytime."
+            else:
+                title = "✅ Booking Confirmed!"
+                body = f"You're booked for {title_raw}{where}! We're generating your check-in QR pass now."
+
+            payload_data = {
+                "type": notification_type,
+                "order_id": order_id,
+            }
+
+            sent = 0
+            failed = 0
+            for tok in tokens:
+                platform = (tok.get("platform") or "ios").lower()
+                dedup_key = f"order:{notification_type}:{order_id}:{user_id}:{platform}"
+                if not NotificationOperations.claim_notification_slot(
+                    dedup_key, {"user_id": user_id, "order_id": order_id, "type": notification_type}
+                ):
+                    continue
+                res = await self.send_push_to_tokens([tok], title, body, payload_data)
+                if res["sent"] > 0:
+                    sent += res["sent"]
+                    NotificationOperations.record_generic_notification(
+                        user_id=user_id,
+                        notification_type=notification_type,
+                        title=title,
+                        body=body,
+                        extra={"order_id": order_id},
+                    )
+                else:
+                    failed += res["failed"]
+                    NotificationOperations.release_notification_slot(dedup_key)
+
+            return {"sent": sent, "failed": failed}
+        except Exception as e:
+            print(f"❌ Error sending {notification_type} push for order {order_doc.get('order_id')}: {e}")
+            return {"sent": 0, "failed": 1}
+
+    def dispatch_booking_notification_background(self, order_doc: dict, notification_type: str) -> None:
+        """Fire-and-forget helper safe to call from sync or async contexts."""
+        def _runner():
+            try:
+                asyncio.run(self.send_booking_notification(order_doc, notification_type))
+            except Exception as e:
+                print(f"Background {notification_type} push error: {e}")
+
+        threading.Thread(target=_runner, daemon=True).start()
 
 
 # Global instances

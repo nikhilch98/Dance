@@ -264,6 +264,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     AppLogger.debug('Starting notification initialization', tag: 'AuthWrapper');
     final deviceToken = await NotificationService().initialize(
       onNotificationTap: _handleNotificationTap,
+      onNotificationPayloadTap: _handleNotificationPayloadTap,
     );
 
     if (deviceToken != null) {
@@ -354,6 +355,53 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
   void _handleNotificationTap(String artistId) {
     _navigateToArtist(artistId, fromNotification: true);
+  }
+
+  void _handleNotificationPayloadTap(Map<String, dynamic> payload) {
+    final merged = <String, dynamic>{...payload};
+    if (payload['data'] is Map) {
+      merged.addAll(Map<String, dynamic>.from(payload['data'] as Map));
+    }
+
+    final type = merged['type']?.toString();
+    final orderId = merged['order_id']?.toString();
+    final studioId = merged['studio_id']?.toString();
+    final artistId = merged['artist_id']?.toString();
+    final citySlug = merged['city']?.toString();
+
+    if ((type == 'booking_confirmed' || type == 'qr_pass_ready') ||
+        (orderId != null && orderId.isNotEmpty)) {
+      if (orderId != null && orderId.isNotEmpty) {
+        DeepLinkService.navigateToOrderStatus(context, orderId).catchError((error) {
+          AppLogger.error('Error in order notification navigation', tag: 'AuthWrapper', error: error);
+        });
+      }
+      return;
+    }
+
+    if (type == 'new_studio_workshop' ||
+        (studioId != null && studioId.isNotEmpty && (artistId == null || artistId.isEmpty))) {
+      if (studioId != null && studioId.isNotEmpty) {
+        DeepLinkService.navigateToStudio(context, studioId).catchError((error) {
+          AppLogger.error('Error in studio notification navigation', tag: 'AuthWrapper', error: error);
+        });
+      }
+      return;
+    }
+
+    if (type == 'weekend_digest') {
+      if (citySlug != null && citySlug.isNotEmpty && mounted) {
+        Provider.of<CityProvider>(context, listen: false).selectCity(citySlug);
+      }
+      DeepLinkService.navigateToWorkshops(context).catchError((error) {
+        AppLogger.error('Error in weekend digest navigation', tag: 'AuthWrapper', error: error);
+      });
+      return;
+    }
+
+    if (artistId != null && artistId.isNotEmpty) {
+      _navigateToArtist(artistId, fromNotification: true);
+    }
   }
 
   void _navigateToArtist(String artistId, {bool fromNotification = false}) {
