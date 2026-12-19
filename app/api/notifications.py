@@ -66,8 +66,8 @@ async def get_notification_status(admin_user_id: str = Depends(verify_admin_user
     fcm = notification_service.fcm_service
     return {
         "apns": {
-            "configured": bool(apns.key_id and apns.team_id and apns.private_key),
-            "use_sandbox": apns.use_sandbox,
+            "configured": bool(apns.auth_key_id and apns.team_id and apns._private_key),
+            "use_sandbox": "sandbox" in (apns.base_url or ""),
             "bundle_id": apns.bundle_id,
             "active_tokens": ios_count,
         },
