@@ -92,6 +92,8 @@ class NotificationService {
 
     try {
       AppLogger.debug('Setting up method call handler', tag: 'Notifications');
+      // Initialize local notifications & Android high-importance notification channel
+      await _initializeLocalNotifications();
       // Set up method call handler for all native iOS/Android callbacks (including onTokenRefresh)
       _channel.setMethodCallHandler(_handleMethodCall);
 
@@ -728,7 +730,10 @@ class NotificationService {
           _safeMessageStreamController.add(arguments);
         }
         // Note: iOS AppDelegate.userNotificationCenter(willPresent:) already presents
-        // the foreground banner/sound/badge natively, so we don't fire a duplicate local banner on iOS.
+        // the foreground banner/sound/badge natively, whereas Android FCM delegates foreground display to us.
+        if (Platform.isAndroid) {
+          await _showLocalNotification(arguments);
+        }
         break;
 
       case 'onNotificationTapped':
