@@ -72,7 +72,7 @@ async def get_notification_status(admin_user_id: str = Depends(verify_admin_user
             "active_tokens": ios_count,
         },
         "fcm": {
-            "configured": fcm.is_configured(),
+            "configured": fcm.is_configured,
             "project_id": fcm.project_id or None,
             "active_tokens": android_count,
         },
