@@ -1,0 +1,257 @@
+{% extends "website/base.html" %}
+
+{% block title %}Download Nachna for Android (APK) — {{ active_city_name | default('Bengaluru') }} Dance Workshops{% endblock %}
+{% block description %}Download the official signed Nachna Android app (v{{ apk_version }}) directly to browse live Bengaluru dance workshops, follow studios and choreographers, and get instant workshop alerts.{% endblock %}
+{% block og_path %}/android{% endblock %}
+
+{% block head_extra %}
+<style>
+  .apk-wrap {
+    max-width: 760px;
+    margin: 32px auto 64px;
+    padding: 0 20px;
+  }
+  .apk-card {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, rgba(17,17,19,0.09));
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 18px 46px rgba(17, 17, 19, 0.06);
+  }
+  .apk-accent {
+    height: 5px;
+    background: linear-gradient(90deg, #E11D48, #F97316);
+  }
+  .apk-body {
+    padding: 32px 28px 30px;
+  }
+  .apk-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .apk-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    border: 1px solid var(--border, rgba(17,17,19,0.1));
+    box-shadow: 0 6px 18px rgba(17,17,19,0.08);
+    flex-shrink: 0;
+  }
+  .apk-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #E11D48;
+    margin-bottom: 4px;
+  }
+  .apk-title {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: clamp(24px, 4.5vw, 32px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--ink, #121116);
+  }
+  .apk-sub {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-2, #52505A);
+    margin: 0 0 22px;
+  }
+  .apk-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .apk-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--subtle, #F4F2EE);
+    border: 1px solid var(--border, rgba(17,17,19,0.08));
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-2, #3A3842);
+  }
+  .apk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .apk-dl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 26px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #E11D48 0%, #F97316 100%);
+    color: #ffffff;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 12px 26px rgba(225, 29, 72, 0.28);
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .apk-dl-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.95;
+  }
+  .apk-ios-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 13px 20px;
+    border-radius: 999px;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border-strong, rgba(17,17,19,0.16));
+    color: var(--ink, #121116);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .apk-ios-link:hover {
+    background: var(--subtle, #F4F2EE);
+  }
+  .apk-steps {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border, rgba(17,17,19,0.08));
+  }
+  .apk-steps-title {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink, #121116);
+    margin: 0 0 14px;
+  }
+  .apk-step-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .apk-step {
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--subtle, #F7F5F0);
+    border: 1px solid var(--border, rgba(17,17,19,0.06));
+  }
+  .apk-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #121116;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  .apk-step h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink, #121116);
+    margin: 0 0 4px;
+  }
+  .apk-step p {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink-2, #52505A);
+    margin: 0;
+  }
+  .apk-note {
+    margin-top: 18px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ink-3, #716F7A);
+  }
+  @media (max-width: 680px) {
+    .apk-body { padding: 24px 20px; }
+    .apk-step-grid { grid-template-columns: 1fr; }
+    .apk-dl-btn, .apk-ios-link { width: 100%; justify-content: center; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="apk-wrap">
+  <div class="apk-card">
+    <div class="apk-accent"></div>
+    <div class="apk-body">
+      <div class="apk-head">
+        <img class="apk-logo" src="/static/assets/logo.png?v=20261216logo" alt="Nachna" width="64" height="64" />
+        <div>
+          <div class="apk-eyebrow">Official Android Release</div>
+          <h1 class="apk-title">Get Nachna for Android</h1>
+        </div>
+      </div>
+
+      <p class="apk-sub">
+        Browse every Bengaluru dance workshop, studio lineup, and choreographer schedule in one clean app. Download the official signed Android APK directly while our Google Play Store listing finishes review.
+      </p>
+
+      <div class="apk-meta">
+        <span class="apk-chip">Version {{ apk_version }}</span>
+        {% if apk_size_mb %}
+        <span class="apk-chip">{{ apk_size_mb }} MB</span>
+        {% endif %}
+        <span class="apk-chip">Android 5.0+</span>
+        <span class="apk-chip">Signed by Nachna</span>
+      </div>
+
+      <div class="apk-actions">
+        {% if apk_available %}
+        <a class="apk-dl-btn" href="/download/android" download="{{ apk_filename }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+          <span>Download Android APK (v{{ apk_version }})</span>
+        </a>
+        {% else %}
+        <span class="apk-chip">Preparing latest Android build — check back in a moment.</span>
+        {% endif %}
+
+        <a class="apk-ios-link" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/></svg>
+          <span>On iPhone? Get on App Store</span>
+        </a>
+      </div>
+
+      <div class="apk-steps">
+        <h2 class="apk-steps-title">How to install in 30 seconds</h2>
+        <div class="apk-step-grid">
+          <div class="apk-step">
+            <div class="apk-step-num">1</div>
+            <h3>Download the APK</h3>
+            <p>Tap the button above. If Chrome asks to confirm, tap <strong>Download anyway</strong>.</p>
+          </div>
+          <div class="apk-step">
+            <div class="apk-step-num">2</div>
+            <h3>Allow install</h3>
+            <p>Open <strong>{{ apk_filename }}</strong> and toggle <strong>Allow from this source</strong> if prompted.</p>
+          </div>
+          <div class="apk-step">
+            <div class="apk-step-num">3</div>
+            <h3>Tap Install</h3>
+            <p>Open Nachna, pick your city, and follow your favorite studios &amp; choreographers.</p>
+          </div>
+        </div>
+        <p class="apk-note">
+          Package ID: <code>com.nachna.nachna</code> &middot; Official release signed directly by Nachna. Need help? Email <a href="mailto:support@nachna.com">support@nachna.com</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

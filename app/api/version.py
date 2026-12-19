@@ -17,7 +17,7 @@ VERSION_CONFIG = {
         "minimum_version": "1.4.0",
         "force_update": False,
         "update_message": "A new version of Nachna is available with important updates and improvements. Please update to continue using the app.",
-        "android_play_store_url": "https://play.google.com/store/apps/details?id=com.nachna.nachna"
+        "android_play_store_url": "https://nachna.com/android"
     }
 }
 

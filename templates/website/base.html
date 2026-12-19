@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/nachna_web.css?v=20261217e" />
+  <link rel="stylesheet" href="/static/css/nachna_web.css?v=20261219apk" />
   {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -76,14 +76,36 @@
 
       <nav class="nav-right" aria-label="Primary">
         <a class="nav-link {% if active_nav == 'home' %}active{% endif %}" href="/">Workshops</a>
-        <a class="btn-black" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/></svg>
-          <span>Get iOS App</span>
+        <a class="btn-outline nav-android-desktop {% if active_nav == 'android' %}active{% endif %}" id="navAndroidBtn" href="/android">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+          <span>Android APK</span>
+        </a>
+        <a class="btn-black" id="navPrimaryAppBtn" href="https://apps.apple.com/in/app/nachna-discover-dance/id6746702742" target="_blank" rel="noopener">
+          <svg id="navPrimaryAppIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/></svg>
+          <span id="navPrimaryAppLabel">Get iOS App</span>
         </a>
         <button class="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" onclick="toggleSiteMenu(this)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         </button>
       </nav>
+      <script>
+        (function(){
+          if (/Android/i.test(navigator.userAgent || '')) {
+            var p = document.getElementById('navPrimaryAppBtn');
+            var a = document.getElementById('navAndroidBtn');
+            if (p) {
+              p.href = '/android';
+              p.removeAttribute('target');
+              p.removeAttribute('rel');
+              var lbl = document.getElementById('navPrimaryAppLabel');
+              if (lbl) lbl.textContent = 'Get Android App';
+              var ic = document.getElementById('navPrimaryAppIcon');
+              if (ic) ic.innerHTML = '<path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>';
+            }
+            if (a) a.style.display = 'none';
+          }
+        })();
+      </script>
     </div>
 
     {% block header_mobile_extra %}{% endblock %}
@@ -91,6 +113,7 @@
     <div id="siteMobileDrawer" class="mobile-drawer" role="navigation" aria-label="Mobile menu">
       <a href="/">Live Workshops <span style="color:var(--ink-3)">&rarr;</span></a>
       <a href="/#studios">Dance Studios <span style="color:var(--ink-3)">&rarr;</span></a>
+      <a href="/android">Download Android App (APK) <span style="color:var(--ink-3)">&rarr;</span></a>
       <a href="/bundles">Workshop Bundles <span style="color:var(--ink-3)">&rarr;</span></a>
       <a href="/support">Support &amp; FAQ <span style="color:var(--ink-3)">&rarr;</span></a>
       <a href="/privacy-policy">Privacy Policy <span style="color:var(--ink-3)">&rarr;</span></a>
@@ -107,6 +130,7 @@
       <span>&copy; 2026 nachna &middot; <span id="footerCityName">{{ active_city_name | default('Bengaluru') }}</span></span>
       <div class="foot-links">
         <a href="/">Workshops</a>
+        <a href="/android">Android APK</a>
         <a href="/support">Support</a>
         <a href="mailto:support@nachna.com">support@nachna.com</a>
         <a href="/privacy-policy">Privacy</a>

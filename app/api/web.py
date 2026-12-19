@@ -190,6 +190,54 @@ async def android_assetlinks() -> JSONResponse:
     return JSONResponse(content=_assetlinks_payload(), media_type="application/json")
 
 
+# --- Direct Android APK Distribution ---
+ANDROID_APK_PATH = os.environ.get("ANDROID_APK_PATH", "/home/ec2-user/releases/nachna-latest.apk")
+ANDROID_APK_VERSION = os.environ.get("ANDROID_APK_VERSION", "1.7.1")
+
+
+def _android_apk_meta() -> dict:
+    exists = os.path.isfile(ANDROID_APK_PATH)
+    size_mb = round(os.path.getsize(ANDROID_APK_PATH) / (1024 * 1024), 1) if exists else 0.0
+    return {
+        "apk_available": exists,
+        "apk_version": ANDROID_APK_VERSION,
+        "apk_size_mb": size_mb,
+        "apk_filename": f"nachna-v{ANDROID_APK_VERSION}.apk",
+    }
+
+
+@router.get("/android", response_class=HTMLResponse)
+async def android_download_page(request: Request):
+    """Serve the direct Android APK download landing page."""
+    return templates.TemplateResponse(
+        request,
+        "website/android_download.html",
+        {
+            **_web_base_context(request),
+            **_android_apk_meta(),
+            "active_nav": "android",
+        },
+    )
+
+
+@router.api_route("/download/android", methods=["GET", "HEAD"], include_in_schema=False)
+@router.api_route("/download/android/nachna.apk", methods=["GET", "HEAD"], include_in_schema=False)
+async def download_android_apk():
+    """Stream the signed release Android APK directly."""
+    if not os.path.isfile(ANDROID_APK_PATH):
+        raise HTTPException(status_code=404, detail="Android APK is not currently available.")
+    filename = f"nachna-v{ANDROID_APK_VERSION}.apk"
+    return FileResponse(
+        path=ANDROID_APK_PATH,
+        media_type="application/vnd.android.package-archive",
+        filename=filename,
+        headers={
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.get("/web/artist/{artist_id}", response_class=HTMLResponse)
 async def artist_web_detail(request: Request, artist_id: str):
     """Serve the artist web detail page."""
